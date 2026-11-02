@@ -1,0 +1,389 @@
+<title>IGI-SYN-SEQ-01</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one letter-sized specimen sheet. Everything is sized so the whole thing lands on a
+   single 8.5x11 page; 0.72 below is the one knob that fits the column width to the paper. */
+:root{
+  --paper:#f6f7f8; --panel:#ffffff; --ink:#15191d; --ink2:#464f58; --ink3:#6b757f;
+  --rule:#d2d8de; --grid:#e3e8ed; --track:#c9d1d9; --track2:#aeb8c2;
+  --accent:#0f6e6e; --accent-soft:#17a2a2;
+  --gain:#c2621a; --amp:#9c2f10; --loss:#2b6ca3; --null:#1b3b57; --shatter:#7a5d2a;
+  --f-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --f-data:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#101317; --panel:#171c21; --ink:#e8ecef; --ink2:#aab4bd; --ink3:#7d878f;
+  --rule:#2a323a; --grid:#232a31; --track:#303942; --track2:#3d4852;
+  --accent:#17a2a2; --accent-soft:#0f6e6e;
+  --gain:#e08a42; --amp:#e2603a; --loss:#5ba0d8; --null:#8fb4d4; --shatter:#c9a558;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#101317; --panel:#171c21; --ink:#e8ecef; --ink2:#aab4bd; --ink3:#7d878f;
+  --rule:#2a323a; --grid:#232a31; --track:#303942; --track2:#3d4852;
+  --accent:#17a2a2; --accent-soft:#0f6e6e;
+  --gain:#e08a42; --amp:#e2603a; --loss:#5ba0d8; --null:#8fb4d4; --shatter:#c9a558;
+  color-scheme:dark;}
+
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);
+  font-size:12.5px;line-height:1.38;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding-block:16px 22px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{text-wrap:balance;margin:0}
+.eyebrow{font-family:var(--f-data);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink3)}
+h1{font-family:var(--f-head);font-size:clamp(25px,4.6vw,34px);font-weight:600;letter-spacing:-.015em;
+  line-height:1;margin-block:3px 5px}
+.sub{color:var(--ink2);font-size:12px;line-height:1.4;margin:0}
+.mast{border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:11px;
+  display:grid;grid-template-columns:1fr;gap:10px;align-items:end}
+@media(min-width:800px){.mast{grid-template-columns:minmax(0,1fr) minmax(0,420px)}}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--rule);border:1px solid var(--rule)}
+.key{background:var(--panel);padding:5px 7px;min-width:0}
+.key b{display:block;font-family:var(--f-data);font-size:16px;font-weight:600;line-height:1.1;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.key span{display:block;font-size:9.5px;line-height:1.25;color:var(--ink3);margin-top:1px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:9px}
+.panel{background:var(--panel);border:1px solid var(--rule);padding:9px 11px 11px;min-width:0;
+  grid-column:span 12;break-inside:avoid}
+@media(min-width:800px){.c6{grid-column:span 6}.c7{grid-column:span 7}.c5{grid-column:span 5}
+  .c4{grid-column:span 4}.c8{grid-column:span 8}}
+.panel h2{font-family:var(--f-head);font-size:13.5px;font-weight:600;
+  padding-bottom:4px;border-bottom:1px solid var(--rule);margin-bottom:7px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.panel h2 em{font-style:normal;font-family:var(--f-data);font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink3);white-space:nowrap}
+.lede{color:var(--ink2);font-size:11px;line-height:1.38;margin:0 0 7px}
+svg text{font-family:var(--f-data);fill:var(--ink2)}
+text.ax{font-size:9.5px;fill:var(--ink3)}
+text.chr{font-size:11px;font-weight:600;fill:var(--ink2)}
+text.cl{font-size:15px;font-weight:600;fill:#fff}
+text.clp{font-size:8.5px;fill:#fff;opacity:.85}
+text.seg{font-size:11px;font-weight:600;fill:#fff;font-variant-numeric:tabular-nums}
+text.segl{font-size:10px;fill:var(--ink3);font-family:var(--f-body)}
+text.tier{font-size:11.5px;font-weight:600;fill:var(--ink)}
+text.tnote{font-size:9px;fill:var(--ink3)}
+text.val{font-size:11px;font-weight:600;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:5px;font-size:10px;color:var(--ink2)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;
+  vertical-align:-1px}
+.treewrap{display:grid;grid-template-columns:1fr;gap:9px;align-items:start}
+@media(min-width:620px){.treewrap{grid-template-columns:minmax(0,54%) minmax(0,1fr)}}
+dl.clones{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-content:start}
+dl.clones dt{font-family:var(--f-data);font-size:12px;font-weight:600;color:var(--ink)}
+dl.clones dd{margin:0;min-width:0}
+dl.clones dd b{display:block;font-weight:500;color:var(--ink);font-size:11px;line-height:1.3}
+dl.clones dd span{display:block;font-size:9.5px;line-height:1.3;color:var(--ink3)}
+.brow{display:grid;grid-template-columns:1fr 70px 30px;align-items:center;gap:7px;
+  padding:1px 0;font-size:11px}
+.blab{color:var(--ink2);min-width:0}
+.btrack{background:var(--grid);height:6px;border-radius:3px;overflow:hidden}
+.btrack i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bval{font-family:var(--f-data);font-size:11px;font-weight:600;text-align:right;
+  font-variant-numeric:tabular-nums}
+.cols2{columns:2;column-gap:16px}
+@media(max-width:560px){.cols2{columns:1}}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;font-family:var(--f-data);font-size:9px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink3);font-weight:500;padding:0 6px 3px 0;
+  border-bottom:1px solid var(--rule)}
+td{padding:2.5px 6px 2.5px 0;border-bottom:1px solid var(--grid);vertical-align:top;
+  color:var(--ink2);line-height:1.3}
+td:first-child{color:var(--ink);font-weight:500}
+td.num{font-family:var(--f-data);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+dl.facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:11px}
+dl.facts dt{font-family:var(--f-data);font-size:10px;color:var(--ink3);white-space:nowrap}
+dl.facts dd{margin:0;color:var(--ink2);min-width:0;line-height:1.32}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin-bottom:6px}
+.step{border:1px solid var(--rule);border-left:3px solid var(--accent);padding:5px 7px;
+  min-width:0;background:var(--paper)}
+.step b{display:block;font-size:10.5px;line-height:1.2;margin-bottom:1px}
+.step span{font-size:9.5px;color:var(--ink3);line-height:1.3;display:block}
+.gloss{columns:2;column-gap:14px;font-size:10.5px}
+@media(max-width:560px){.gloss{columns:1}}
+.gloss p{margin:0 0 3px;color:var(--ink2);line-height:1.32;break-inside:avoid}
+.gloss b{color:var(--ink);font-weight:600}
+.foot{margin-top:10px;padding-top:7px;border-top:1px solid var(--rule);font-size:10px;
+  color:var(--ink3);display:flex;flex-wrap:wrap;gap:3px 16px}
+.tag{display:inline-block;font-family:var(--f-data);font-size:9.5px;padding:1px 6px;
+  border:1px solid var(--rule);border-radius:9px;color:var(--ink2)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+
+/* One sheet of US Letter. The column width is fixed, so a single zoom fits it to the paper;
+   change 0.72 alone to trade margin for type size. */
+@media print{
+  @page{size:letter portrait;margin:0.34in}
+  :root{--paper:#fff;--panel:#fff;--rule:#b9c0c7;--grid:#dfe4e8;color-scheme:light}
+  body{background:#fff}
+  .wrap{max-width:none;width:1040px;padding:0;zoom:0.72}
+  .scroll{overflow:visible}
+  .panel{box-shadow:none}
+}
+</style>
+<div class="wrap">
+<header class="mast"><div>
+<div class="eyebrow">Synthetic reference dataset &middot; matched tumour and normal</div>
+<h1>IGI-SYN-SEQ-01</h1>
+<p class="sub">A computer-generated cancer genome with a known answer key: every mutation, copy-number change and virus in it was placed deliberately, so any tool run on these files can be scored against exactly what went in. Eleven kinds of sequencing data come from one shared set of cells.</p>
+</div><div class="keys">
+<div class="key"><b>70%</b><span>of cells are cancer cells</span></div>
+<div class="key"><b>4</b><span>tumour cell populations</span></div>
+<div class="key"><b>873</b><span>designed small mutations</span></div>
+<div class="key"><b>99</b><span>structural rearrangements</span></div>
+<div class="key"><b>19</b><span>gene fusions</span></div>
+<div class="key"><b>11</b><span>sequencing data types</span></div>
+</div></header>
+<div class="grid">
+<section class="panel c7"><h2>Which cells carry what <em>subclonal architecture</em></h2>
+<p class="lede">The tumour is a family of cell populations, called clones, that share an ancestor. Each later clone keeps everything its parent had and adds its own mutations, so a mutation that arose late is in fewer cells.</p>
+<div class="treewrap"><svg viewBox="0 0 470 142" role="img" aria-label="Clone family tree" style="width:100%;max-width:470px;height:auto">
+<path d="M102 40 H140.0 V40 H178" fill="none" stroke="var(--rule)" stroke-width="1.5"/>
+<path d="M254 40 H292.0 V40 H330" fill="none" stroke="var(--rule)" stroke-width="1.5"/>
+<path d="M102 40 H140.0 V104 H178" fill="none" stroke="var(--rule)" stroke-width="1.5"/>
+<rect x="26" y="22" width="76" height="36" rx="6" fill="var(--accent)"/>
+<text x="64" y="38" class="cl" text-anchor="middle">T</text>
+<text x="64" y="51" class="clp" text-anchor="middle">100% of cells</text>
+<rect x="178" y="22" width="76" height="36" rx="6" fill="var(--accent-soft)"/>
+<text x="216" y="38" class="cl" text-anchor="middle">A</text>
+<text x="216" y="51" class="clp" text-anchor="middle">40% of cells</text>
+<rect x="330" y="22" width="76" height="36" rx="6" fill="var(--accent-soft)"/>
+<text x="368" y="38" class="cl" text-anchor="middle">A1</text>
+<text x="368" y="51" class="clp" text-anchor="middle">12% of cells</text>
+<rect x="178" y="86" width="76" height="36" rx="6" fill="var(--accent-soft)"/>
+<text x="216" y="102" class="cl" text-anchor="middle">B</text>
+<text x="216" y="115" class="clp" text-anchor="middle">25% of cells</text>
+<text x="64" y="134" class="ax" text-anchor="middle">earliest</text>
+<text x="368" y="134" class="ax" text-anchor="middle">latest</text>
+<line x1="98" y1="130" x2="336" y2="130" stroke="var(--grid)" stroke-width="1" marker-end="url(#ar01)"/>
+<defs><marker id="ar01" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="var(--grid)"/></marker></defs>
+</svg><dl class="clones">
+<dt>T</dt><dd><b>TP53 R248Q, RB1 frameshift, BRCA1 loss of the healthy copy</b><span>arose first, so every tumour cell has it &middot; 35% of tumour cells carry this clone and nothing later</span></dd>
+<dt>A</dt><dd><b>PIK3CA H1047R</b><span>branched off T &middot; 28% of tumour cells carry this clone and nothing later</span></dd>
+<dt>A1</dt><dd><b>NF1 frameshift</b><span>branched off A &middot; 12% of tumour cells carry this clone and nothing later</span></dd>
+<dt>B</dt><dd><b>KMT2C nonsense</b><span>branched off T &middot; 25% of tumour cells carry this clone and nothing later</span></dd>
+</dl></div>
+<p class="lede" style="margin:14px 0 6px">Every cell in the simulated sample, by type:</p>
+<svg viewBox="0 0 620 62" role="img" aria-label="Cell composition of the sample" style="width:100%;height:auto">
+<rect x="0.0" y="0" width="186.0" height="26" fill="var(--track2)"><title>Healthy cells: 30.0% of all cells</title></rect>
+<text x="93.0" y="17" class="seg" text-anchor="middle">30%</text>
+<rect x="186.0" y="0" width="151.9" height="26" fill="var(--accent)"><title>Clone T: 24.5% of all cells</title></rect>
+<text x="262.0" y="17" class="seg" text-anchor="middle">24%</text>
+<rect x="337.9" y="0" width="121.5" height="26" fill="var(--accent-soft)" opacity="0.83"><title>Clone A: 19.6% of all cells</title></rect>
+<text x="398.7" y="17" class="seg" text-anchor="middle">20%</text>
+<rect x="459.4" y="0" width="52.1" height="26" fill="var(--accent-soft)" opacity="0.66"><title>Clone A1: 8.4% of all cells</title></rect>
+<rect x="511.5" y="0" width="108.5" height="26" fill="var(--accent-soft)" opacity="0.49"><title>Clone B: 17.5% of all cells</title></rect>
+<text x="565.8" y="17" class="seg" text-anchor="middle">18%</text>
+<text x="93.0" y="44" class="segl" text-anchor="middle">Healthy cells</text>
+<text x="262.0" y="44" class="segl" text-anchor="middle">Clone T</text>
+<text x="398.7" y="44" class="segl" text-anchor="middle">Clone A</text>
+<text x="565.8" y="44" class="segl" text-anchor="middle">Clone B</text>
+<text x="620" y="58" class="ax" text-anchor="end">tumour purity 70%</text>
+</svg>
+</section>
+<section class="panel c5"><h2>How strong the evidence is <em>expected allele fraction</em></h2>
+<p class="lede">The share of reads at a site that should carry the mutation. It falls as a mutation gets rarer, and shifts with how many copies of that DNA the cells have. These are the values a variant caller has to recover.</p>
+<svg viewBox="0 0 620 210" role="img" aria-label="Expected fraction of reads carrying each group of mutations" style="width:100%;height:auto">
+<line x1="118.0" y1="6" x2="118.0" y2="192" stroke="var(--grid)" stroke-width="1"/>
+<text x="118.0" y="205" class="ax" text-anchor="middle">0%</text>
+<line x1="228.5" y1="6" x2="228.5" y2="192" stroke="var(--grid)" stroke-width="1"/>
+<text x="228.5" y="205" class="ax" text-anchor="middle">25%</text>
+<line x1="339.0" y1="6" x2="339.0" y2="192" stroke="var(--grid)" stroke-width="1"/>
+<text x="339.0" y="205" class="ax" text-anchor="middle">50%</text>
+<line x1="449.5" y1="6" x2="449.5" y2="192" stroke="var(--grid)" stroke-width="1"/>
+<text x="449.5" y="205" class="ax" text-anchor="middle">75%</text>
+<line x1="560.0" y1="6" x2="560.0" y2="192" stroke="var(--grid)" stroke-width="1"/>
+<text x="560.0" y="205" class="ax" text-anchor="middle">100%</text>
+<text x="110" y="23" class="tier" text-anchor="end">T_amp</text>
+<rect x="118" y="13" width="378.4" height="15" rx="2.5" fill="var(--accent)"><title>truncal, inside the MYC amplification</title></rect>
+<text x="503.4" y="25" class="val">85.6%</text>
+<text x="110" y="34" class="tnote" text-anchor="end">23 variants</text>
+<text x="110" y="53" class="tier" text-anchor="end">T_LOH</text>
+<rect x="118" y="43" width="238.2" height="15" rx="2.5" fill="var(--accent)"><title>truncal, where the other copy is lost</title></rect>
+<text x="363.2" y="55" class="val">53.9%</text>
+<text x="110" y="64" class="tnote" text-anchor="end">93 variants</text>
+<text x="110" y="83" class="tier" text-anchor="end">T_het</text>
+<rect x="118" y="73" width="153.4" height="15" rx="2.5" fill="var(--accent)"><title>truncal, one of two normal copies</title></rect>
+<text x="278.4" y="85" class="val">34.7%</text>
+<text x="110" y="94" class="tnote" text-anchor="end">182 variants</text>
+<text x="110" y="113" class="tier" text-anchor="end">A</text>
+<rect x="118" y="103" width="66.3" height="15" rx="2.5" fill="var(--accent)"><title>subclone A</title></rect>
+<text x="191.3" y="115" class="val">15.0%</text>
+<text x="110" y="124" class="tnote" text-anchor="end">204 variants</text>
+<text x="110" y="143" class="tier" text-anchor="end">B</text>
+<rect x="118" y="133" width="41.5" height="15" rx="2.5" fill="var(--accent)"><title>subclone B</title></rect>
+<text x="166.5" y="145" class="val">9.4%</text>
+<text x="110" y="154" class="tnote" text-anchor="end">184 variants</text>
+<text x="110" y="173" class="tier" text-anchor="end">A1</text>
+<rect x="118" y="163" width="19.4" height="15" rx="2.5" fill="var(--accent)"><title>subclone A1, nested inside A</title></rect>
+<text x="144.4" y="175" class="val">4.4%</text>
+<text x="110" y="184" class="tnote" text-anchor="end">187 variants</text>
+</svg>
+</section>
+<section class="panel c7"><h2>Gains and losses across the genome <em>copy number</em></h2>
+<p class="lede">Normal cells here carry 2 copies per chromosome (no doubling); the blocks mark where the tumour has more or fewer. Affected chromosomes only, drawn to scale; the notch is the centromere.</p>
+<div class="scroll"><svg viewBox="0 0 620 234" role="img" aria-label="Copy-number changes by chromosome" style="width:100%;height:auto">
+<line x1="52.0" y1="9" x2="52.0" y2="216" stroke="var(--grid)" stroke-width="1"/>
+<text x="52.0" y="228" class="ax" text-anchor="middle">0</text>
+<line x1="161.3" y1="9" x2="161.3" y2="216" stroke="var(--grid)" stroke-width="1"/>
+<text x="161.3" y="228" class="ax" text-anchor="middle">50</text>
+<line x1="270.5" y1="9" x2="270.5" y2="216" stroke="var(--grid)" stroke-width="1"/>
+<text x="270.5" y="228" class="ax" text-anchor="middle">100</text>
+<line x1="379.8" y1="9" x2="379.8" y2="216" stroke="var(--grid)" stroke-width="1"/>
+<text x="379.8" y="228" class="ax" text-anchor="middle">150</text>
+<line x1="489.0" y1="9" x2="489.0" y2="216" stroke="var(--grid)" stroke-width="1"/>
+<text x="489.0" y="228" class="ax" text-anchor="middle">200</text>
+<text x="46" y="228" class="ax" text-anchor="end">Mb</text>
+<text x="44" y="27" class="chr" text-anchor="end">1</text>
+<rect x="52" y="17" width="544.0" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="321.6" cy="24" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="321.6" y="17" width="274.4" height="13" rx="3" fill="var(--gain)"><title>1q gain — 3 copies where 2 is normal</title></rect>
+<text x="44" y="49" class="chr" text-anchor="end">5</text>
+<rect x="52" y="39" width="396.7" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="158.6" cy="46" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="158.6" y="39" width="290.0" height="13" rx="3" fill="var(--loss)"><title>5q loss — 1 copy</title></rect>
+<text x="44" y="71" class="chr" text-anchor="end">6</text>
+<rect x="52" y="61" width="373.2" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="182.7" cy="68" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="114.3" y="61" width="10.9" height="13" rx="3" fill="var(--loss)"><title>HLA region loss — 1 copy; one HLA haplotype gone</title></rect>
+<text x="44" y="93" class="chr" text-anchor="end">7</text>
+<rect x="52" y="83" width="348.2" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="183.3" cy="90" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="172.2" y="83" width="2.5" height="13" rx="3" fill="var(--amp)"><title>EGFR amplification — 8 copies, subclone A only</title></rect>
+<text x="44" y="115" class="chr" text-anchor="end">8</text>
+<rect x="52" y="105" width="317.1" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="150.8" cy="112" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="52.0" y="105" width="98.8" height="13" rx="3" fill="var(--loss)"><title>8p loss — 1 copy</title></rect>
+<rect x="328.4" y="105" width="4.4" height="13" rx="3" fill="var(--amp)"><title>MYC amplification — 12 copies</title></rect>
+<text x="44" y="137" class="chr" text-anchor="end">10</text>
+<rect x="52" y="127" width="292.4" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="139.0" cy="134" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="243.6" y="127" width="2.5" height="13" rx="3" fill="var(--null)"><title>PTEN deleted — 0 copies, both lost</title></rect>
+<text x="44" y="159" class="chr" text-anchor="end">13</text>
+<rect x="52" y="149" width="249.9" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="90.7" cy="156" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="90.7" y="149" width="211.2" height="13" rx="3" fill="var(--loss)"><title>13q loss (RB1) — 1 copy</title></rect>
+<text x="44" y="181" class="chr" text-anchor="end">16</text>
+<rect x="52" y="171" width="197.4" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="132.4" cy="178" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="132.4" y="171" width="117.0" height="13" rx="3" fill="var(--loss)"><title>16q loss — 1 copy</title></rect>
+<text x="44" y="203" class="chr" text-anchor="end">17</text>
+<rect x="52" y="193" width="181.9" height="13" rx="6.5" fill="var(--track)"/>
+<circle cx="106.8" cy="200" r="2.6" fill="var(--paper)" stroke="var(--rule)" stroke-width="1"/>
+<rect x="52.0" y="193" width="54.8" height="13" rx="3" fill="var(--loss)"><title>17p loss (TP53) — 1 copy</title></rect>
+<rect x="106.8" y="193" width="127.1" height="13" rx="3" fill="var(--loss)"><title>17q loss (BRCA1) — 1 copy</title></rect>
+</svg></div>
+<div class="legend"><span><i style="background:var(--amp)"></i>high-level amplification</span><span><i style="background:var(--gain)"></i>gain</span><span><i style="background:var(--loss)"></i>loss</span><span><i style="background:var(--null)"></i>deleted entirely</span></div>
+<div class="cols2" style="margin-top:8px;font-size:10.5px;color:var(--ink2)">
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">1q gain</b> &middot; 1:123.4–249.0 Mb &middot; 3 copies where 2 is normal &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">5q loss</b> &middot; 5:48.8–181.5 Mb &middot; 1 copy &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">HLA region loss</b> &middot; 6:28.5–33.5 Mb &middot; 1 copy; one HLA haplotype gone &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">EGFR amplification</b> &middot; 7:55.0–55.3 Mb &middot; 8 copies, subclone A only &middot; clone A</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">8p loss</b> &middot; 8:0.0–45.2 Mb &middot; 1 copy &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">MYC amplification</b> &middot; 8:126.5–128.5 Mb &middot; 12 copies &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">PTEN deleted</b> &middot; 10:87.7–88.1 Mb &middot; 0 copies, both lost &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">13q loss (RB1)</b> &middot; 13:17.7–114.4 Mb &middot; 1 copy &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">16q loss</b> &middot; 16:36.8–90.3 Mb &middot; 1 copy &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">17p loss (TP53)</b> &middot; 17:0.0–25.1 Mb &middot; 1 copy &middot; all cells</p>
+<p style="margin:0 0 2px;break-inside:avoid"><b style="color:var(--ink)">17q loss (BRCA1)</b> &middot; 17:25.1–83.3 Mb &middot; 1 copy &middot; all cells</p>
+</div></section>
+<section class="panel c5"><h2>What was planted <em>designed variants</em></h2>
+<p class="lede">873 single-letter changes and small insertions or deletions (623 substitutions, 250 insertions/deletions) across 766 genes on 23 chromosomes, plus the larger events below. A further 2,926 harmless passenger mutations are scattered through the genome at 1.0 per million bases.</p>
+<div class="cols2"><div style="break-inside:avoid">
+<div class="brow"><span class="blab">missense</span><span class="btrack"><i style="width:100.0%"></i></span><span class="bval">478</span></div>
+<div class="brow"><span class="blab">frameshift</span><span class="btrack"><i style="width:33.3%"></i></span><span class="bval">159</span></div>
+<div class="brow"><span class="blab">nonsense</span><span class="btrack"><i style="width:12.6%"></i></span><span class="bval">60</span></div>
+<div class="brow"><span class="blab">inframe deletion</span><span class="btrack"><i style="width:12.3%"></i></span><span class="bval">59</span></div>
+<div class="brow"><span class="blab">synonymous</span><span class="btrack"><i style="width:8.4%"></i></span><span class="bval">40</span></div>
+<div class="brow"><span class="blab">inframe insertion</span><span class="btrack"><i style="width:6.7%"></i></span><span class="bval">32</span></div>
+<div class="brow"><span class="blab">deep intronic</span><span class="btrack"><i style="width:5.2%"></i></span><span class="bval">25</span></div>
+<div class="brow"><span class="blab">start lost</span><span class="btrack"><i style="width:2.7%"></i></span><span class="bval">13</span></div>
+<div class="brow"><span class="blab">stop lost</span><span class="btrack"><i style="width:1.5%"></i></span><span class="bval">7</span></div>
+</div><div style="break-inside:avoid">
+<p class="lede" style="margin:0 0 4px"><b>Structural rearrangements</b> (99)</p>
+<div class="brow"><span class="blab">deletions</span><span class="btrack"><i style="width:100.0%"></i></span><span class="bval">37</span></div>
+<div class="brow"><span class="blab">duplications</span><span class="btrack"><i style="width:70.3%"></i></span><span class="bval">26</span></div>
+<div class="brow"><span class="blab">inversions</span><span class="btrack"><i style="width:54.1%"></i></span><span class="bval">20</span></div>
+<div class="brow"><span class="blab">translocations</span><span class="btrack"><i style="width:21.6%"></i></span><span class="bval">8</span></div>
+<div class="brow"><span class="blab">mobile-element insertions</span><span class="btrack"><i style="width:21.6%"></i></span><span class="bval">8</span></div>
+<p class="lede" style="margin:8px 0 4px"><b>Gene fusions</b> (19, 15 keeping the reading frame)</p>
+<div class="brow"><span class="blab">translocation</span><span class="btrack"><i style="width:100.0%"></i></span><span class="bval">10</span></div>
+<div class="brow"><span class="blab">inversion</span><span class="btrack"><i style="width:40.0%"></i></span><span class="bval">4</span></div>
+<div class="brow"><span class="blab">duplication</span><span class="btrack"><i style="width:20.0%"></i></span><span class="bval">2</span></div>
+<div class="brow"><span class="blab">deletion</span><span class="btrack"><i style="width:10.0%"></i></span><span class="bval">1</span></div>
+<div class="brow"><span class="blab">read-through, no DNA change</span><span class="btrack"><i style="width:20.0%"></i></span><span class="bval">2</span></div>
+</div></div>
+<p class="lede" style="margin:7px 0 0">Mobile elements inserted: 3 LINE-1, 3 SVA, 2 Alu. 32 of the 99 rearrangements touch protein-coding sequence.</p>
+</section>
+<section class="panel c6"><h2>Immune and viral content <em>neoantigen inputs</em></h2>
+<dl class="facts">
+<dt>HLA type</dt><dd>A*01:01, A*26:01, B*35:08, B*38:01, C*04:01, C*12:03</dd>
+<dt>HLA loss</dt><dd>The tumour loses A*01:01, B*35:08, C*04:01 (one haplotype). 24 designed mutations change their predicted immune visibility as a result.</dd>
+<dt>HPV16</dt><dd>integrated into chromosome 8 at 127,400,000; 1 copy per cell, on the haplotype that was not amplified</dd>
+<dt>Epstein-Barr virus</dt><dd>free circular DNA, not integrated; 5 copies per cell</dd>
+<dt>HPV18</dt><dd>free circular DNA, not integrated; 2 copies per cell, subclone B only</dd>
+<dt>Inherited variant</dt><dd>BRCA1 c.68_69delAG, inherited, with the healthy copy lost in the tumour</dd>
+</dl>
+<p class="lede" style="margin:8px 0 4px"><b>Tumour-expressed sequences</b> (visible only in RNA)</p>
+<div class="scroll"><table><thead><tr><th>Class</th><th>Count</th><th>Make-up</th></tr></thead><tbody>
+<tr><td>cancer-testis antigens</td><td class="num">15</td><td>10 in every tumour cell, 5 in one subclone only</td></tr>
+<tr><td>endogenous retroviruses</td><td class="num">30</td><td>10 tumour-specific, 4 tumour-associated, 16 silent controls</td></tr>
+<tr><td>alternative splicing events</td><td class="num">30</td><td>15 tumour-specific, 15 tumour-associated</td></tr>
+<tr><td>splice-disrupting mutations</td><td class="num">15</td><td>each one causes a specific splicing change</td></tr>
+</tbody></table></div></section>
+<section class="panel c6"><h2>Data produced <em>11 sample types</em></h2>
+<p class="lede">The first four come as a matched pair, a tumour and a healthy sample from the same person, which is what lets a tool tell an acquired mutation from an inherited one. The rest are tumour only. Depth (&ldquo;100x&rdquo;) is how many reads cover each letter.</p>
+<div class="scroll"><table><thead><tr><th>Sample type</th><th>Platform</th><th>Tumour</th><th>Normal</th></tr></thead><tbody>
+<tr><td>Whole exome</td><td>Illumina, paired end</td><td class="num">tumour 150x</td><td class="num">normal 100x</td></tr>
+<tr><td>Whole genome</td><td>Illumina, paired end</td><td class="num">tumour 100x</td><td class="num">normal 30x</td></tr>
+<tr><td>Whole genome</td><td>PacBio HiFi, long reads</td><td class="num">tumour 30x</td><td class="num">normal 30x</td></tr>
+<tr><td>Whole genome</td><td>Oxford Nanopore, long reads</td><td class="num">tumour 30x</td><td class="num">normal 30x</td></tr>
+<tr><td>Bulk RNA</td><td>Illumina, paired end</td><td class="num">80 M read pairs</td><td class="num">&mdash;</td></tr>
+<tr><td>Bulk RNA</td><td>PacBio Kinnex, long reads</td><td class="num">15 M reads</td><td class="num">&mdash;</td></tr>
+<tr><td>Bulk RNA</td><td>Oxford Nanopore, long reads</td><td class="num">20 M reads</td><td class="num">&mdash;</td></tr>
+<tr><td>Single-cell RNA</td><td>10x Chromium 5'</td><td class="num">4,000 cells</td><td class="num">40,000 reads per cell</td></tr>
+<tr><td>Single-cell T-cell receptor</td><td>10x Chromium 5'</td><td class="num">4,000 cells</td><td class="num">5,000 reads per cell</td></tr>
+<tr><td>Single-cell RNA</td><td>PacBio Kinnex, long reads</td><td class="num">4,000 cells</td><td class="num">&mdash;</td></tr>
+<tr><td>Single-cell RNA</td><td>Oxford Nanopore, long reads</td><td class="num">4,000 cells</td><td class="num">10 M reads</td></tr>
+</tbody></table></div>
+<p class="lede" style="margin-top:11px">848 of the 873 designed small mutations fall inside the exome capture, so the whole-exome data sees those; the rest are deep inside introns and appear only in whole-genome data. 11 of the 19 fusions have a breakpoint in coding sequence.</p>
+</section>
+<section class="panel c8"><h2>How the data is made <em>generation schema</em></h2>
+<div class="flow">
+<div class="step"><b>Real baseline genome</b><span>HG002, with both inherited chromosome copies separated</span></div>
+<div class="step"><b>Design the tumour</b><span>clone family tree, copy-number changes, and every variant written to a table first</span></div>
+<div class="step"><b>Build each cell copy</b><span>one DNA sequence per clone, per chromosome copy, carrying exactly its own variants</span></div>
+<div class="step"><b>Weight by abundance</b><span>each copy contributes reads in proportion to how common it is and how many copies exist</span></div>
+<div class="step"><b>Simulate reads</b><span>platform-specific error and length models fitted to real sequencing runs</span></div>
+<div class="step"><b>Answer key</b><span>tables listing every variant, the reads that support it, and where each read came from</span></div>
+</div>
+<p class="lede" style="margin-top:12px">The baseline genome is <b>HG002</b> (GIAB reference material, consented for public release). Because the variants are written down before any read is made, the answer key is not a guess reconstructed from the output &mdash; it is the input. The whole build is reproducible from a single seed number, so the same design always yields the same files.</p>
+<p class="lede" style="margin-top:9px"><b>Mutation patterns.</b> Passenger mutations follow published mutational signatures, which are the characteristic fingerprints different damage and repair processes leave in DNA:</p>
+<div class="tags">
+<span class="tag">SBS3 &middot; 60% &middot; failure of homologous-recombination DNA repair</span>
+<span class="tag">SBS1 &middot; 15% &middot; spontaneous deamination, accumulates with age</span>
+<span class="tag">SBS5 &middot; 15% &middot; clock-like, cause unknown</span>
+<span class="tag">SBS13 &middot; 10% &middot; APOBEC enzyme activity</span>
+</div>
+<p class="lede" style="margin-top:11px">Also included: a shattered-chromosome event on 5p with 60 breakpoints, and 100 tandem duplications of the kind seen when homologous-recombination repair has failed.</p>
+</section>
+<section class="panel c4"><h2>Terms used here</h2>
+<div class="gloss">
+<p><b>Clone.</b> A population of tumour cells sharing the same set of mutations.</p>
+<p><b>Truncal.</b> In every tumour cell, because it arose before the clones split.</p>
+<p><b>Subclonal.</b> In only some tumour cells.</p>
+<p><b>Purity.</b> The share of cells in the sample that are cancer cells.</p>
+<p><b>Copy number.</b> How many copies of a stretch of DNA a cell carries. Two is normal.</p>
+<p><b>Loss of heterozygosity.</b> One of the two inherited copies of a region is gone, so no variation remains there.</p>
+<p><b>Allele fraction.</b> The share of reads covering a site that carry the mutation.</p>
+<p><b>Depth or coverage.</b> How many reads cover each letter of the genome on average.</p>
+<p><b>Neoantigen.</b> A piece of a mutated protein the immune system can see as foreign.</p>
+</div></section>
+</div>
+<footer class="foot"><span>IGI-SYN-SEQ-01</span><span>Baseline genome: HG002</span><span>Tumour purity 70% &middot; no whole-genome doubling</span><span>Counts are the designed truth, read from the catalogue tables.</span></footer>
+</div>
