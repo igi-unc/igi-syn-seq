@@ -439,6 +439,54 @@ def straddle_junctions(weighted, half=JUNCTION_HALF_WINDOW):
     return out
 
 
+def copies_present(clones, purity, chrom, lengths, tras=(), tumor=True):
+    """Every (source, haplotype, copy kind) that exists ANYWHERE a derivative of `chrom` reaches.
+
+    This was enumerated once, at `chrom_len // 2`, "only to discover WHICH copies exist on this
+    chromosome". That assumes a copy existing somewhere on the chromosome also exists at its midpoint,
+    and a copy-number change breaks the assumption -- which is the whole point of the chromosomes this
+    runs on.
+
+    It is the other half of the defect `cn_slices` was written for. That one made the WEIGHTS per slice
+    instead of per chromosome; this one is that the copy LIST was still taken at the midpoint, so a copy
+    that exists only inside a focal event was never built at all and its slice weight had nothing to
+    apply to. Measured on the designed catalogs:
+
+        ds-01 chr8:126,500,001-128,500,000  MYC_amp      2.000 of 9.000 delivered  (VAF x4.500)
+        ds-01 chr7:55,000,001-55,300,000    EGFR_amp     2.000 of 3.680             (VAF x1.840)
+        ds-01 chr5:1-48,800,000             5q p-arm     1.300 of 2.000             (VAF x1.538)
+        ds-01 chr13:1-17,700,000, chr16:1-36,800,000                                (VAF x1.538)
+        ds-02 chr10:1-39,800,000            10q p-arm    2.000 of 2.900             (VAF x1.450)
+        ds-02 chr5:1-48,800,000             5q p-arm     2.450 of 2.900             (VAF x1.184)
+
+    So ds-01's MYC amplification reached PacBio and ONT at 2/9 of its designed depth -- an amplification
+    delivered at baseline coverage is not an amplification -- and every p-arm site on those chromosomes
+    had its allele fractions inflated by the copy its denominator was missing.
+
+    Enumerating over every copy-number band costs one `source_plan` call per band. A copy that exists in
+    one band and not another still gets zero weight where it does not exist, because `slice_weight` asks
+    `source_plan` per slice: that is the mechanism that makes a deletion a deletion, and it is unchanged.
+
+    Partner chromosomes are included because a derivative continues into them, so a copy may exist only
+    in a partner's tail and still have to be built here.
+    """
+    reach = [chrom] + sorted({x for t in tras for x in (t.get("chrom"), t.get("end_chrom"))}
+                             - {chrom, None})
+    seen, out = set(), []
+    for c in reach:
+        if c not in lengths:
+            continue
+        cuts = ([b for b in clones.cn_boundaries(c) if 1 < b <= lengths[c]] if tumor else [])
+        marks = [1] + sorted(cuts) + [lengths[c] + 1]
+        for i in range(len(marks) - 1):
+            probe = (marks[i] + marks[i + 1] - 1) // 2
+            for src, hap, kind, _w in source_plan(clones, purity, c, probe, tumor=tumor):
+                if (src, hap, kind) not in seen:
+                    seen.add((src, hap, kind))
+                    out.append((src, hap, kind))
+    return out
+
+
 def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth, rng, work,
                   log=print, viral_fasta=None):
     """Write one FASTA per derived chromosome copy. Returns [(tag, fasta_path, coverage)] and plan rows."""
@@ -472,9 +520,9 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
         if not tumor:
             return []
         return [b for b in env.clones.cn_boundaries(c) if 1 < b <= env.genome.lengths[c]]
-    # The plan is still enumerated at the midpoint, but only to discover WHICH copies exist on this
-    # chromosome. Each copy's coverage is then computed per copy-number-uniform slice, not once.
-    for src, hap, kind, _w_mid in source_plan(env.clones, purity, chrom, chrom_len // 2, tumor=tumor):
+
+    for src, hap, kind in copies_present(
+            env.clones, purity, chrom, env.genome.lengths, tras, tumor=tumor):
         clone = "T" if (src == "NORMAL" or kind == "pre_cna") else src
         pre_only = kind == "pre_cna"
         mine = ([s for s in svs

@@ -793,3 +793,92 @@ def test_a_partner_chromosomes_insertion_is_not_realised_as_empty():
         assert this_chromosome_only("VIR-1") == "", "the defect: silently nothing"
         both = insert_sequence_factory(None, rows, "DS", seqs)
         assert both("VIR-1") == HPV
+
+
+# --- which copies get built at all ------------------------------------------------------------------
+
+class _AmpClones:
+    """One trunk clone, diploid everywhere except a focal amplification on one haplotype."""
+    def __init__(self, chrom="chr8", lo=126_500_001, hi=128_500_000, amp=11):
+        self.excl = {"T": 1.0}
+        self._c, self._lo, self._hi, self._amp = chrom, lo, hi, amp
+
+    def cn_boundaries(self, chrom):
+        return [self._lo, self._hi + 1] if chrom == self._c else []
+
+    def cn(self, _clone, chrom, pos):
+        if chrom == self._c and self._lo <= pos <= self._hi:
+            return (1, self._amp, "amp")
+        return (1, 1, "baseline")
+
+    def is_descendant(self, a, b):
+        return True
+
+
+def test_a_copy_that_exists_only_inside_a_focal_event_is_still_built():
+    """The copy LIST was taken at the chromosome midpoint, so a focal event's extra copies never existed.
+
+    This is the other half of what `cn_slices` was written for. That fix made the WEIGHTS per slice
+    rather than per chromosome; the list of copies to build was still enumerated once, at
+    `chrom_len // 2`. A copy that exists only inside a focal amplification was therefore never created,
+    and the per-slice weight had nothing to apply to. On the real designs ds-01's MYC amplification
+    reached PacBio and ONT at 2/9 of its designed depth -- an amplification delivered at baseline
+    coverage is not an amplification.
+    """
+    from igi_catalog.derived import copies_present
+    from igi_catalog.pipeline import source_plan
+    cl = _AmpClones()
+    lengths = {"chr8": 145_138_636}
+    midpoint_only = {(s, h, k) for s, h, k, _w
+                     in source_plan(cl, 0.7, "chr8", 145_138_636 // 2, tumor=True)}
+    every_band = set(copies_present(cl, 0.7, "chr8", lengths, tumor=True))
+    assert ("T", 1, "pre_cna") not in midpoint_only, "the defect: the amp's extra copies are not here"
+    assert ("T", 1, "pre_cna") in every_band, "and this is the fix"
+    assert midpoint_only < every_band, "enumerating over bands only ever adds copies"
+
+
+def test_the_amplifications_delivered_weight_is_restored():
+    """The number that matters: how much material the amplified region actually gets."""
+    from igi_catalog.derived import copies_present
+    from igi_catalog.pipeline import source_plan
+    cl, purity = _AmpClones(), 0.7
+    lengths = {"chr8": 145_138_636}
+    inside = {(s, h, k): w for s, h, k, w in source_plan(cl, purity, "chr8", 127_500_000, tumor=True)}
+    old = {(s, h, k) for s, h, k, _w in source_plan(cl, purity, "chr8", lengths["chr8"] // 2, tumor=True)}
+    new = set(copies_present(cl, purity, "chr8", lengths, tumor=True))
+    w_old = sum(w for k, w in inside.items() if k in old)
+    w_new = sum(w for k, w in inside.items() if k in new)
+    assert abs(w_new - sum(inside.values())) < 1e-9, "every copy present inside the amp is now built"
+    assert w_new / w_old > 4.0, f"the amp was delivered at {w_old / w_new:.0%} of its design"
+
+
+def test_a_copy_absent_from_a_region_still_gets_no_reads_there():
+    """Enumerating more copies must not resurrect a deletion: absence is per slice, not per chromosome."""
+    from igi_catalog.derived import copies_present
+    from igi_catalog.pipeline import source_plan
+    cl = _AmpClones(amp=0)            # hap1 is LOST in the focal region, not amplified
+    lengths = {"chr8": 145_138_636}
+    assert ("T", 1, "all") in set(copies_present(cl, 0.7, "chr8", lengths, tumor=True)), \
+        "it exists outside the region, so it is built"
+    inside = {(s, h, k) for s, h, k, _w in source_plan(cl, 0.7, "chr8", 127_500_000, tumor=True)}
+    assert ("T", 1, "all") not in inside, \
+        "and source_plan still gives it no weight inside: slice_weight returns 0 and no reads are emitted"
+
+
+def test_partner_chromosomes_contribute_their_copies_too():
+    """A derivative continues into its partner, so a copy may exist only in the partner's tail."""
+    from igi_catalog.derived import copies_present
+    cl = _AmpClones(chrom="chr17", lo=40_000_000, hi=42_000_000)  # inside chr17, which is 83 Mb
+    lengths = {"chr8": 145_138_636, "chr17": 83_257_441}
+    tras = [{"chrom": "chr8", "end_chrom": "chr17"}]
+    without = set(copies_present(cl, 0.7, "chr8", lengths, tumor=True))
+    with_ = set(copies_present(cl, 0.7, "chr8", lengths, tras, tumor=True))
+    assert ("T", 1, "pre_cna") not in without, "chr8 is diploid throughout in this design"
+    assert ("T", 1, "pre_cna") in with_, "chr17's amplified tail needs the copy built here"
+
+
+def test_a_normal_library_is_flat_whatever_the_tumours_copy_number():
+    from igi_catalog.derived import copies_present
+    cl = _AmpClones()
+    out = copies_present(cl, 0.45, "chr8", {"chr8": 145_138_636}, tumor=False)
+    assert out == [("NORMAL", 0, "all"), ("NORMAL", 1, "all")]
