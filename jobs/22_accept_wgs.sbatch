@@ -83,6 +83,15 @@ for c in "${ACCEPT_CHROMS[@]}"; do expect+=("$R/$d/${d}_${c}.json"); done
 # `|| true` here: set -e is wanted, and truth_af.py exits 1 when the generator and the design disagree
 # and 2 when it measured nothing. Its report is deliberately NOT in the list below -- it has no `checks`
 # key, and sweeping a document whose schema belongs to another stage is the mistake section 22 records.
+# One test per tier, pooled across the chromosomes above. The per-chromosome checks cannot see a real
+# clone-mixture error: a subclonal tier yields 20-90 expected alt reads on one chromosome, so its bound
+# is 35-110 % and a 25 % weighting error passes every one of them. Pooled it is ~20 %. This reads the
+# reports the loop just wrote rather than the BAM, so it costs seconds. Its own report has no `checks`
+# key of the per-chromosome shape, so it stays out of the `expect` list below for the reason section 22
+# records -- its verdict is this exit code.
+python3 accept_pooled.py --dataset "$d" --report "$R/$d/${d}_pooled_af.json" \
+  --reports "$R/$d/${d}_chr"*.json || verdict_fail "POOLED allele fractions failed for $d"
+
 python3 truth_af.py --dataset "$d" --catalog-dir output --design design.yaml \
   --records "$M/$d/${d}_tumor_wgs_records.tsv.gz" --readmap "$M/$d/${d}_tumor_wgs_readmap.tsv.gz" \
   --counts "$R/$d/${d}_record_counts.tsv" --report "$R/$d/${d}_truth_af.json"

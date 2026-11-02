@@ -66,7 +66,13 @@ def pileup(bam, reference, sites_path, min_bq=15, min_mq=20, max_depth=8000, reg
         if len(f) < 5:
             continue
         b = re.sub(r"\^.", "", f[4]).replace("$", "")
-        b = re.sub(r"[+-]\d+[ACGTNacgtn]*", "", b)
+        # Strip exactly the declared number of inserted/deleted bases, not every base that follows one.
+        # `[ACGTNacgtn]*` is greedy and does not stop at the length the record states, and the characters
+        # it keeps eating are letters -- which in an mpileup column are precisely the ALT-supporting
+        # reads ('.' and ',' are reference). `.,+1ACC.,` came out as `.,.,` instead of `.,CC.,`, so a
+        # site next to an indel lost alt reads and only alt reads, biasing its fraction DOWN.
+        b = re.sub(r"[+-](\d+)([ACGTNacgtn]*)",
+                   lambda m: m.group(2)[int(m.group(1)):], b)
         res[int(f[1])] = (int(f[3]), b.upper())
     return res
 
@@ -153,6 +159,52 @@ def captured_depth(bam, chrom, start, end, capture_bed, work, min_bases=5000, ge
     return (total_cov / total_bases if total_bases else 0.0), n
 
 
+# --- the allele-fraction error model, in one place -----------------------------------------------
+# Used by `check_variants` per chromosome and by accept_pooled.py across them. Two copies of this would
+# drift, and a per-chromosome bound disagreeing with the pooled one is how a release gets two answers.
+MIN_ALT_READS = 20
+# 3.5 rather than 3.0 because this is not one test. A release runs ten chromosomes x two datasets and
+# each yields several tier-measurements -- 21 counted on ds-02 -- so a nominal 3 sigma per test is a
+# family-wise error around 6 % per run, and a check that cries wolf once a run is a check that gets
+# argued with rather than acted on.
+SIGMA_MULT = 3.5
+# Variance inflation over the binomial, MEASURED rather than assumed. Across 30 tier-measurements on
+# ds-02 chr1/2/5/6/8/10/13/17 the z-scores this check computes have stdev 1.398, not 1.0; a site-level
+# clustered jackknife gives 1.356, so the excess is not the estimator either. The alt reads at a site
+# come only from the copies carrying the variant, and those are simulated as their own low-coverage
+# source -- the clone-A copy inside 5q_loss is 4.6x -- so the count is Poisson in fragments rather than
+# binomial in the site's total depth. phi = 2.0 is sqrt-ed into sigma, giving 1.414 against the
+# measured 1.36-1.40.
+#
+# This is what ds-02 chr5 tier A was, and it is worth recording because it was twice diagnosed wrongly.
+# It sat at 3.47 sigma uncorrected and failed every run from 2026-10-15; corrected it is 2.45, the
+# largest of 30 draws, which is where the largest of 30 draws belongs. Three independent things say the
+# generator is right: the weighting path replicated against the clone model delivers all 59 chr5 sites
+# within 0.2 % of design; the delivered depth ratio across the 5q boundary is 0.87 against an expected
+# 0.845; and the four tiers INSIDE 5q_loss deviate in both directions (A 1.40, T_het 0.94, A1 0.57,
+# B 0.66), where a clone mixture over-weighting A would have to raise A1 too, A1's cells being a subset
+# of A's. Do not "fix" the generator for this.
+DISPERSION = 2.0
+FLOOR = 0.10
+
+
+def af_bound(e, total_depth):
+    """(relative sigma, bound) for an expected fraction `e` observed over `total_depth` reads.
+
+    A flat tolerance is the wrong test. The precision of an allele-fraction estimate depends on the
+    expected number of alt reads, depth x VAF, not on the number of sites: the A1 tier sits at a VAF of
+    0.015 to 0.065, so a dozen sites yield only a few dozen alt reads and one sigma is already 13 to
+    20 %, while T_het at 0.35 has a sigma of 2 to 4 % and a 15 % bound would miss a real bias six times
+    over. The FLOOR is a tolerance for MODEL error, not sampling error: where sigma is tiny a systematic
+    offset must still fail, and where it is tiny enough that sub-floor deviations are significant we are
+    no longer measuring the clone model.
+    """
+    if e <= 0 or not total_depth:
+        return float("inf"), float("inf")
+    sigma = math.sqrt(DISPERSION * (1 - e) / (e * total_depth))
+    return sigma, max(SIGMA_MULT * sigma, FLOOR)
+
+
 class Report:
     def __init__(self):
         self.checks = []
@@ -202,15 +254,8 @@ def check_variants(rep, bam, reference, catalog, chrom, work):
             seen += 1
     nums = {}
     thin, failures, worst, worst_tier = [], [], 0.0, None
-    # A flat tolerance is the wrong test. The precision of an allele-fraction estimate depends on the
-    # expected number of alt reads, n x depth x VAF, not on the number of sites: the A1 tier sits at a VAF
-    # of 0.015 to 0.065, so a dozen sites yield only a few dozen alt reads and one sigma is already 13 to
-    # 20 %, while T_het at 0.35 has a sigma of 2 to 4 % and a 15 % bound would miss a real bias six times
-    # over. Each tier is therefore compared against its own sampling error, with a floor so that a
-    # systematic offset still fails where sigma is tiny.
-    MIN_ALT_READS = 20
-    SIGMA_MULT = 3.0
-    FLOOR = 0.10
+    # Each tier is compared against its own sampling error: see `af_bound`, which both this and the
+    # pooled check across chromosomes share.
     for tier in TIER_ORDER:
         v = by_tier.get(tier)
         if not v:
@@ -219,14 +264,24 @@ def check_variants(rep, bam, reference, catalog, chrom, work):
         o = statistics.mean(x[1] for x in v)
         total_depth = sum(x[2] for x in v)
         alt_reads = e * total_depth
-        # relative standard error of the mean observed fraction
-        sigma = math.sqrt((1 - e) / (e * total_depth)) if e > 0 and total_depth else float("inf")
-        dev = abs(o / e - 1) if e else 0.0
-        bound = max(SIGMA_MULT * sigma, FLOOR)
+        # Test the POOLED fraction, which is the estimator `sigma` below actually describes. The mean of
+        # per-site fractions was being compared against the pooled estimator's standard error, and the
+        # two are not the same statistic: a mean of ratios weights a shallow site equally with a deep one
+        # and has the larger variance of the two, so the bound was wrong for the number it was applied to.
+        pooled = (sum(x[1] * x[2] for x in v) / total_depth) if total_depth else 0.0
+        # relative standard error of the pooled observed fraction, inflated by the measured dispersion
+        sigma, bound = af_bound(e, total_depth)
+        dev = abs(pooled / e - 1) if e else 0.0
         counted = alt_reads >= MIN_ALT_READS
-        nums[tier] = {"n": len(v), "expected": round(e, 4), "observed": round(o, 4),
-                      "ratio": round(o / e, 3) if e else None,
+        nums[tier] = {"n": len(v), "expected": round(e, 4), "observed": round(pooled, 4),
+                      "mean_of_site_fractions": round(o, 4),
+                      "ratio": round(pooled / e, 3) if e else None,
                       "expected_alt_reads": round(alt_reads),
+                      # accept_pooled.py adds these across chromosomes; a tier measured on one
+                      # chromosome has 20-90 alt reads and a bound of 35-110 %, which cannot see a
+                      # real bias. Pooled over ten it has eight times the reads and a third the bound.
+                      "total_depth": total_depth,
+                      "observed_alt_reads": round(pooled * total_depth),
                       "relative_sigma": round(sigma, 4),
                       "bound": round(bound, 4), "deviation": round(dev, 4),
                       "counted_towards_verdict": counted}
