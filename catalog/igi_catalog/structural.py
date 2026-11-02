@@ -151,8 +151,15 @@ class StructuralDesigner:
                 chrom, pos = spec["site"].split(":")
                 pos = int(pos)
                 hap = self.rng.choice(cm.retained_haplotypes(clone, chrom, pos) or [0])
-                vaf, _m, tcn = cm.vaf(chrom, pos, hap, clone, pre_cna=(clone == "T"))
+                vaf, mults, tcn = cm.vaf(chrom, pos, hap, clone, pre_cna=(clone == "T"))
                 ev.update({
+                    # An integrated virus has no dosage of its own to set. It is ONE insertion on ONE
+                    # haplotype, carried at whatever copy number that haplotype has where it landed, and
+                    # `expected_vaf_dna` directly above has always been computed that way. The design's
+                    # `copies` knob was being written here unreconciled, so the truth table claimed 3
+                    # copies per cell while the VAF beside it assumed 18 (ds-02, hap1 inside MYC_amp)
+                    # or 1 (ds-01, hap0 outside it). Deriving it closes that by construction.
+                    "copies_per_cell": mults.get(clone, 1),
                     "chrom": chrom, "integration_pos": pos, "haplotype": hap,
                     "expected_vaf_dna": round(vaf, 4), "tumor_cn_at_locus": round(tcn, 2),
                     "host_junction": f"{chrom}:{pos}|{spec['accession']}:1",

@@ -33,7 +33,12 @@ def sv_rows(catalog_dir, dataset, chrom):
             if r.get("chrom") != chrom or r.get("svtype") == "TRA":
                 continue        # translocations need both partners; handled separately
             try:
-                out.append({"event_id": r["event_id"], "svtype": r["svtype"],
+                # `chrom` travels with the row because `mei.insertion` needs it to cut the target-site
+                # duplication out of the host. Without it `host_chrom in genome.lengths` is False and the
+                # TSD is silently padded with poly-A -- the element still measures its designed length, so
+                # nothing downstream complains, but the duplication an MEI caller confirms the insertion
+                # by is not the host sequence it is supposed to duplicate.
+                out.append({"event_id": r["event_id"], "svtype": r["svtype"], "chrom": r["chrom"],
                             "start": int(r["start"]), "end": int(r["end"]),
                             "clone": r.get("clone") or "T",
                             "haplotype": int(r.get("haplotype") or 0),
@@ -119,9 +124,93 @@ def fusion_rows(catalog_dir, dataset, chrom):
             if c5 != c3 or c5 != chrom:
                 continue
             start, end = (b5, b3) if b5 <= b3 else (b3, b5)
-            intra.append({"event_id": eid, "svtype": mech, "start": start, "end": end,
+            intra.append({"event_id": eid, "svtype": mech, "chrom": c5, "start": start, "end": end,
                           "clone": clone, "haplotype": hap, "inserted_sequence": ""})
     return intra, tras
+
+
+def viral_insert_rows(catalog_dir, dataset, chrom, viral_fasta):
+    """Integrated viral genomes as insertion rows, so a long read can cross the host-virus boundary.
+
+    `viral_pieces` gave the integrated virus its designed dosage, but as a contig of its own: the virus
+    was present and the host was present and nothing joined them, so PacBio and ONT carried no read that
+    started in human sequence and ended in viral sequence. That is the one piece of evidence an
+    integration-site caller is built to find, and it was short-read only -- 2*FLANK of junction contig,
+    which no long-read assay ever sees.
+
+    An integration IS an insertion: the viral genome lands after a host base and the host resumes on the
+    other side. Shaped as an INS row it goes through `plan_chromosome` and `realise` exactly as an MEI
+    does, so there is one insertion mechanism rather than a second one for viruses, and `cn_slices`
+    already gives a span-less insert the copy number of the segment it sits in.
+
+    The bases are the whole viral genome in forward orientation starting at viral position 1, which is
+    what `viral_junctions` already splices on the short-read side (`host[..pos] + virus[:FLANK]` and
+    `virus[-FLANK:] + host[pos+1..]`). Keeping them identical is the point: the two assays must not
+    disagree about where the junction is or which viral base is at it.
+
+    Returns (rows, sequences): INS rows shaped like any other designed insertion, and
+    event_id -> viral bases for `insert_sequence_factory`.
+    """
+    rows, seqs = [], {}
+    path = os.path.join(catalog_dir, f"{dataset}.viruses.tsv")
+    if not viral_fasta or not os.path.exists(viral_fasta) or not os.path.exists(path):
+        return rows, seqs
+    import pysam
+
+    from .genome import normalize_bases
+    ref = pysam.FastaFile(viral_fasta)
+    with open(path) as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            if r.get("subclass") != "integrated" or r.get("chrom") != chrom:
+                continue                      # an episome has no host coordinate: it stays a payload
+            if not r.get("integration_pos"):
+                continue
+            acc = (r.get("accession") or "").split(".")[0]
+            contig = next((c for c in ref.references if acc and acc in c), None)
+            if contig is None:
+                continue
+            vseq = normalize_bases(ref.fetch(contig).upper())
+            if not vseq:
+                continue
+            try:
+                pos = int(r["integration_pos"])
+                hap = int(r.get("haplotype") or 0)
+            except (TypeError, ValueError):
+                continue
+            eid = r["event_id"]
+            # The token carries the length `plan_chromosome` will size the segment by, and it is measured
+            # from the FASTA that `insert_sequence_factory` will return, so the coordinate map and the
+            # realised sequence cannot disagree about how long the virus is.
+            rows.append({"event_id": eid, "svtype": "INS", "chrom": r["chrom"],
+                         "start": pos, "end": pos,
+                         "clone": r.get("clone") or "T", "haplotype": hap,
+                         "inserted_sequence": f"<{r.get('virus') or contig}:{len(vseq)}>"})
+            seqs[eid] = vseq
+    return rows, seqs
+
+
+def insert_sequence_factory(genome, svs, dataset, viral_seqs=None):
+    """Bases for every insertion a plan can carry: mobile elements and integrated viral genomes.
+
+    One factory rather than two, because `realise` has exactly one hook for a span-less segment and an
+    event id must not be able to resolve to two different sequences depending on which builder asked.
+
+    `svs` is every row whose insertion this plan may carry -- this chromosome's AND any partner
+    chromosome's. That distinction is load-bearing: a derivative continues into its partner, so a
+    partner's MEI can land inside a segment this task emits, and a factory built from one chromosome's
+    rows returns "" for it while the coordinate map still reserves the element's full length. The
+    sequence would then be shorter than the map says and every derived coordinate after it would be
+    wrong, silently.
+    """
+    mei_make = mei_sequence_factory(genome, svs, dataset)
+    viral = dict(viral_seqs or {})
+
+    def make(event):
+        if event in viral:
+            return viral[event]
+        return mei_make(event)
+
+    return make
 
 
 def mei_sequence_factory(genome, svs, dataset):
@@ -267,10 +356,14 @@ def viral_pieces(viral_fasta, catalog_dir, dataset, chrom, library, env, purity,
     HiFi and ONT WGS carried no viral sequence of any kind. Pinned to one chromosome task for the same
     reason the short-read path pins it: a virus has no human coordinate, so nothing else emits it once.
 
-    This gives the viral genomes their designed dosage. It does NOT put the integrated virus inside the
-    derived chromosome, so a long read still never crosses a host-virus boundary; integration-site
-    evidence remains short-read only. Doing that properly means an insert segment carrying the viral
-    sequence, which is the same machinery an MEI needs and is best done with it.
+    This gives the EPISOMAL viral genomes their designed dosage. An integrated virus is no longer
+    emitted here for a tumour library: `viral_insert_rows` puts it inside the derived chromosome as an
+    insertion, so a long read crosses the host-virus boundary and the virus is sequenced at the copy
+    number of the host locus that carries it. Emitting it on both paths would deliver it twice.
+
+    A NORMAL library is different and still gets it here. It carries no somatic event, so there is no
+    integration in its derived chromosome; `normal_trace_copies` is contamination-style carry-over and
+    belongs on the payload path.
     """
     from .junctions import VIRAL_PAYLOAD_CHROM, viral_payloads
     if chrom != VIRAL_PAYLOAD_CHROM:
@@ -281,6 +374,10 @@ def viral_pieces(viral_fasta, catalog_dir, dataset, chrom, library, env, purity,
     with open(path) as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
     tumor = library == "tumor"
+    if tumor:
+        rows = [r for r in rows
+                if not (r.get("subclass") == "integrated" and r.get("integration_pos")
+                        and r.get("chrom"))]
     denom = depth_denominator(env.clones, purity, tumor=tumor)
     out = []
     for pl in viral_payloads(viral_fasta, rows, tumor=tumor):
@@ -343,7 +440,7 @@ def straddle_junctions(weighted, half=JUNCTION_HALF_WINDOW):
 
 
 def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth, rng, work,
-                  log=print):
+                  log=print, viral_fasta=None):
     """Write one FASTA per derived chromosome copy. Returns [(tag, fasta_path, coverage)] and plan rows."""
     purity = dcfg["purity"]
     chrom_len = env.genome.lengths[chrom]
@@ -360,7 +457,16 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
     fus_intra, fus_tras = fusion_rows(catalog_dir, dataset, chrom) if tumor else ([], [])
     svs = svs + fus_intra
     tras = tras + fus_tras
+    # An integrated virus is an insertion on its host chromosome, so it joins the same pool and is laid
+    # out by the same planner. A NORMAL library carries no somatic event and therefore no integration;
+    # its trace copies stay on the payload path in `viral_pieces`.
+    vir_ins, vir_seqs = (viral_insert_rows(catalog_dir, dataset, chrom, viral_fasta)
+                         if tumor else ([], {}))
+    svs = svs + vir_ins
     pieces, plan_rows = [], []
+    # Every row whose insertion any plan built here may carry, this chromosome's and its partners'.
+    # See `insert_sequence_factory` for why a partner's rows have to be in it.
+    ins_rows = list(svs)
 
     def cuts_for(c):
         if not tumor:
@@ -394,7 +500,17 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
             for c in sorted({x for t in my_tras for x in (t["chrom"], t["end_chrom"])} - {chrom}):
                 if c not in env.genome.lengths:
                     continue
-                c_svs = [v for v in sv_rows(catalog_dir, dataset, c)
+                # The partner's pool must be the SAME pool its own task would build. It was
+                # `sv_rows` alone, so a fusion or an integration living on the partner vanished from
+                # whichever derivative carried that piece while the partner's own task still emitted
+                # it -- the two tasks disagreed about the same bases. ds-02 lost FUS-0005 (chr9) and
+                # FUS-0014 (chr6) exactly this way.
+                c_fus, _c_tras = fusion_rows(catalog_dir, dataset, c)
+                c_vir, c_vseqs = viral_insert_rows(catalog_dir, dataset, c, viral_fasta)
+                vir_seqs.update(c_vseqs)
+                c_all = sv_rows(catalog_dir, dataset, c) + c_fus + c_vir
+                ins_rows.extend(c_all)
+                c_svs = [v for v in c_all
                          if v["haplotype"] == hap and env.clones.is_descendant(clone, v["clone"])]
                 plans[c], _ca, _cd = rearrange.plan_chromosome(c, env.genome.lengths[c], c_svs)
             ders, skipped = rearrange.plan_derivatives(plans, my_tras, env.genome.lengths)
@@ -411,7 +527,8 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
             log(f"    {src} hap{hap} {kind}: {eid} is not representable on this copy and is not "
                 f"placed in the derived chromosome")
         seq = rearrange.realise(env.genome, env.germline, events, env.clones, clone, hap, segs,
-                                mei_sequence=mei_sequence_factory(env.genome, svs, dataset),
+                                mei_sequence=insert_sequence_factory(env.genome, ins_rows,
+                                                                     dataset, vir_seqs),
                                 only_pre_cna=pre_only)
         if len(seq) < 10_000:
             continue

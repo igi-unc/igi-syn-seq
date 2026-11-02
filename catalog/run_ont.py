@@ -185,7 +185,8 @@ def main():
         # molecules, so allele fractions follow the clone model by construction.
         drng = random.Random(f"{a.seed}:{a.dataset}:{a.chrom}:{a.library}")
         pieces, plan_rows = build_derived(env, ds_cfg, a.dataset, a.chrom, a.library, a.catalog_dir,
-                                          events, a.depth, drng, work, log=log)
+                                          events, a.depth, drng, work, log=log,
+                                          viral_fasta=paths.get("viral_fasta"))
         pieces += viral_pieces(paths.get("viral_fasta"), a.catalog_dir, a.dataset, a.chrom,
                                a.library, env, ds_cfg["purity"], a.depth, work, log=log)
         n_src = len(pieces)

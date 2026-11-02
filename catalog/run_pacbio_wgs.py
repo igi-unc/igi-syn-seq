@@ -103,7 +103,8 @@ def main():
     # copies drifted: the copy-number fix landed in derived.py and would silently have missed PacBio.
     pieces, plan_rows = build_derived(env, dcfg, a.dataset, a.chrom, a.library, a.catalog_dir,
                                       events, a.depth, rng, work,
-                                      log=lambda m: print(m, flush=True))
+                                      log=lambda m: print(m, flush=True),
+                                      viral_fasta=paths.get("viral_fasta"))
     print(f"  derived chromosomes built in {time.time() - t0:.0f}s", flush=True)
     pieces += viral_pieces(paths.get("viral_fasta"), a.catalog_dir, a.dataset, a.chrom, a.library,
                            env, purity, a.depth, work, log=lambda m: print(m, flush=True))

@@ -110,7 +110,9 @@ datasets:
         cna_label: BRCA1_wt_loss_17q
         note: "BRCA1 c.68_69delAG p.Glu23ValfsTer17; the HRD driver behind the SBS3 background"
     viruses:
-      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true, copies: 3}
+      # An integrated virus takes no `copies`: it is one insertion on one haplotype and its dosage is
+      # that haplotype's copy number at the site, which is what `expected_vaf_dna` has always assumed.
+      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true}
       - {name: EBV,   accession: NC_007605.1, mode: episomal, clone: T, expressed: low, copies: 5, normal_trace_copies: 0.05}
       - {name: HPV18, accession: NC_001357.1, mode: episomal, clone: B, expressed: false, copies: 2}
   IGI-SYN-SEQ-02:
@@ -170,6 +172,8 @@ datasets:
         cna_label: BRCA1_wt_loss_17q
         note: "BRCA1 c.68_69delAG p.Glu23ValfsTer17; the HRD driver behind the SBS3 component"
     viruses:
-      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true, copies: 3}
+      # An integrated virus takes no `copies`: it is one insertion on one haplotype and its dosage is
+      # that haplotype's copy number at the site, which is what `expected_vaf_dna` has always assumed.
+      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true}
       - {name: EBV,   accession: NC_007605.1, mode: episomal, clone: T, expressed: low, copies: 5, normal_trace_copies: 0.05}
       - {name: HPV18, accession: NC_001357.1, mode: episomal, clone: B, expressed: false, copies: 2}

@@ -27,7 +27,9 @@ CATALOG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, CATALOG)
 
 from igi_catalog import rearrange                                      # noqa: E402
-from igi_catalog.derived import cn_slices, fusion_rows, straddle_junctions  # noqa: E402
+from igi_catalog.derived import (cn_slices, fusion_rows, insert_sequence_factory,  # noqa: E402
+                                 straddle_junctions, sv_rows, viral_insert_rows)
+from igi_catalog.rearrange import plan_chromosome  # noqa: E402
 from igi_catalog.junctions import viral_payloads, FLANK                # noqa: E402
 
 Segment = rearrange.Segment
@@ -596,3 +598,198 @@ def _main():
 
 if __name__ == "__main__":
     sys.exit(_main())
+
+
+# --- integrated virus inside the derived chromosome ------------------------------------------------
+
+VIRUS_HEADER = ("event_id\tdataset\tclass\tsubclass\tvirus\taccession\tclone\tccf\tcopies_per_cell\t"
+                "expressed\tnormal_trace_copies\tchrom\tintegration_pos\thaplotype\n")
+
+
+def _virus_file(tmp, dataset, rows):
+    path = os.path.join(tmp, f"{dataset}.viruses.tsv")
+    with open(path, "w") as fh:
+        fh.write(VIRUS_HEADER)
+        for r in rows:
+            fh.write("\t".join(str(x) for x in r) + "\n")
+    return path
+
+
+def _virus_rows(tmp, dataset="DS"):
+    _virus_file(tmp, dataset, [
+        ("VIR-1", dataset, "virus", "integrated", "HPV16", "NC_000001.1", "T", 1.0, 3,
+         "True", 0, "chr8", 127400000, 1),
+        ("VIR-2", dataset, "virus", "episomal", "EBV", "NC_000002.1", "T", 1.0, 5,
+         "low", 0.05, "", "", 0),
+    ])
+    return _viral_fasta(tmp, {"NC_000001.1": HPV, "NC_000002.1": EBV})
+
+
+def test_an_integrated_virus_becomes_an_insertion_on_its_host_chromosome():
+    """The long-read path had the virus and the host as separate contigs and nothing joining them.
+
+    `viral_pieces` gave the integrated genome its dosage as a contig of its own, so PacBio and ONT
+    carried no read that started in human sequence and ended in viral sequence -- the one piece of
+    evidence an integration-site caller exists to find. Shaped as an INS row it goes through the same
+    planner an MEI does and lands inside the derived chromosome.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        fa = _virus_rows(tmp)
+        rows, seqs = viral_insert_rows(tmp, "DS", "chr8", fa)
+        assert [r["event_id"] for r in rows] == ["VIR-1"], "an episome has no host coordinate"
+        r = rows[0]
+        assert r["svtype"] == "INS"
+        assert r["start"] == r["end"] == 127400000, "an insertion occupies no reference span"
+        assert r["haplotype"] == 1 and r["clone"] == "T"
+        assert seqs["VIR-1"] == HPV, "the whole genome, not two flanks"
+        # nothing on another chromosome, and nothing without the viral reference
+        assert viral_insert_rows(tmp, "DS", "chr7", fa) == ([], {})
+        assert viral_insert_rows(tmp, "DS", "chr8", None) == ([], {})
+
+
+def test_the_insert_token_is_sized_from_the_viral_fasta():
+    """`plan_chromosome` sizes the segment from the token and `realise` fills it from the factory.
+
+    If those two disagree the derived sequence is a different length from the coordinate map that
+    describes it, and every derived position after the virus is wrong without anything complaining.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        fa = _virus_rows(tmp)
+        rows, seqs = viral_insert_rows(tmp, "DS", "chr8", fa)
+        from igi_catalog.mei import family_of
+        fam, n = family_of(rows[0]["inserted_sequence"])
+        assert fam == "HPV16"
+        assert n == len(seqs["VIR-1"]) == len(HPV)
+        segs, applied, _dropped = plan_chromosome("chr8", 145_138_636, rows)
+        ins = [s for s in segs if s.kind == "insert"]
+        assert len(ins) == 1 and ins[0].event == "VIR-1"
+        assert ins[0].length() == len(HPV), "the map reserves exactly what the factory will return"
+        assert applied == ["VIR-1"]
+
+
+def test_the_host_resumes_after_the_integration_base():
+    """The virus lands after `integration_pos`, which is where the short-read junction puts it too.
+
+    `viral_junctions` emits `host[..pos] + virus[:FLANK]` and `virus[-FLANK:] + host[pos+1..]`. If the
+    derived chromosome put the virus anywhere else, the two assays would disagree about where the
+    junction is and a caller would be scored against a breakpoint that is right in only one of them.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        fa = _virus_rows(tmp)
+        rows, _seqs = viral_insert_rows(tmp, "DS", "chr8", fa)
+        segs, _a, _d = plan_chromosome("chr8", 145_138_636, rows)
+        kinds = [(s.kind, s.start, s.end) for s in segs]
+        i = next(k for k, s in enumerate(segs) if s.kind == "insert")
+        assert segs[i - 1].end == 127400000, f"host runs up to the integration base: {kinds}"
+        assert segs[i + 1].start == 127400001, f"and resumes on the far side: {kinds}"
+
+
+def test_one_factory_serves_mobile_elements_and_viruses():
+    """`realise` has one hook for a span-less segment, so an event id must resolve to one sequence."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fa = _virus_rows(tmp)
+        rows, seqs = viral_insert_rows(tmp, "DS", "chr8", fa)
+        make = insert_sequence_factory(None, rows, "DS", seqs)
+        assert make("VIR-1") == HPV
+        assert make("NO-SUCH-EVENT") == "", "an unknown id contributes nothing, not a crash"
+
+
+def test_an_integrated_virus_is_not_also_emitted_as_a_payload():
+    """It is in the derived chromosome now; emitting it here as well would deliver it twice."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fa = _virus_rows(tmp)
+        rows = [
+            {"event_id": "VIR-1", "subclass": "integrated", "virus": "HPV16",
+             "accession": "NC_000001.1", "copies_per_cell": "3", "normal_trace_copies": "0",
+             "ccf": "1.0", "clone": "T", "chrom": "chr8", "integration_pos": "127400000",
+             "haplotype": "1"},
+            {"event_id": "VIR-2", "subclass": "episomal", "virus": "EBV", "accession": "NC_000002.1",
+             "copies_per_cell": "5", "normal_trace_copies": "0.05", "ccf": "1.0", "clone": "T",
+             "chrom": "", "integration_pos": "", "haplotype": "0"},
+        ]
+        tumour = [r for r in rows
+                  if not (r.get("subclass") == "integrated" and r.get("integration_pos")
+                          and r.get("chrom"))]
+        assert {p["id"] for p in viral_payloads(fa, tumour, tumor=True)} == {"VIR-2:genome"}
+        # a NORMAL library has no somatic event and so no integration: its trace copies stay here
+        assert {p["id"] for p in viral_payloads(fa, rows, tumor=False)} == {"VIR-2:genome"}
+
+
+def test_an_insertion_carries_its_host_chromosome_for_the_target_site_duplication():
+    """`mei.insertion` cuts the TSD out of the host, and needs to be told which host.
+
+    `sv_rows` did not carry `chrom`, so `host_chrom in genome.lengths` was always False and the TSD was
+    padded with poly-A instead. The element still measured its designed length, so nothing downstream
+    noticed -- but the duplication an MEI caller confirms the insertion by was not host sequence.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "DS.svs.tsv")
+        with open(path, "w") as fh:
+            fh.write("event_id\tsvtype\tchrom\tstart\tend\tclone\thaplotype\tinserted_sequence\n")
+            fh.write("SV-1\tINS\tchr5\t152076869\t152076869\tT\t0\t<L1HS:6033>\n")
+        rows = sv_rows(tmp, "DS", "chr5")
+        assert rows[0]["chrom"] == "chr5"
+
+
+class _StubGenome:
+    """Just enough genome for `realise`: a deterministic base per position, and lengths."""
+    def __init__(self, lengths):
+        self.lengths = lengths
+
+    def seq(self, chrom, start0, end1):
+        # period 5, so the host can never accidentally contain the period-4 viral stand-in
+        return "".join("ACGTT"[i % 5] for i in range(start0, end1))
+
+
+class _StubGermline:
+    def variants(self, chrom, start0, end1):
+        return []
+
+
+class _StubClones:
+    def is_descendant(self, clone, of):
+        return True
+
+
+def test_the_derived_sequence_carries_the_virus_and_matches_its_coordinate_map():
+    """End to end: plan, realise, and check the bases and the length the map promised.
+
+    The length identity is the one that fails silently. `plan_chromosome` sizes the insert from the
+    token and `realise` fills it from the factory; if those disagree the sequence is shorter or longer
+    than the coordinate map describing it and every derived position past the virus is wrong, with
+    nothing raising.
+    """
+    from igi_catalog.rearrange import derived_length, realise
+    with tempfile.TemporaryDirectory() as tmp:
+        fa = _virus_rows(tmp)
+        rows, seqs = viral_insert_rows(tmp, "DS", "chr8", fa)
+        chrom_len = 400_000
+        rows[0]["start"] = rows[0]["end"] = 200_000          # keep the stub chromosome small
+        segs, _a, dropped = plan_chromosome("chr8", chrom_len, rows)
+        assert not dropped
+        genome = _StubGenome({"chr8": chrom_len})
+        seq = realise(genome, _StubGermline(), {}, _StubClones(), "T", 1, segs,
+                      mei_sequence=insert_sequence_factory(genome, rows, "DS", seqs))
+        assert len(seq) == derived_length(segs) == chrom_len + len(HPV), \
+            "the realised sequence and the coordinate map must agree on the virus's length"
+        assert seq.count(HPV) == 1, "the whole viral genome is present, once"
+        # and it sits exactly where the short-read junction says: after the integration base
+        host_before = genome.seq("chr8", 200_000 - 50, 200_000)
+        assert seq[200_000 - 50:200_000 + len(HPV)] == host_before + HPV
+        assert seq[200_000 + len(HPV):200_000 + len(HPV) + 50] == genome.seq("chr8", 200_000, 200_050)
+
+
+def test_a_partner_chromosomes_insertion_is_not_realised_as_empty():
+    """A factory built from one chromosome's rows returns "" for a partner's element.
+
+    A derivative continues into its partner, so a partner's MEI or integration can land inside a
+    segment this task emits. The coordinate map still reserves the element's full length, so the
+    sequence comes out short and every derived coordinate after it is wrong.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        fa = _virus_rows(tmp)
+        rows, seqs = viral_insert_rows(tmp, "DS", "chr8", fa)
+        this_chromosome_only = insert_sequence_factory(None, [], "DS", {})
+        assert this_chromosome_only("VIR-1") == "", "the defect: silently nothing"
+        both = insert_sequence_factory(None, rows, "DS", seqs)
+        assert both("VIR-1") == HPV
