@@ -139,19 +139,33 @@ def read_events(*tsvs):
     rows = []
     for tsv in tsvs:
         with open(tsv) as fh:
-            rows.extend(list(csv.DictReader(fh, delimiter="\t")))
+            rows.extend((r, tsv) for r in csv.DictReader(fh, delimiter="\t"))
     seen = set()
-    for row in rows:
+    for row, tsv in rows:
         if row.get("class") not in ("snv", "indel"):
             continue
         key = (row["chrom"], int(row["pos"]), row["ref"], row["alt"], int(row["haplotype"]))
         if key in seen:
             raise ValueError(f"duplicate somatic edit across tables: {key} ({row['event_id']})")
         seen.add(key)
+        # `timing` is NOT defaulted. It used to fall back to "pre_cna", and that default is the one
+        # value that silently changes the data: `somatic_edits(only_pre_cna=True)` keeps every
+        # pre_cna event, so a table missing or blanking the column would place every SUBCLONAL
+        # variant on the pre-CNA copies as well -- multiplicity 2 instead of 1 wherever the
+        # haplotype has more than one copy, while `clones.vaf` independently gives it 1. The reads
+        # and the truth table would then disagree about the same site with nothing raising. Both
+        # current tables carry the column, so this costs nothing today and refuses the one future
+        # table that would not.
+        timing = (row.get("timing") or "").strip()
+        if timing not in ("pre_cna", "post_cna"):
+            raise ValueError(
+                f"{row.get('event_id', '?')} in {tsv}: timing is {row.get('timing')!r}, expected "
+                f"'pre_cna' or 'post_cna'. It decides which copies carry the variant and must not "
+                f"be guessed.")
         by_chrom[row["chrom"]].append({
             "event_id": row["event_id"], "chrom": row["chrom"], "pos": int(row["pos"]),
             "ref": row["ref"], "alt": row["alt"], "haplotype": int(row["haplotype"]),
-            "clone": row["clone"], "timing": row.get("timing", "pre_cna"),
+            "clone": row["clone"], "timing": timing,
         })
     return by_chrom
 

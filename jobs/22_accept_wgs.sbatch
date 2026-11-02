@@ -37,6 +37,20 @@ if [ "$R1" -nt "$B" ]; then
   echo "  Re-run 22_align_wgs_tumor.sbatch for $d, then this stage."
   exit 1
 fi
+# ...and the merge's INPUTS against the merge, which is the same guard one level up the chain. Watching
+# only the merged file cannot see a per-chromosome rebuild that has not been re-merged, and that is not
+# hypothetical: on 2026-10-14 every ds-02 tumour chromosome was rebuilt while $M held a 2026-10-10 merge
+# and $A a 2026-10-11 BAM. Both passed the check above, so acceptance graded a library the release had
+# already replaced -- and went on failing identically for weeks on data nobody was still building.
+stale_in=$(find "$O/$d" -name "${d}_chr*_tumor_wgs_R1.fastq.gz" -newer "$R1" -printf '%f\n' 2>/dev/null | sort)
+if [ -n "$stale_in" ]; then
+  echo "STALE MERGE: $R1 is older than the per-chromosome libraries it was merged from:"
+  echo "$stale_in" | sed 's/^/    /'
+  echo "  The merged library does not contain those rebuilds, so grading it describes data the"
+  echo "  release no longer contains. Re-run 50_merge_longread.sbatch for $d, then"
+  echo "  22_align_wgs_tumor.sbatch, then this stage."
+  exit 1
+fi
 cd "$IGI_REPO/catalog"
 # One list, used BOTH to run the loop and to name the reports the guard expects, so the two can
 # never drift apart.

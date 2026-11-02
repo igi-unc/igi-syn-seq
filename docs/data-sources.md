@@ -36,6 +36,51 @@ Note: LENS's own germline VCFs for IPISRC044 (lens-v2.0.0-dev, IPISRC044-WGS pro
 exome-restricted (`--regions hg38_exome.50bpflank.bed`, 156k records) and phased from
 short reads only (block N50 138 bp), so they are not usable as a genome-wide phased baseline.
 
+## 10x chemistry: a v3 donor behind v2 output
+
+The synthetic 10x arms are built as **5' v2**: R1 is 26 bp, 16 bp cell barcode + 10 bp UMI, against the
+`737K-august-2016.txt` whitelist. The real IPISRC044 libraries the error models were measured from are
+**GEM-X 5' v3**, which is 16 bp + 12 bp. This is deliberate, but it is a mismatch and it has to be
+written down, because nothing in the code says "v2" and "v3" in the same place.
+
+**How we know IPISRC044 is v3**, since the kit was never recorded with the FASTQs:
+
+* Its R1 is **28 cycles**, and cycles 17-28 are random. On v2, R1 is 26 bp and cycles 27-28 would be the
+  TSO's `TT` -- they are not.
+* Its barcodes match `737K-august-2016.txt` at **0.02 %** (19 of 100,000), which is what random 16-mers
+  score against that list (21 of 100,000). A v2 library matches it almost perfectly.
+
+**Why the synthetic arms stay on v2 anyway.** The 5' v2 read structure in `catalog/igi_catalog/kinnex.py`
+was recovered empirically from the **HG002 Kinnex 10x 5'** arrays -- 16 bp barcode at `[22:38]`, 10 bp UMI
+at `[38:48]`, TSO `TTTCTTATATGGG` at offset 48 in 96.8 % of segments -- not from IPISRC044. GEX, TCR,
+Kinnex single cell and ONT single cell all share one cell roster and one barcode whitelist, so the kit
+version is a property of the whole single-cell block rather than of one arm, and Kinnex single cell is the
+one arm with a genuine v2 donor. Moving the block to v3 would mean a v3 whitelist and a 12 bp UMI with no
+real v3 long-read donor to check the structure against.
+
+**What transfers and what does not.** Only the per-cycle R1 *quality* distribution is taken from
+IPISRC044 (`catalog/resources/tenx_r1_quality.json`, 28 cycles). The first 26 keep their structural role
+between the two kits -- barcode then UMI -- so the transfer is benign; the model is read modulo its own
+length, so the extra two cycles are simply not reached. No IPISRC044 *bases* reach the 10x arms: R1 is
+drawn from the molecule pool, never simulated from a template. UMI collision at 10 bp is negligible at the
+design's ~2,000 molecules per gene per cell (~0.1 % undercount).
+
+**For consumers running Cell Ranger.** Pass `--chemistry SC5P-R2` to `cellranger count` on the GEX
+FASTQs rather than relying on autodetection. The detector infers chemistry from R2 strand bias and once
+refused the ds-02 run outright --
+
+    Unable to distinguish between [SC5P-R2, SC3Pv2] chemistries based on the R2 read mapping
+
+-- because both GEX and TCR were written unstranded. `tenx.orient_antisense` fixed that and the detector
+now resolves it, but pinning removes the dependence on a heuristic over a library it has never seen
+before. `cellranger vdj` has **no** `--chemistry` flag (checked against the 7.1.0 image this project
+ships), so the TCR arm has nothing to pin.
+
+`jobs/94_consumer_preflight.sbatch` exercises the TCR FASTQs with `cellranger vdj` but **not** the GEX
+FASTQs with `cellranger count`: the consumer reference directory carries
+`refdata-cellranger-vdj-GRCh38-alts-ensembl-7.1.0` and no `refdata-gex-GRCh38`. Staging a GEX reference
+would close the one preflight gap in the single-cell block.
+
 ## Containers (all pulled into `$IMAGE_DIR` with `singularity pull docker://...`)
 
 | Tool | Image |
