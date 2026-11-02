@@ -1865,3 +1865,88 @@ def test_a_resume_refuses_an_intermediate_from_other_code_or_a_truncated_one(tmp
         with open(src, "wb") as fh:
             fh.write(original)
     assert run_ont._combine_stamp() == before
+
+
+# --- the staged germline VCF is the one the build used --------------------------------------------
+
+def _staged_truth_mod():
+    import importlib
+    catalog = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if catalog not in sys.path:
+        sys.path.insert(0, catalog)
+    return importlib.import_module("verify_staged_truth")
+
+
+def _graft_table(tmp, dataset, rows):
+    p = os.path.join(tmp, f"{dataset}.hla_graft.tsv")
+    with open(p, "w") as fh:
+        fh.write("locus\thap0\thap1\tcontig0\tcontig1\tchrom\tstart\tend\trecords\theterozygous\tdataset\n")
+        for locus, chrom, start, end, n in rows:
+            fh.write(f"{locus}\tA\tB\tcA\tcB\t{chrom}\t{start}\t{end}\t{n}\t0\t{dataset}\n")
+    return p
+
+
+def _run_staged_truth(mod, tmp, counts, dataset="DS", paths=None, vcf=None):
+    """Drive main() with argv, standing in for the VCF reader."""
+    vcf = vcf or os.path.join(tmp, "staged.vcf.gz")
+    if not os.path.exists(vcf):
+        open(vcf, "w").write("x")
+    argv = sys.argv
+    real_count, real_which = mod.count_in_span, mod.shutil.which
+    try:
+        mod.count_in_span = lambda v, c, s, e: counts[(c, s, e)]
+        mod.shutil.which = lambda _n: "/usr/bin/bcftools"
+        sys.argv = ["verify_staged_truth.py", "--dataset", dataset, "--vcf", vcf,
+                    "--catalog-dir", tmp] + (["--paths", paths] if paths else [])
+        return mod.main()
+    finally:
+        sys.argv = argv
+        mod.count_in_span, mod.shutil.which = real_count, real_which
+
+
+def test_staged_vcf_without_the_graft_is_rejected():
+    """The 20261028 defect: reads carried the declared HLA alleles, the staged truth said GRCh38.
+
+    The stage plan substituted the version into the DESTINATION only, so the source stayed pointed at
+    the un-versioned workspace copy, which predates the class I graft. It was caught by eye off a file
+    size and an mtime; this is the check that catches it by itself.
+    """
+    mod = _staged_truth_mod()
+    with tempfile.TemporaryDirectory() as tmp:
+        _graft_table(tmp, "DS", [("HLA-A", "chr6", 29942254, 29945755, 39),
+                                 ("HLA-B", "chr6", 31354149, 31357442, 95)])
+        empty = {("chr6", 29942254, 29945755): 0, ("chr6", 31354149, 31357442): 0}
+        assert _run_staged_truth(mod, tmp, empty) == 1, "a pre-graft VCF must fail"
+        full = {("chr6", 29942254, 29945755): 39, ("chr6", 31354149, 31357442): 95}
+        assert _run_staged_truth(mod, tmp, full) == 0, "the grafted VCF must pass"
+
+
+def test_a_partially_grafted_span_is_rejected():
+    """Right file, wrong contents: a span short of its recorded records is still a broken truth set."""
+    mod = _staged_truth_mod()
+    with tempfile.TemporaryDirectory() as tmp:
+        _graft_table(tmp, "DS", [("HLA-C", "chr6", 31268998, 31272351, 112)])
+        assert _run_staged_truth(mod, tmp, {("chr6", 31268998, 31272351): 111}) == 1
+
+
+def test_provenance_catches_a_plan_pointing_at_another_file():
+    """Byte-identity against germline_vcf[dataset], which is the file the read builders opened."""
+    mod = _staged_truth_mod()
+    with tempfile.TemporaryDirectory() as tmp:
+        built = os.path.join(tmp, "built.vcf.gz")
+        open(built, "w").write("the file the build used")
+        paths = os.path.join(tmp, "paths.yaml")
+        open(paths, "w").write(f"germline_vcf:\n  DS: {built}\n")
+        other = os.path.join(tmp, "other.vcf.gz")
+        open(other, "w").write("something else entirely")
+        assert _run_staged_truth(mod, tmp, {}, paths=paths, vcf=other) == 1
+        same = os.path.join(tmp, "same.vcf.gz")
+        open(same, "w").write("the file the build used")
+        assert _run_staged_truth(mod, tmp, {}, paths=paths, vcf=same) == 0
+
+
+def test_a_dataset_with_no_graft_is_not_failed_for_having_none():
+    """ds-01's baseline is assembly-derived and needs no graft; absence is correct, not a failure."""
+    mod = _staged_truth_mod()
+    with tempfile.TemporaryDirectory() as tmp:
+        assert _run_staged_truth(mod, tmp, {}) == 0

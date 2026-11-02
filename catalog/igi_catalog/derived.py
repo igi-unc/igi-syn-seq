@@ -52,7 +52,8 @@ def tra_rows(catalog_dir, dataset):
     designed translocation, while the short-read path carried them as junction contigs the whole time.
 
     Both endpoints are returned because both derivatives must be built, and because whether a given copy
-    can carry a translocation at all depends on what else that copy carries. See `placeable_tra`.
+    can carry a translocation at all depends on what else that copy carries. See
+    `rearrange.plan_derivatives`.
     """
     path = os.path.join(catalog_dir, f"{dataset}.svs.tsv")
     if not os.path.exists(path):
@@ -76,41 +77,51 @@ def tra_rows(catalog_dir, dataset):
     return out
 
 
-def placeable_tra(my_tras, chrom):
-    """The translocation whose derivative begins on `chrom` for one copy, and the ones that cannot.
+def fusion_rows(catalog_dir, dataset, chrom):
+    """Designed gene fusions as rearrangements, shaped like the SV rows the planners already take.
 
-    Returns (chosen, cut, partner, partner_start, skipped).
+    `build_derived` read svs.tsv and never fusions.tsv, so every designed fusion was invisible to the
+    long-read libraries: the short-read path carried them as junction contigs the whole time, the derived
+    chromosomes did not, and a caller run on PacBio or ONT could not find an event the truth table
+    listed. A fusion IS a rearrangement -- the catalogue says which one in `mechanism` -- so it is
+    realised through the same two planners rather than down a path of its own, and the same overlap and
+    chain rules apply to it as to any other rearrangement.
 
-    A copy may carry translocations that chain -- ds-02 has three meeting on chr17 hap0 of clone T, two
-    with chr17 as the 5' partner and one with chr17 as the 3'. A chain makes derivatives that are not
-    simply "this chromosome cut once and continued into one partner", and building one cut anyway would
-    double-count the bases the other cut moved elsewhere.
-
-    So a translocation is placed only when BOTH its chromosomes carry exactly one translocation on this
-    copy. That is the condition under which the two owning tasks independently reach the same two
-    derivatives, and every base of both chromosomes appears exactly once across them. Everything else is
-    returned as skipped and logged; those events are still present in the short-read libraries as junction
-    contigs, which is where they always were.
+    Returns (intra, tras): intra-chromosomal rows on `chrom` for `plan_chromosome`, and translocation
+    rows for `plan_derivatives`. A `mechanism` of "none" is a cis read-through transcript: it has no DNA
+    lesion and no breakpoints in the catalogue, and is correctly absent from both. Its fusion transcript
+    still reaches the RNA libraries, which is the only place a read-through is visible at all.
     """
-    n = {}
-    for t in my_tras:
-        n[t["chrom"]] = n.get(t["chrom"], 0) + 1
-        n[t["end_chrom"]] = n.get(t["end_chrom"], 0) + 1
-    chosen = cut = partner = partner_start = None
-    skipped = []
-    for t in my_tras:
-        if chrom not in (t["chrom"], t["end_chrom"]):
-            continue
-        if n[t["chrom"]] != 1 or n[t["end_chrom"]] != 1:
-            skipped.append(t)
-            continue
-        if chosen is None:
-            chosen = t
-            if t["chrom"] == chrom:
-                cut, partner, partner_start = t["start"], t["end_chrom"], t["end"] + 1
-            else:
-                cut, partner, partner_start = t["end"], t["chrom"], t["start"] + 1
-    return chosen, cut, partner, partner_start, skipped
+    path = os.path.join(catalog_dir, f"{dataset}.fusions.tsv")
+    if not os.path.exists(path):
+        return [], []
+    intra, tras = [], []
+    with open(path) as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            mech = (r.get("mechanism") or "").upper()
+            if mech not in ("INV", "DUP", "DEL", "TRA"):
+                continue                       # "none": a read-through, with nothing to rearrange
+            try:
+                c5, c3 = r["chrom_5p"], r["chrom_3p"]
+                b5, b3 = int(r["breakpoint_5p"]), int(r["breakpoint_3p"])
+                hap = int(r.get("haplotype") or 0)
+            except (KeyError, TypeError, ValueError):
+                continue
+            eid, clone = r.get("event_id", ""), r.get("clone") or "T"
+            if mech == "TRA":
+                # A fusion translocation is reciprocal like any other, and the catalogue names the 5'
+                # partner first; that is exactly the orientation tra_rows produces.
+                if c5 == c3:
+                    continue
+                tras.append({"event_id": eid, "chrom": c5, "start": b5,
+                             "end_chrom": c3, "end": b3, "clone": clone, "haplotype": hap})
+                continue
+            if c5 != c3 or c5 != chrom:
+                continue
+            start, end = (b5, b3) if b5 <= b3 else (b3, b5)
+            intra.append({"event_id": eid, "svtype": mech, "start": start, "end": end,
+                          "clone": clone, "haplotype": hap, "inserted_sequence": ""})
+    return intra, tras
 
 
 def mei_sequence_factory(genome, svs, dataset):
@@ -143,6 +154,10 @@ def mei_sequence_factory(genome, svs, dataset):
 
 
 MIN_SLICE_BP = 20_000
+# Half-width of the window that straddles a translocation junction. It has to comfortably exceed the
+# longest simulated read, or the reads drawn from it still will not cross the join: ONT WGS is
+# 19,117 +/- 15,530 bp, so mean + 6 sd is ~112 kb, and HiFi at 16,689 +/- 4,593 is far shorter.
+JUNCTION_HALF_WINDOW = 150_000
 
 
 def cn_slices(cmap, cuts_for, min_bp=MIN_SLICE_BP):
@@ -280,6 +295,53 @@ def viral_pieces(viral_fasta, catalog_dir, dataset, chrom, library, env, purity,
     return out
 
 
+def straddle_junctions(weighted, half=JUNCTION_HALF_WINDOW):
+    """Insert a window that spans each translocation junction, trimming its two neighbours to pay for it.
+
+    `build_derived` emits one FASTA per slice and simulates each independently, so no read ever crosses a
+    slice boundary. `cn_slices` coalesces neighbours only when they are on the SAME chromosome, so an
+    intra-chromosomal junction -- a deletion, a duplication, an inversion -- merges into one slice and is
+    spanned, while a translocation junction changes chromosome and can never merge. Every translocation
+    was therefore realised in the derived sequence and then covered by reads that stop dead at the join:
+    the derivative was right and the library still showed a long-read caller nothing to call.
+
+    The window takes `half` bases from each side and the neighbours give up exactly that much, so no base
+    is covered twice and the depth either side is unchanged. Its weight is the LOWER of the two sides':
+    the window is half one chromosome and half the other, and taking the higher would paint a spike of
+    the amplified side's coverage across the partner's flank.
+
+    `weighted` is [(derived_start, derived_end, ref_chrom, ref_probe, weight, is_junction)], in order.
+    """
+    out, i = [], 0
+    while i < len(weighted):
+        cur = weighted[i]
+        nxt = weighted[i + 1] if i + 1 < len(weighted) else None
+        if nxt is None or nxt[2] == cur[2]:
+            out.append(cur)
+            i += 1
+            continue
+        ds, de, c, p, w, _j = cur
+        nds, nde, nc, np_, nw, _nj = nxt
+        # Never consume a whole neighbour: each must keep at least one base, or the slice it stands for
+        # disappears and with it the copy number that applies beyond the window. And each side has to
+        # contribute a real flank -- a window that is 150 kb of one chromosome and 1 bp of the other is
+        # not a junction any read can usefully cross, so leave the boundary alone and say nothing was
+        # gained, rather than emit a window that only looks like a fix.
+        floor = min(half, MIN_SLICE_BP)
+        lw = min(half, (de - ds + 1) - 1)
+        rw = min(half, (nde - nds + 1) - 1)
+        if lw < floor or rw < floor:
+            out.append(cur)
+            i += 1
+            continue
+        out.append((ds, de - lw, c, p, w, False))
+        out.append((de - lw + 1, nds + rw - 1, c, p, min(w, nw), True))
+        # carry the trimmed neighbour forward so a chain of junctions keeps straddling
+        weighted[i + 1] = (nds + rw, nde, nc, np_, nw, _nj)
+        i += 1
+    return out
+
+
 def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth, rng, work,
                   log=print):
     """Write one FASTA per derived chromosome copy. Returns [(tag, fasta_path, coverage)] and plan rows."""
@@ -291,6 +353,13 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
     denom = depth_denominator(env.clones, purity, tumor=tumor)
     svs = sv_rows(catalog_dir, dataset, chrom) if tumor else []
     tras = tra_rows(catalog_dir, dataset) if tumor else []
+    # Fusions are rearrangements too, and were reaching neither planner. They join the same
+    # pools so that one overlap rule and one chain rule decide the whole copy: a fusion that
+    # collides with an SV is dropped by `_usable` exactly as two SVs would be, rather than
+    # both being laid out and the sequence contradicting the truth table.
+    fus_intra, fus_tras = fusion_rows(catalog_dir, dataset, chrom) if tumor else ([], [])
+    svs = svs + fus_intra
+    tras = tras + fus_tras
     pieces, plan_rows = [], []
 
     def cuts_for(c):
@@ -314,21 +383,33 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
         my_tras = [t for t in tras
                    if t["haplotype"] == hap and env.clones.is_descendant(clone, t["clone"])] \
             if (not pre_only and src != "NORMAL") else []
-        chosen, cut, partner, p_start, skipped = placeable_tra(my_tras, chrom)
-        for t in skipped:
-            log(f"    {src} hap{hap} {kind}: {t['event_id']} chains with another translocation on "
-                f"this copy and is not placed in the derived chromosome")
-        if chosen is not None and partner in env.genome.lengths:
-            segs, ok = rearrange.plan_with_translocation(
-                segs, chrom, cut, partner, p_start, env.genome.lengths[partner],
-                chosen["event_id"])
-            if ok:
-                applied.append(chosen["event_id"])
-                log(f"    {src} hap{hap} {kind}: der({chrom}) cut at {cut:,} and continued into "
-                    f"{partner}:{p_start:,} ({chosen['event_id']})")
-            else:
-                log(f"    {src} hap{hap} {kind}: {chosen['event_id']} breakpoint falls inside a "
-                    f"rearranged segment and is not placed")
+        skipped = []
+        if my_tras:
+            # Every chromosome this copy's translocations reach, each planned with its OWN
+            # intra-chromosomal rearrangements. The superseded single-translocation path appended the
+            # partner's tail as bare reference, so a deletion or inversion living in that tail vanished
+            # from this derivative while the partner's own task still emitted it -- the two tasks
+            # disagreed about the same bases. Planning the partner here costs one pass over its SV rows.
+            plans = {chrom: segs}
+            for c in sorted({x for t in my_tras for x in (t["chrom"], t["end_chrom"])} - {chrom}):
+                if c not in env.genome.lengths:
+                    continue
+                c_svs = [v for v in sv_rows(catalog_dir, dataset, c)
+                         if v["haplotype"] == hap and env.clones.is_descendant(clone, v["clone"])]
+                plans[c], _ca, _cd = rearrange.plan_chromosome(c, env.genome.lengths[c], c_svs)
+            ders, skipped = rearrange.plan_derivatives(plans, my_tras, env.genome.lengths)
+            # Exactly one derivative begins on each involved chromosome, so this task emits one and only
+            # one, and between all the tasks every base of every involved chromosome appears once.
+            if chrom in ders:
+                segs, tra_events = ders[chrom]
+                applied.extend(tra_events)
+                shown = " -> ".join(f"{x.chrom}:{x.start:,}-{x.end:,}" for x in segs[:6])
+                log(f"    {src} hap{hap} {kind}: der({chrom}) = {shown}"
+                    f"{' ...' if len(segs) > 6 else ''} "
+                    f"({len(tra_events)} junction(s): {', '.join(tra_events) or 'none'})")
+        for eid in skipped:
+            log(f"    {src} hap{hap} {kind}: {eid} is not representable on this copy and is not "
+                f"placed in the derived chromosome")
         seq = rearrange.realise(env.genome, env.germline, events, env.clones, clone, hap, segs,
                                 mei_sequence=mei_sequence_factory(env.genome, svs, dataset),
                                 only_pre_cna=pre_only)
@@ -341,15 +422,19 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
             [(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]) for r in cmap])
         slices = (cn_slices(cmap, cuts_for) if tumor
                   else [(1, len(seq), chrom, chrom_len // 2)])
+        # Weight first, then straddle: a junction window is half one chromosome and half the other, and
+        # only `slice_weight` can say what each side is worth.
+        weighted = [(ds, de, c, p, slice_weight(env, purity, c, p, tumor, src, hap, kind), False)
+                    for ds, de, c, p in slices]
+        slices = straddle_junctions(weighted)
         sub_rows, n_emitted, n_empty = [], 0, 0
-        for si, (ds, de, s_chrom, probe) in enumerate(slices):
-            w = slice_weight(env, purity, s_chrom, probe, tumor, src, hap, kind)
+        for si, (ds, de, s_chrom, probe, w, is_jx) in enumerate(slices):
             if w <= 0:
                 # this copy is absent here: a deletion, and the absence of reads is the point
                 n_empty += 1
                 sub_rows.append({"slice": si, "derived_start": ds, "derived_end": de,
                                  "ref_chrom": s_chrom, "ref_probe": probe,
-                                 "weight": 0.0, "coverage": 0.0})
+                                 "weight": 0.0, "coverage": 0.0, "junction": is_jx})
                 continue
             piece_seq = seq[ds - 1:de]
             if len(piece_seq) < 10_000:
@@ -361,7 +446,7 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
             pieces.append((stag, fa, cov))
             n_emitted += 1
             sub_rows.append({"slice": si, "derived_start": ds, "derived_end": de,
-                             "ref_chrom": s_chrom, "ref_probe": probe,
+                             "ref_chrom": s_chrom, "ref_probe": probe, "junction": is_jx,
                              "weight": round(w, 5), "coverage": round(cov, 4),
                              "length": len(piece_seq), "fasta": fa})
         plan_rows.append({"source": src, "haplotype": hap, "copy_kind": kind,
@@ -369,7 +454,7 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
                           "segments": len(segs), "svs_applied": applied,
                           "svs_offered": [s["event_id"] for s in mine],
                           "translocations_offered": [t["event_id"] for t in my_tras],
-                          "translocations_skipped": [t["event_id"] for t in skipped],
+                          "translocations_skipped": list(skipped),
                           "svs_dropped": [(d[-1].get("event_id") if isinstance(d, tuple) else str(d))
                                           for d in dropped],
                           "coordinate_map": cmap_path, "cn_slices": sub_rows})

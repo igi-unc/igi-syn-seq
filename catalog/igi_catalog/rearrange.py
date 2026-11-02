@@ -67,7 +67,7 @@ def _usable(svs, chrom_len, margin=1000):
 def plan_chromosome(chrom, chrom_len, svs):
     """Ordered segments composing the derived chromosome, plus the events applied and dropped.
 
-    Intra-chromosomal events only. Translocations are handled by `plan_translocation`, since they produce
+    Intra-chromosomal events only. Translocations are handled by `plan_derivatives`, since they produce
     derivative chromosomes rather than modifying one in place.
     """
     kept, dropped = _usable([s for s in svs if s.get("svtype") in ("DEL", "DUP", "INV", "INS")], chrom_len)
@@ -99,63 +99,128 @@ def plan_chromosome(chrom, chrom_len, svs):
     return segs, applied, dropped
 
 
-def plan_translocation(chrom_a, len_a, pos_a, chrom_b, len_b, pos_b, event=""):
-    """The two derivative chromosomes of a reciprocal translocation.
+def slice_plan(segs, chrom, lo, hi):
+    """The portion of a one-chromosome plan covering reference positions `lo`..`hi` inclusive.
 
-    der(A) is A up to its breakpoint joined to B beyond its own; der(B) is the reciprocal.
-    """
-    der_a = [Segment(chrom_a, 1, pos_a, "+", "ref", event),
-             Segment(chrom_b, pos_b + 1, len_b, "+", "ref", event)]
-    der_b = [Segment(chrom_b, 1, pos_b, "+", "ref", event),
-             Segment(chrom_a, pos_a + 1, len_a, "+", "ref", event)]
-    return der_a, der_b
-
-
-def clip_at(segs, chrom, pos):
-    """The part of a plan at or before reference position `pos` on `chrom`.
-
-    Returns (clipped, ok). `ok` is False when the breakpoint falls strictly inside a segment that is not
-    plain forward reference -- a duplicate, an inversion, an inserted element -- because clipping one of
-    those would silently contradict the event that produced it. The caller then leaves the translocation
-    unplaced and logs it, which is what `plan_chromosome` already does for overlapping spans.
+    Returns (pieces, ok). `ok` is False when `lo` or `hi` falls strictly inside a segment that is not
+    plain forward reference -- a duplicate, an inversion, an inserted element -- because cutting one of
+    those would silently contradict the event that produced it. A chain of translocations needs that
+    rule at BOTH ends of a middle piece, not just at one breakpoint.
     """
     out = []
     for s in segs:
         if s.chrom != chrom:
-            out.append(s)
+            return [], False          # a plan handed here describes one chromosome
+        if s.end < lo or s.start > hi:
             continue
-        if s.start > pos:
-            continue
-        if s.end <= pos:
+        if s.start >= lo and s.end <= hi:
             out.append(s)
             continue
         if s.kind != "ref" or s.strand != "+":
             return [], False
-        out.append(Segment(s.chrom, s.start, pos, s.strand, s.kind, s.event))
+        out.append(Segment(s.chrom, max(s.start, lo), min(s.end, hi), s.strand, s.kind, s.event))
     return out, True
 
 
-def plan_with_translocation(segs, chrom, pos, partner, partner_start, partner_len, event=""):
-    """`segs` cut at the translocation breakpoint and continued into the partner chromosome.
+def plan_derivatives(plans, tras, lengths):
+    """Every derivative chromosome produced by a set of translocations carried by ONE copy.
 
-    This is der(A) of `plan_translocation`, but built on a plan that may already carry the
-    intra-chromosomal rearrangements of the same copy rather than on bare reference.
+    `plan_with_translocation` can place a single translocation: it cuts one chromosome once and continues
+    into one partner. A copy that carries several -- ds-02 has three meeting on chr17 hap0 of clone T --
+    makes derivatives that are not that shape, and `placeable_tra` therefore refused to place any of
+    them. Refusing was right while the planner could not represent a chain, but it also means the
+    translocations that DO get placed are only the ones whose two chromosomes are otherwise untouched,
+    so adding any new translocation to a copy silently un-places the ones it now collides with.
 
-    BOTH derivatives have to be built, each by the task that owns its own 5' end: der(A) from A's task,
-    der(B) from B's. Between them every base appears exactly once -- A's head and B's tail here, B's head
-    and A's tail there. Building only der(A), as the caller first did, loses B's tail and emits A's twice,
-    because B's task still produces an intact B. It also REPLACES the plan rather than adding to it, since
-    the copy carrying the translocation no longer has an intact chromosome to emit.
+    This builds the whole set at once instead. Every breakpoint cuts its chromosome; the pieces are
+    rejoined by the junctions; each maximal path through those junctions is one derivative. A chromosome
+    with k cuts yields k+1 pieces, n involved chromosomes yield n derivatives, and every base of every
+    involved chromosome appears in exactly one of them -- which is the invariant that lets each
+    chromosome's own task emit the derivative beginning on it and no base be built twice or lost.
 
-    Returns (plan, ok); on failure the original plan is returned unchanged.
+    `plans` maps chromosome -> that chromosome's intra-chromosomal plan from `plan_chromosome`; a
+    chromosome absent from it contributes plain reference. Returns
+    (derivatives, skipped), where `derivatives` maps the chromosome a derivative STARTS on to
+    (segments, applied_event_ids).
     """
-    head, ok = clip_at(segs, chrom, pos)
-    if not ok or not head:
-        return segs, False
-    tail = Segment(partner, partner_start, partner_len, "+", "ref", event)
-    if tail.length() <= 0:
-        return segs, False
-    return head + [tail], True
+    cuts = {}
+    keep, skipped = [], []
+    # Deterministic order: the same copy must be planned identically by every chromosome's task, or two
+    # tasks disagree about which derivative they own and bases are duplicated or dropped between them.
+    for t in sorted(tras, key=lambda t: str(t.get("event_id", ""))):
+        eid = t.get("event_id", "")
+        try:
+            a, pa = t["chrom"], int(t["start"])
+            b, pb = t["end_chrom"], int(t["end"])
+        except (KeyError, TypeError, ValueError):
+            skipped.append(eid)
+            continue
+        if a == b or a not in lengths or b not in lengths:
+            skipped.append(eid)
+            continue
+        if not (1 <= pa < lengths[a]) or not (1 <= pb < lengths[b]):
+            skipped.append(eid)
+            continue
+        # Two junctions at one position would need the same base to be both the last of one piece and
+        # the last of another; there is no derivative set that satisfies both.
+        if pa in cuts.get(a, set()) or pb in cuts.get(b, set()):
+            skipped.append(eid)
+            continue
+        cuts.setdefault(a, set()).add(pa)
+        cuts.setdefault(b, set()).add(pb)
+        keep.append((a, pa, b, pb, eid))
+
+    if not keep:
+        return {}, skipped
+
+    # chromosome -> ordered pieces, as {start: end}
+    pieces = {}
+    for c, ps in cuts.items():
+        prev = 1
+        table = {}
+        for p in sorted(ps):
+            table[prev] = p
+            prev = p + 1
+        table[prev] = lengths[c]
+        pieces[c] = table
+
+    # the piece ending at a breakpoint continues into the partner's piece beyond its own breakpoint
+    succ = {}
+    for a, pa, b, pb, eid in keep:
+        succ[(a, pa)] = (b, pb + 1, eid)
+        succ[(b, pb)] = (a, pa + 1, eid)
+
+    out = {}
+    for c in sorted(pieces):
+        path, events, seen = [], [], set()
+        cur = (c, 1)
+        while cur not in seen:
+            seen.add(cur)
+            end = pieces[cur[0]][cur[1]]
+            path.append((cur[0], cur[1], end))
+            nxt = succ.get((cur[0], end))
+            if not nxt:
+                break
+            events.append(nxt[2])
+            cur = (nxt[0], nxt[1])
+        segs, ok = [], True
+        for pc, lo, hi in path:
+            plan = plans.get(pc)
+            if plan is None:
+                segs.append(Segment(pc, lo, hi, "+", "ref", ""))
+                continue
+            part, good = slice_plan(plan, pc, lo, hi)
+            if not good:
+                ok = False
+                break
+            segs.extend(part)
+        if ok and segs:
+            out[c] = (segs, events)
+        else:
+            # This derivative cannot be represented, so neither can its junctions; say so rather than
+            # emitting a sequence that contradicts the truth table.
+            skipped.extend(e for e in events if e not in skipped)
+    return out, skipped
 
 
 def coordinate_map(segs):
