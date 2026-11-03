@@ -16,8 +16,8 @@
     "phased_pair": 50,
     "nonsense": 60,
     "synonymous": 40,
-    "start_loss": 12,
-    "stop_loss": 8,
+    "start_loss": 13,
+    "stop_loss": 7,
     "frameshift_del": 80,
     "frameshift_ins": 60,
     "inframe_del": 40,
@@ -29,52 +29,52 @@
     "intronic": 25,
     "nonsense": 60,
     "synonymous": 40,
-    "start_loss": 12,
-    "stop_loss": 8,
-    "frameshift": 155,
-    "inframe_deletion": 63,
+    "start_loss": 13,
+    "stop_loss": 7,
+    "frameshift": 156,
+    "inframe_deletion": 62,
     "inframe_insertion": 32
   },
   "by_clonality_tier": {
-    "T_LOH": 79,
-    "T_het": 194,
+    "T_LOH": 82,
+    "T_het": 170,
     "T_amp": 24,
-    "A": 166,
-    "B": 200,
-    "A1": 211
+    "A": 185,
+    "B": 223,
+    "A1": 190
   },
   "by_expression_tier": {
-    "T10": 318,
-    "T100": 152,
-    "T1": 139,
-    "T0": 210,
-    "T1000": 55
+    "T10": 300,
+    "T100": 160,
+    "T1": 137,
+    "T0": 220,
+    "T1000": 57
   },
   "by_binding_tier": {
-    "strong": 319,
-    "weak": 208,
-    "non": 197,
-    "na": 150
+    "strong": 324,
+    "weak": 207,
+    "non": 191,
+    "na": 152
   },
   "by_context": {
-    "clean": 554,
-    "segdup": 51,
-    "exon_edge": 134,
-    "homopolymer": 67,
-    "near_germline_het": 40,
-    "deep_intronic": 25,
-    "repeat_other": 3
+    "clean": 572,
+    "segdup": 49,
+    "exon_edge": 113,
+    "homopolymer": 69,
+    "near_germline_het": 38,
+    "deep_intronic": 26,
+    "repeat_other": 7
   },
-  "chr1to6_fraction": 0.626,
+  "chr1to6_fraction": 0.648,
   "flagposts": 30,
   "by_binding_tier_retained": {
     "weak": 229,
-    "strong": 234,
-    "non": 261,
-    "na": 150
+    "strong": 241,
+    "non": 252,
+    "na": 152
   },
-  "best_allele_is_lost": 338,
-  "tier_changed_by_hla_loss": 131,
+  "best_allele_is_lost": 326,
+  "tier_changed_by_hla_loss": 125,
   "grid_cells_filled": 80,
   "grid_cells_total": 90,
   "flagposts_all_classes": {
@@ -90,10 +90,10 @@
     }
   },
   "svs": {
-    "n": 98,
+    "n": 99,
     "by_subclass": {
-      "coding": 49,
-      "non_coding": 49
+      "non_coding": 49,
+      "coding": 50
     }
   },
   "viruses": {
@@ -106,11 +106,11 @@
   "expressed": {
     "n": 75,
     "by_subclass": {
-      "clone_restricted": 4,
       "tumor_wide": 11,
+      "clone_restricted": 4,
       "tumor_specific": 25,
-      "tumor_associated": 16,
-      "unexpressed_negative": 19
+      "tumor_associated": 20,
+      "unexpressed_negative": 15
     }
   },
   "hla_loh": {
@@ -120,28 +120,27 @@
     }
   },
   "fusions": {
-    "n": 20,
+    "n": 19,
     "by_subclass": {
-      "in_frame": 10,
+      "in_frame": 9,
       "out_of_frame": 4,
       "readthrough": 2,
       "in_frame_novel": 4
     },
     "by_mechanism": {
-      "INV": 4,
+      "INV": 5,
       "TRA": 10,
-      "DUP": 3,
-      "DEL": 1,
+      "DUP": 2,
       "none": 2
     },
-    "in_frame": 16,
-    "wes_visible": 10,
+    "in_frame": 15,
+    "wes_visible": 13,
     "by_binding_tier": {
-      "strong": 12,
-      "weak": 6,
-      "non": 2
+      "weak": 4,
+      "strong": 11,
+      "non": 4
     }
   },
-  "runtime_s": 6312,
+  "runtime_s": 1893,
   "scale": 1.0
 }

@@ -6,7 +6,7 @@ BG-000004	IGI-SYN-SEQ-01	snv	background	chr1	246504272	A	T	GAT			non_coding	0	A	
 BG-000005	IGI-SYN-SEQ-01	snv	background	chr1	8722169	G	A	CGA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000006	IGI-SYN-SEQ-01	snv	background	chr1	204723764	C	T	TCT			non_coding	1	B	0.25	post_cna	B	0.0648	3.0			na				na				False	False	True
 BG-000007	IGI-SYN-SEQ-01	snv	background	chr1	34513963	C	T	GCG			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
-BG-000008	IGI-SYN-SEQ-01	snv	background	chr1	152217256	G	C	AGA	HRNR	ENST00000368801.4	missense	1	A	0.4	post_cna	A	0.1037	3.0	0.024	T0	strong	0.323	HLA-B*38:01	QHGCGSRQSL	non	6.397	HLA-C*04:01	HGCGSRQSL	True	False	True
+BG-000008	IGI-SYN-SEQ-01	snv	background	chr1	152217256	G	C	AGA	HRNR	ENST00000368801.4	missense	1	A	0.4	post_cna	A	0.1037	3.0	0.024	T0	strong	0.323	HLA-B*38:01	QHGCGSRQSL	strong	0.323	HLA-B*38:01	QHGCGSRQSL	False	False	True
 BG-000009	IGI-SYN-SEQ-01	snv	background	chr1	24253370	C	T	CCT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000010	IGI-SYN-SEQ-01	snv	background	chr1	147344718	A	T	GAG			non_coding	0	T	1.0	pre_cna	T_het	0.5185	3.0			na				na				False	False	True
 BG-000011	IGI-SYN-SEQ-01	indel	background	chr1	166845645	TGG	T				non_coding	0	A	0.4	post_cna	A	0.1037	3.0			na				na				False	False	True
@@ -75,7 +75,7 @@ BG-000073	IGI-SYN-SEQ-01	snv	background	chr1	211352665	G	A	CGT			non_coding	0	T	
 BG-000074	IGI-SYN-SEQ-01	snv	background	chr1	149153946	A	G	AAT			non_coding	0	T	1.0	pre_cna	T_het	0.5185	3.0			na				na				False	False	True
 BG-000075	IGI-SYN-SEQ-01	snv	background	chr1	123449500	G	A	GGA			non_coding	0	A	0.4	post_cna	A	0.1037	3.0			na				na				False	False	True
 BG-000076	IGI-SYN-SEQ-01	snv	background	chr1	25907558	G	C	TGA			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
-BG-000077	IGI-SYN-SEQ-01	snv	background	chr1	85200915	C	G	GCC	SYDE2	ENST00000341460.6	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	1.301	T1	non	2.793	HLA-B*35:08	FPAGARPPG	non	2.793	HLA-B*35:08	FPAGARPPG	False	False	True
+BG-000077	IGI-SYN-SEQ-01	snv	background	chr1	85200915	C	G	GCC	SYDE2	ENST00000341460.6	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	1.301	T1	non	2.793	HLA-B*35:08	FPAGARPPG	non	4.916	HLA-B*38:01	DHSFPAGARP	True	False	True
 BG-000078	IGI-SYN-SEQ-01	snv	background	chr1	85246291	T	C	ATA			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000079	IGI-SYN-SEQ-01	indel	background	chr1	21970315	AT	A				non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000080	IGI-SYN-SEQ-01	snv	background	chr1	66623745	G	A	CGT			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
@@ -331,7 +331,7 @@ BG-000329	IGI-SYN-SEQ-01	indel	background	chr2	31230168	TC	T				non_coding	0	A	0
 BG-000330	IGI-SYN-SEQ-01	snv	background	chr2	190049385	G	C	TGA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000331	IGI-SYN-SEQ-01	snv	background	chr2	127490917	A	G	GAA			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	True
 BG-000332	IGI-SYN-SEQ-01	snv	background	chr2	164017962	T	C	ATA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000333	IGI-SYN-SEQ-01	snv	background	chr2	102443246	G	T	GGG	IL18RAP	ENST00000264260.6	missense	0	B	0.25	post_cna	B	0.0875	2.0	0.314	T0	strong	0.073	HLA-A*26:01	SVFNPVIKWY	weak	1.027	HLA-A*01:01	SVFNPVIKWY	True	False	True
+BG-000333	IGI-SYN-SEQ-01	snv	background	chr2	102443246	G	T	GGG	IL18RAP	ENST00000264260.6	missense	0	B	0.25	post_cna	B	0.0875	2.0	0.314	T0	strong	0.073	HLA-A*26:01	SVFNPVIKWY	strong	0.073	HLA-A*26:01	SVFNPVIKWY	False	False	True
 BG-000334	IGI-SYN-SEQ-01	snv	background	chr2	171940411	G	C	AGT			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000335	IGI-SYN-SEQ-01	snv	background	chr2	192453606	A	G	AAG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000336	IGI-SYN-SEQ-01	indel	background	chr2	70218751	C	CTAACA				non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -364,7 +364,7 @@ BG-000362	IGI-SYN-SEQ-01	snv	background	chr2	625058	G	A	CGG			non_coding	1	B	0.2
 BG-000363	IGI-SYN-SEQ-01	snv	background	chr2	170479815	C	A	ACA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000364	IGI-SYN-SEQ-01	snv	background	chr2	16826210	C	T	ACG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000365	IGI-SYN-SEQ-01	snv	background	chr2	191587428	T	C	GTC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000366	IGI-SYN-SEQ-01	snv	background	chr2	105242315	G	A	CGC	GPR45	ENST00000258456.3	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	0.048	T0	strong	0.316	HLA-A*26:01	ITVSWVLSF	weak	1.523	HLA-C*04:01	RRAKVIITV	True	False	True
+BG-000366	IGI-SYN-SEQ-01	snv	background	chr2	105242315	G	A	CGC	GPR45	ENST00000258456.3	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	0.048	T0	strong	0.316	HLA-A*26:01	ITVSWVLSF	strong	0.316	HLA-A*26:01	ITVSWVLSF	False	False	True
 BG-000367	IGI-SYN-SEQ-01	snv	background	chr2	231170031	G	A	CGT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000368	IGI-SYN-SEQ-01	snv	background	chr2	87351716	A	T	GAG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000369	IGI-SYN-SEQ-01	snv	background	chr2	23163017	C	G	GCA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -376,9 +376,9 @@ BG-000374	IGI-SYN-SEQ-01	snv	background	chr2	108004956	C	A	GCA			non_coding	1	T	
 BG-000375	IGI-SYN-SEQ-01	snv	background	chr2	44380533	G	A	CGC			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	True
 BG-000376	IGI-SYN-SEQ-01	snv	background	chr2	21170458	T	G	GTT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000377	IGI-SYN-SEQ-01	snv	background	chr2	234100947	T	G	TTA			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	True
-BG-000378	IGI-SYN-SEQ-01	snv	background	chr2	28614071	C	T	ACG	PLB1	ENST00000327757.10	missense	1	A	0.4	post_cna	A	0.14	2.0	2.006	T1	strong	0.136	HLA-B*35:08	TPRNSNYMY	strong	0.136	HLA-B*35:08	TPRNSNYMY	False	False	True
+BG-000378	IGI-SYN-SEQ-01	snv	background	chr2	28614071	C	T	ACG	PLB1	ENST00000327757.10	missense	1	A	0.4	post_cna	A	0.14	2.0	2.006	T1	strong	0.136	HLA-B*35:08	TPRNSNYMY	strong	0.178	HLA-C*12:03	YMYPIKPAI	True	False	True
 BG-000379	IGI-SYN-SEQ-01	snv	background	chr2	146511563	T	A	GTT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000380	IGI-SYN-SEQ-01	snv	background	chr2	24957122	C	T	ACG	DNAJC27	ENST00000264711.7	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	1.426	T1	strong	0.143	HLA-A*01:01	HLWAESKGFLY	strong	0.143	HLA-A*01:01	HLWAESKGFLY	False	False	True
+BG-000380	IGI-SYN-SEQ-01	snv	background	chr2	24957122	C	T	ACG	DNAJC27	ENST00000264711.7	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	1.426	T1	strong	0.143	HLA-A*01:01	HLWAESKGFLY	weak	0.678	HLA-B*38:01	GHLWAESKGF	True	False	True
 BG-000381	IGI-SYN-SEQ-01	snv	background	chr2	180323335	T	A	GTA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000382	IGI-SYN-SEQ-01	indel	background	chr2	7429992	CA	C				non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000383	IGI-SYN-SEQ-01	snv	background	chr2	232071397	T	C	CTG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -469,7 +469,7 @@ BG-000467	IGI-SYN-SEQ-01	snv	background	chr2	53471989	C	G	TCA			non_coding	1	A	0
 BG-000468	IGI-SYN-SEQ-01	snv	background	chr2	32432846	A	T	TAT			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000469	IGI-SYN-SEQ-01	snv	background	chr2	36190425	C	G	TCA			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-000470	IGI-SYN-SEQ-01	snv	background	chr2	55283608	C	T	ACG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000471	IGI-SYN-SEQ-01	snv	background	chr2	238150847	G	A	CGC	KLHL30	ENST00000409223.2	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	0.15	T0	strong	0.109	HLA-B*38:01	QHSLHENGTL	weak	0.595	HLA-A*01:01	TLVPLGDALY	True	False	True
+BG-000471	IGI-SYN-SEQ-01	snv	background	chr2	238150847	G	A	CGC	KLHL30	ENST00000409223.2	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	0.15	T0	strong	0.109	HLA-B*38:01	QHSLHENGTL	strong	0.109	HLA-B*38:01	QHSLHENGTL	False	False	True
 BG-000472	IGI-SYN-SEQ-01	snv	background	chr3	110413660	T	C	TTA			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-000473	IGI-SYN-SEQ-01	snv	background	chr3	34210628	A	T	GAC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000474	IGI-SYN-SEQ-01	snv	background	chr3	55330026	T	C	TTC			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	True
@@ -553,7 +553,7 @@ BG-000551	IGI-SYN-SEQ-01	snv	background	chr3	172641050	A	G	AAA			non_coding	0	T	
 BG-000552	IGI-SYN-SEQ-01	snv	background	chr3	25302478	A	G	TAC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000553	IGI-SYN-SEQ-01	snv	background	chr3	184986193	C	G	TCT			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000554	IGI-SYN-SEQ-01	snv	background	chr3	167402992	G	C	GGA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000555	IGI-SYN-SEQ-01	indel	background	chr3	38039453	GCCT	G		DLEC1	ENST00000308059.11	inframe_deletion	1	A	0.4	post_cna	A	0.14	2.0	0.26	T0	strong	0.003	HLA-B*38:01	QHLETVLEL	strong	0.009	HLA-A*01:01	FTDYEIGPVY	True	False	True
+BG-000555	IGI-SYN-SEQ-01	indel	background	chr3	38039453	GCCT	G		DLEC1	ENST00000308059.11	inframe_deletion	1	A	0.4	post_cna	A	0.14	2.0	0.26	T0	strong	0.003	HLA-B*38:01	QHLETVLEL	strong	0.003	HLA-B*38:01	QHLETVLEL	False	False	True
 BG-000556	IGI-SYN-SEQ-01	snv	background	chr3	63126747	C	T	TCA			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000557	IGI-SYN-SEQ-01	indel	background	chr3	171943057	T	TG				non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000558	IGI-SYN-SEQ-01	snv	background	chr3	66331674	T	A	ATG			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
@@ -746,7 +746,7 @@ BG-000744	IGI-SYN-SEQ-01	snv	background	chr4	148082399	T	A	GTG			non_coding	1	T	
 BG-000745	IGI-SYN-SEQ-01	snv	background	chr4	73945601	G	T	GGC			non_coding	0	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	True
 BG-000746	IGI-SYN-SEQ-01	snv	background	chr4	3202997	G	A	CGT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000747	IGI-SYN-SEQ-01	snv	background	chr4	115307107	C	G	TCA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000748	IGI-SYN-SEQ-01	snv	background	chr4	67558883	C	T	CCT	STAP1	ENST00000265404.7	missense	0	A1	0.12	post_cna	A1	0.042	2.0	0.78	T1	strong	0.253	HLA-B*38:01	ERLKITALL	weak	1.91	HLA-A*01:01	RLKITALLLY	True	False	True
+BG-000748	IGI-SYN-SEQ-01	snv	background	chr4	67558883	C	T	CCT	STAP1	ENST00000265404.7	missense	0	A1	0.12	post_cna	A1	0.042	2.0	0.78	T1	strong	0.253	HLA-B*38:01	ERLKITALL	strong	0.253	HLA-B*38:01	ERLKITALL	False	False	True
 BG-000749	IGI-SYN-SEQ-01	snv	background	chr4	166449908	T	C	GTG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000750	IGI-SYN-SEQ-01	snv	background	chr4	125791943	A	C	CAA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000751	IGI-SYN-SEQ-01	snv	background	chr4	142503012	A	T	TAA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -783,7 +783,7 @@ BG-000781	IGI-SYN-SEQ-01	snv	background	chr4	60368729	G	T	GGA			non_coding	1	T	1
 BG-000782	IGI-SYN-SEQ-01	snv	background	chr4	56192206	A	T	AAC			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000783	IGI-SYN-SEQ-01	snv	background	chr4	23218115	C	A	CCT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000784	IGI-SYN-SEQ-01	snv	background	chr4	133582530	C	T	GCA			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
-BG-000785	IGI-SYN-SEQ-01	snv	background	chr4	6824518	C	G	CCA	KIAA0232	ENST00000307659.6	missense	0	A	0.4	post_cna	A	0.14	2.0	4.726	T10	strong	0.048	HLA-C*12:03	SSYRGPVSV	weak	0.728	HLA-B*35:08	LPSESSSSSYR	True	False	True
+BG-000785	IGI-SYN-SEQ-01	snv	background	chr4	6824518	C	G	CCA	KIAA0232	ENST00000307659.6	missense	0	A	0.4	post_cna	A	0.14	2.0	4.726	T10	strong	0.048	HLA-C*12:03	SSYRGPVSV	strong	0.048	HLA-C*12:03	SSYRGPVSV	False	False	True
 BG-000786	IGI-SYN-SEQ-01	snv	background	chr4	78960193	C	G	TCT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000787	IGI-SYN-SEQ-01	snv	background	chr4	186135169	A	C	CAA			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000788	IGI-SYN-SEQ-01	snv	background	chr4	22804332	G	C	AGT			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
@@ -792,7 +792,7 @@ BG-000790	IGI-SYN-SEQ-01	snv	background	chr4	49290471	T	C	GTG			non_coding	0	T	1
 BG-000791	IGI-SYN-SEQ-01	snv	background	chr4	152294605	A	G	AAT			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-000792	IGI-SYN-SEQ-01	snv	background	chr4	102507567	G	A	TGC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000793	IGI-SYN-SEQ-01	snv	background	chr4	28755899	C	G	TCT			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
-BG-000794	IGI-SYN-SEQ-01	snv	background	chr4	143577648	G	A	CGT	FREM3	ENST00000329798.5	missense	0	A	0.4	post_cna	A	0.14	2.0	0.004	T0	non	2.424	HLA-B*35:08	TIFIEDTIM	non	2.424	HLA-B*35:08	TIFIEDTIM	False	False	True
+BG-000794	IGI-SYN-SEQ-01	snv	background	chr4	143577648	G	A	CGT	FREM3	ENST00000329798.5	missense	0	A	0.4	post_cna	A	0.14	2.0	0.004	T0	non	2.424	HLA-B*35:08	TIFIEDTIM	non	3.496	HLA-A*26:01	TIFIEDTIM	True	False	True
 BG-000795	IGI-SYN-SEQ-01	snv	background	chr4	61768053	T	C	CTC			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-000796	IGI-SYN-SEQ-01	snv	background	chr4	79155112	G	T	GGG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000797	IGI-SYN-SEQ-01	snv	background	chr4	160443029	A	G	TAC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -815,7 +815,7 @@ BG-000813	IGI-SYN-SEQ-01	snv	background	chr4	85355516	C	G	GCT			non_coding	1	T	1
 BG-000814	IGI-SYN-SEQ-01	snv	background	chr4	122399102	G	A	TGT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000815	IGI-SYN-SEQ-01	snv	background	chr4	66829715	C	T	GCT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000816	IGI-SYN-SEQ-01	snv	background	chr4	140820723	A	T	TAG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000817	IGI-SYN-SEQ-01	indel	background	chr4	39465136	A	AACCG		LIAS	ENST00000640888.2	frameshift	1	A1	0.12	post_cna	A1	0.042	2.0	4.395	T10	strong	0.02	HLA-A*26:01	DASEPYNRY	strong	0.137	HLA-B*35:08	DASEPYNRY	True	False	True
+BG-000817	IGI-SYN-SEQ-01	indel	background	chr4	39465136	A	AACCG		LIAS	ENST00000640888.2	frameshift	1	A1	0.12	post_cna	A1	0.042	2.0	4.395	T10	strong	0.02	HLA-A*26:01	DASEPYNRY	strong	0.02	HLA-A*26:01	DASEPYNRY	False	False	True
 BG-000818	IGI-SYN-SEQ-01	snv	background	chr4	110992448	A	G	TAT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000819	IGI-SYN-SEQ-01	snv	background	chr4	62523168	G	A	GGC			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000820	IGI-SYN-SEQ-01	indel	background	chr4	104826536	GAGTCAAACA	G				non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
@@ -839,7 +839,7 @@ BG-000837	IGI-SYN-SEQ-01	snv	background	chr4	144335207	C	G	ACT			non_coding	0	T	
 BG-000838	IGI-SYN-SEQ-01	snv	background	chr4	111185995	C	A	TCC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000839	IGI-SYN-SEQ-01	snv	background	chr4	179113475	C	G	ACC			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000840	IGI-SYN-SEQ-01	snv	background	chr4	747156	C	T	TCG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-000841	IGI-SYN-SEQ-01	snv	background	chr4	150490968	C	T	ACG	LRBA	ENST00000651943.2	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	14.321	T10	strong	0.105	HLA-A*26:01	EIRSIFSHRY	weak	1.43	HLA-A*01:01	EIRSIFSHRY	True	False	True
+BG-000841	IGI-SYN-SEQ-01	snv	background	chr4	150490968	C	T	ACG	LRBA	ENST00000651943.2	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	14.321	T10	strong	0.105	HLA-A*26:01	EIRSIFSHRY	strong	0.105	HLA-A*26:01	EIRSIFSHRY	False	False	True
 BG-000842	IGI-SYN-SEQ-01	snv	background	chr4	72161212	G	T	CGA			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-000843	IGI-SYN-SEQ-01	snv	background	chr4	4101298	C	G	CCA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000844	IGI-SYN-SEQ-01	snv	background	chr4	35899116	T	A	TTT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -855,7 +855,7 @@ BG-000853	IGI-SYN-SEQ-01	snv	background	chr4	5904435	C	G	TCG			non_coding	1	T	1.
 BG-000854	IGI-SYN-SEQ-01	snv	background	chr4	93155174	C	A	TCT			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-000855	IGI-SYN-SEQ-01	snv	background	chr4	189206661	G	C	AGA			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-000856	IGI-SYN-SEQ-01	snv	background	chr4	132297992	T	C	TTT			non_coding	0	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	True
-BG-000857	IGI-SYN-SEQ-01	snv	background	chr4	39508613	G	C	AGA	UGDH	ENST00000316423.11	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	17.15	T10	non	4.058	HLA-C*04:01	VYVCEALNL	non	4.058	HLA-C*04:01	VYVCEALNL	False	False	True
+BG-000857	IGI-SYN-SEQ-01	snv	background	chr4	39508613	G	C	AGA	UGDH	ENST00000316423.11	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	17.15	T10	non	4.058	HLA-C*04:01	VYVCEALNL	non	5.595	HLA-C*12:03	YVCEALNL	True	False	True
 BG-000858	IGI-SYN-SEQ-01	snv	background	chr4	118359076	G	A	TGG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000859	IGI-SYN-SEQ-01	snv	background	chr4	7883107	C	A	GCC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000860	IGI-SYN-SEQ-01	snv	background	chr5	77099889	C	T	GCG			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
@@ -932,7 +932,7 @@ BG-000930	IGI-SYN-SEQ-01	indel	background	chr5	21249428	GA	G				non_coding	0	T	1
 BG-000931	IGI-SYN-SEQ-01	snv	background	chr5	149053357	G	T	GGA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
 BG-000932	IGI-SYN-SEQ-01	snv	background	chr5	10991470	A	G	AAT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000933	IGI-SYN-SEQ-01	snv	background	chr5	46871156	G	A	TGC			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
-BG-000934	IGI-SYN-SEQ-01	snv	background	chr5	122020672	G	C	AGT	SRFBP1	ENST00000339397.5	missense	0	A	0.4	post_cna	A	0.2154	1.0	4.807	T10	weak	1.079	HLA-A*26:01	EQKPLEKLF	non	2.51	HLA-C*04:01	KPLEKLFL	True	False	True
+BG-000934	IGI-SYN-SEQ-01	snv	background	chr5	122020672	G	C	AGT	SRFBP1	ENST00000339397.5	missense	0	A	0.4	post_cna	A	0.2154	1.0	4.807	T10	weak	1.079	HLA-A*26:01	EQKPLEKLF	weak	1.079	HLA-A*26:01	EQKPLEKLF	False	False	True
 BG-000935	IGI-SYN-SEQ-01	snv	background	chr5	20143010	T	G	GTA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000936	IGI-SYN-SEQ-01	snv	background	chr5	60227213	A	G	TAA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
 BG-000937	IGI-SYN-SEQ-01	snv	background	chr5	114015502	C	A	TCT			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
@@ -947,7 +947,7 @@ BG-000945	IGI-SYN-SEQ-01	snv	background	chr5	101950138	T	C	ATA			non_coding	0	B	
 BG-000946	IGI-SYN-SEQ-01	snv	background	chr5	155323364	G	C	TGA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
 BG-000947	IGI-SYN-SEQ-01	snv	background	chr5	166773328	C	G	ACT			non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	True
 BG-000948	IGI-SYN-SEQ-01	snv	background	chr5	23996529	G	A	TGG			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
-BG-000949	IGI-SYN-SEQ-01	indel	background	chr5	151039104	AGCC	A		TNIP1	ENST00000521591.6	inframe_deletion	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	49.12	T100	strong	0.001	HLA-C*12:03	YAYPPMPAM	strong	0.018	HLA-B*35:08	NPNQSSQVM	True	False	True
+BG-000949	IGI-SYN-SEQ-01	indel	background	chr5	151039104	AGCC	A		TNIP1	ENST00000521591.6	inframe_deletion	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	49.12	T100	strong	0.001	HLA-C*12:03	YAYPPMPAM	strong	0.001	HLA-C*12:03	YAYPPMPAM	False	False	True
 BG-000950	IGI-SYN-SEQ-01	snv	background	chr5	116365831	T	C	ATT			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
 BG-000951	IGI-SYN-SEQ-01	snv	background	chr5	40331940	C	G	TCT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-000952	IGI-SYN-SEQ-01	snv	background	chr5	173053582	G	C	TGA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
@@ -1022,7 +1022,7 @@ BG-001020	IGI-SYN-SEQ-01	snv	background	chr5	87492231	G	A	GGT			non_coding	0	T	1
 BG-001021	IGI-SYN-SEQ-01	snv	background	chr5	162251476	G	T	TGG			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
 BG-001022	IGI-SYN-SEQ-01	snv	background	chr5	115915181	G	T	AGT			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
 BG-001023	IGI-SYN-SEQ-01	snv	background	chr5	29092485	C	T	TCC			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
-BG-001024	IGI-SYN-SEQ-01	snv	background	chr5	177460500	T	A	CTG	DBN1	ENST00000393565.5	missense	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	47.798	T100	weak	1.131	HLA-C*04:01	RPDNPREFFKL	weak	1.131	HLA-C*04:01	RPDNPREFFKL	False	False	True
+BG-001024	IGI-SYN-SEQ-01	snv	background	chr5	177460500	T	A	CTG	DBN1	ENST00000393565.5	missense	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	47.798	T100	weak	1.131	HLA-C*04:01	RPDNPREFFKL	non	4.029	HLA-B*38:01	DNPREFFKL	True	False	True
 BG-001025	IGI-SYN-SEQ-01	indel	background	chr5	75040616	TCTTA	T				non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	True
 BG-001026	IGI-SYN-SEQ-01	snv	background	chr5	458039	G	T	GGG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-001027	IGI-SYN-SEQ-01	snv	background	chr5	68675108	A	T	CAA			non_coding	0	B	0.25	post_cna	B	0.1346	1.0			na				na				False	False	True
@@ -1039,7 +1039,7 @@ BG-001037	IGI-SYN-SEQ-01	snv	background	chr5	162836574	T	C	GTA			non_coding	0	T	
 BG-001038	IGI-SYN-SEQ-01	snv	background	chr5	68756087	C	G	ACA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	True
 BG-001039	IGI-SYN-SEQ-01	snv	background	chr6	127656098	G	C	AGC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-001040	IGI-SYN-SEQ-01	snv	background	chr6	163190030	G	C	TGA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
-BG-001041	IGI-SYN-SEQ-01	snv	background	chr6	26225315	G	A	CGC	H3C6	ENST00000634733.1	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	3.107	T10	strong	0.028	HLA-B*38:01	RHYQKSTEL	strong	0.369	HLA-C*04:01	HYQKSTELL	True	False	True
+BG-001041	IGI-SYN-SEQ-01	snv	background	chr6	26225315	G	A	CGC	H3C6	ENST00000634733.1	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	3.107	T10	strong	0.028	HLA-B*38:01	RHYQKSTEL	strong	0.028	HLA-B*38:01	RHYQKSTEL	False	False	True
 BG-001042	IGI-SYN-SEQ-01	snv	background	chr6	145444626	T	C	CTC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-001043	IGI-SYN-SEQ-01	snv	background	chr6	33583051	C	G	GCG			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-001044	IGI-SYN-SEQ-01	snv	background	chr6	83861136	C	G	CCC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -1154,7 +1154,7 @@ BG-001152	IGI-SYN-SEQ-01	snv	background	chr6	43764937	T	A	GTC			non_coding	0	T	1
 BG-001153	IGI-SYN-SEQ-01	snv	background	chr6	141525511	C	T	ACT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-001154	IGI-SYN-SEQ-01	snv	background	chr6	45267591	C	T	CCT			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-001155	IGI-SYN-SEQ-01	indel	background	chr6	54885199	CTG	C				non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
-BG-001156	IGI-SYN-SEQ-01	snv	background	chr6	33443922	G	A	CGG	SYNGAP1	ENST00000646630.1	missense	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	2.112	T1	non	8.834	HLA-B*38:01	GRGGGGLKPSI	non	20.077	HLA-C*04:01	SGGRGGGGL	True	False	True
+BG-001156	IGI-SYN-SEQ-01	snv	background	chr6	33443922	G	A	CGG	SYNGAP1	ENST00000646630.1	missense	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	2.112	T1	non	8.834	HLA-B*38:01	GRGGGGLKPSI	non	8.834	HLA-B*38:01	GRGGGGLKPSI	False	False	True
 BG-001157	IGI-SYN-SEQ-01	snv	background	chr6	51608759	G	A	GGC			non_coding	0	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	True
 BG-001158	IGI-SYN-SEQ-01	snv	background	chr6	24993118	T	C	TTG			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-001159	IGI-SYN-SEQ-01	snv	background	chr6	19440191	T	C	ATT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -1173,7 +1173,7 @@ BG-001171	IGI-SYN-SEQ-01	indel	background	chr6	146975222	T	TCCCGTTG				non_codin
 BG-001172	IGI-SYN-SEQ-01	snv	background	chr6	2439950	G	C	TGA			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	True
 BG-001173	IGI-SYN-SEQ-01	indel	background	chr6	28341253	G	GT				non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-001174	IGI-SYN-SEQ-01	snv	background	chr6	22159129	G	T	AGC			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
-BG-001175	IGI-SYN-SEQ-01	snv	background	chr6	85615073	C	T	CCG	SYNCRIP	ENST00000369622.8	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	68.63	T100	weak	0.592	HLA-C*12:03	AAPPRSRAGY	weak	0.629	HLA-B*35:08	APPRSRAGY	True	False	True
+BG-001175	IGI-SYN-SEQ-01	snv	background	chr6	85615073	C	T	CCG	SYNCRIP	ENST00000369622.8	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	68.63	T100	weak	0.592	HLA-C*12:03	AAPPRSRAGY	weak	0.592	HLA-C*12:03	AAPPRSRAGY	False	False	True
 BG-001176	IGI-SYN-SEQ-01	snv	background	chr6	69315986	C	G	TCA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
 BG-001177	IGI-SYN-SEQ-01	snv	background	chr6	35843088	C	T	GCC			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	True
 BG-001178	IGI-SYN-SEQ-01	snv	background	chr6	126713971	C	G	TCA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	True
@@ -1451,7 +1451,7 @@ BG-001449	IGI-SYN-SEQ-01	indel	background	chr8	79162320	CTAAATG	C				non_coding	
 BG-001450	IGI-SYN-SEQ-01	snv	background	chr8	74462494	G	A	CGT			non_coding	0	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
 BG-001451	IGI-SYN-SEQ-01	snv	background	chr8	22100575	G	A	CGA			non_coding	1	B	0.25	post_cna	B	0.1346	1.0			na				na				False	False	False
 BG-001452	IGI-SYN-SEQ-01	snv	background	chr8	69422865	G	A	CGT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-001453	IGI-SYN-SEQ-01	indel	background	chr8	41618730	GGA	G		GPAT4	ENST00000396987.7	frameshift	1	A	0.4	post_cna	A	0.2154	1.0	66.763	T100	strong	0.279	HLA-B*35:08	VPAANDDQL	strong	0.279	HLA-B*35:08	VPAANDDQL	False	False	False
+BG-001453	IGI-SYN-SEQ-01	indel	background	chr8	41618730	GGA	G		GPAT4	ENST00000396987.7	frameshift	1	A	0.4	post_cna	A	0.2154	1.0	66.763	T100	strong	0.279	HLA-B*35:08	VPAANDDQL	non	2.641	HLA-B*38:01	VPAANDDQL	True	False	False
 BG-001454	IGI-SYN-SEQ-01	snv	background	chr8	117849950	C	G	TCT			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-001455	IGI-SYN-SEQ-01	indel	background	chr8	10881462	CCTTA	C				non_coding	1	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-001456	IGI-SYN-SEQ-01	snv	background	chr8	89094368	G	A	CGT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -1641,7 +1641,7 @@ BG-001639	IGI-SYN-SEQ-01	snv	background	chr10	27105116	C	T	CCC			non_coding	1	T	
 BG-001640	IGI-SYN-SEQ-01	snv	background	chr10	54629119	G	C	GGA			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-001641	IGI-SYN-SEQ-01	snv	background	chr10	84933072	C	A	TCA			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-001642	IGI-SYN-SEQ-01	snv	background	chr10	101118689	G	T	AGT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-001643	IGI-SYN-SEQ-01	snv	background	chr10	114278808	C	T	GCG	VWA2	ENST00000392982.8	missense	1	A	0.4	post_cna	A	0.14	2.0	0.766	T1	non	2.505	HLA-C*12:03	RGSWRTLAV	non	6.514	HLA-C*04:01	RGSWRTLAV	True	False	False
+BG-001643	IGI-SYN-SEQ-01	snv	background	chr10	114278808	C	T	GCG	VWA2	ENST00000392982.8	missense	1	A	0.4	post_cna	A	0.14	2.0	0.766	T1	non	2.505	HLA-C*12:03	RGSWRTLAV	non	2.505	HLA-C*12:03	RGSWRTLAV	False	False	False
 BG-001644	IGI-SYN-SEQ-01	snv	background	chr10	61504186	G	T	TGT			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-001645	IGI-SYN-SEQ-01	indel	background	chr10	111931240	ACT	A				non_coding	0	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
 BG-001646	IGI-SYN-SEQ-01	indel	background	chr10	61506374	ATT	A				non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -1745,7 +1745,7 @@ BG-001743	IGI-SYN-SEQ-01	snv	background	chr10	104496155	G	T	CGC			non_coding	1	T
 BG-001744	IGI-SYN-SEQ-01	snv	background	chr10	2562513	T	C	ATT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001745	IGI-SYN-SEQ-01	indel	background	chr10	56267530	G	GCC				non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001746	IGI-SYN-SEQ-01	indel	background	chr10	75027678	A	AC				non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
-BG-001747	IGI-SYN-SEQ-01	snv	background	chr10	126064982	G	A	CGC	ADAM12	ENST00000368679.8	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	7.081	T10	non	5.242	HLA-B*38:01	CQLKPAGTV	non	11.734	HLA-C*04:01	QLKPAGTV	True	False	False
+BG-001747	IGI-SYN-SEQ-01	snv	background	chr10	126064982	G	A	CGC	ADAM12	ENST00000368679.8	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	7.081	T10	non	5.242	HLA-B*38:01	CQLKPAGTV	non	5.242	HLA-B*38:01	CQLKPAGTV	False	False	False
 BG-001748	IGI-SYN-SEQ-01	snv	background	chr10	78770309	C	T	TCC			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
 BG-001749	IGI-SYN-SEQ-01	snv	background	chr10	63500276	G	A	TGG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001750	IGI-SYN-SEQ-01	snv	background	chr10	68978693	C	T	ACG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -1768,7 +1768,7 @@ BG-001766	IGI-SYN-SEQ-01	snv	background	chr10	74337070	G	A	TGT			non_coding	1	B	
 BG-001767	IGI-SYN-SEQ-01	snv	background	chr10	115368487	C	T	GCG			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-001768	IGI-SYN-SEQ-01	snv	background	chr11	127337570	T	C	TTT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001769	IGI-SYN-SEQ-01	snv	background	chr11	1196063	C	A	CCA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-001770	IGI-SYN-SEQ-01	snv	background	chr11	115504354	G	C	CGC	CADM1	ENST00000331581.11	missense	0	B	0.25	post_cna	B	0.0875	2.0	5.381	T10	non	3.433	HLA-B*35:08	LPSGSQCAG	non	3.433	HLA-B*35:08	LPSGSQCAG	False	False	False
+BG-001770	IGI-SYN-SEQ-01	snv	background	chr11	115504354	G	C	CGC	CADM1	ENST00000331581.11	missense	0	B	0.25	post_cna	B	0.0875	2.0	5.381	T10	non	3.433	HLA-B*35:08	LPSGSQCAG	non	11.054	HLA-B*38:01	SQCAGAAAA	True	False	False
 BG-001771	IGI-SYN-SEQ-01	snv	background	chr11	101971583	G	C	GGA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001772	IGI-SYN-SEQ-01	snv	background	chr11	20570292	C	G	CCC			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-001773	IGI-SYN-SEQ-01	snv	background	chr11	105795058	T	C	TTA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -1781,7 +1781,7 @@ BG-001779	IGI-SYN-SEQ-01	snv	background	chr11	74857151	G	A	GGT			non_coding	1	B	
 BG-001780	IGI-SYN-SEQ-01	snv	background	chr11	100633168	G	T	GGC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001781	IGI-SYN-SEQ-01	snv	background	chr11	24376126	C	G	ACA			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
 BG-001782	IGI-SYN-SEQ-01	snv	background	chr11	78556887	C	T	ACA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-001783	IGI-SYN-SEQ-01	snv	background	chr11	67498798	C	G	GCG	PITPNM1	ENST00000356404.8	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	7.108	T10	strong	0.469	HLA-C*12:03	AVHPLFLIL	weak	0.798	HLA-B*35:08	EACAVHPLF	True	False	False
+BG-001783	IGI-SYN-SEQ-01	snv	background	chr11	67498798	C	G	GCG	PITPNM1	ENST00000356404.8	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	7.108	T10	strong	0.469	HLA-C*12:03	AVHPLFLIL	strong	0.469	HLA-C*12:03	AVHPLFLIL	False	False	False
 BG-001784	IGI-SYN-SEQ-01	snv	background	chr11	1273454	C	A	GCC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001785	IGI-SYN-SEQ-01	snv	background	chr11	86166253	A	T	GAA			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-001786	IGI-SYN-SEQ-01	snv	background	chr11	122892162	C	A	TCA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -1867,7 +1867,7 @@ BG-001865	IGI-SYN-SEQ-01	snv	background	chr11	86917465	G	T	TGA			non_coding	1	A	
 BG-001866	IGI-SYN-SEQ-01	snv	background	chr11	81852507	G	A	AGC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001867	IGI-SYN-SEQ-01	snv	background	chr11	48663148	A	G	TAC			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-001868	IGI-SYN-SEQ-01	snv	background	chr11	55594434	G	T	GGC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-001869	IGI-SYN-SEQ-01	snv	background	chr11	59172617	G	C	GGT	DTX4	ENST00000227451.4	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	6.718	T10	non	3.26	HLA-A*26:01	LVWEWLNEH	non	3.391	HLA-A*01:01	ASAVLVWEW	True	False	False
+BG-001869	IGI-SYN-SEQ-01	snv	background	chr11	59172617	G	C	GGT	DTX4	ENST00000227451.4	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	6.718	T10	non	3.26	HLA-A*26:01	LVWEWLNEH	non	3.26	HLA-A*26:01	LVWEWLNEH	False	False	False
 BG-001870	IGI-SYN-SEQ-01	snv	background	chr11	117026999	C	T	ACG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001871	IGI-SYN-SEQ-01	snv	background	chr11	66229628	G	A	CGA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001872	IGI-SYN-SEQ-01	snv	background	chr11	6391061	T	A	TTG			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
@@ -1914,7 +1914,7 @@ BG-001912	IGI-SYN-SEQ-01	snv	background	chr12	104238520	G	A	GGG			non_coding	0	T
 BG-001913	IGI-SYN-SEQ-01	indel	background	chr12	50308334	GAGT	G				non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001914	IGI-SYN-SEQ-01	snv	background	chr12	84829212	G	C	AGC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001915	IGI-SYN-SEQ-01	snv	background	chr12	117100490	G	A	TGG			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
-BG-001916	IGI-SYN-SEQ-01	snv	background	chr12	9076909	A	C	CAA	A2M	ENST00000318602.12	missense	1	A	0.4	post_cna	A	0.14	2.0	127.1	T100	non	2.481	HLA-A*26:01	ALFGLESAW	non	2.938	HLA-B*35:08	NALFGLESAW	True	False	False
+BG-001916	IGI-SYN-SEQ-01	snv	background	chr12	9076909	A	C	CAA	A2M	ENST00000318602.12	missense	1	A	0.4	post_cna	A	0.14	2.0	127.1	T100	non	2.481	HLA-A*26:01	ALFGLESAW	non	2.481	HLA-A*26:01	ALFGLESAW	False	False	False
 BG-001917	IGI-SYN-SEQ-01	snv	background	chr12	56634747	G	A	CGT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-001918	IGI-SYN-SEQ-01	snv	background	chr12	52596360	A	C	AAC			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-001919	IGI-SYN-SEQ-01	snv	background	chr12	115812881	G	A	GGA			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
@@ -2033,7 +2033,7 @@ BG-002031	IGI-SYN-SEQ-01	snv	background	chr12	87688257	C	T	TCG			non_coding	0	B	
 BG-002032	IGI-SYN-SEQ-01	snv	background	chr12	4652465	A	T	AAT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002033	IGI-SYN-SEQ-01	snv	background	chr12	119708907	C	A	CCC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002034	IGI-SYN-SEQ-01	snv	background	chr12	108731542	C	T	GCG			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
-BG-002035	IGI-SYN-SEQ-01	snv	background	chr12	26124153	T	G	TTA	BHLHE41	ENST00000242728.5	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	13.239	T10	strong	0.019	HLA-A*26:01	DTYKLPHRF	weak	0.87	HLA-B*35:08	DTYKLPHRF	True	False	False
+BG-002035	IGI-SYN-SEQ-01	snv	background	chr12	26124153	T	G	TTA	BHLHE41	ENST00000242728.5	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	13.239	T10	strong	0.019	HLA-A*26:01	DTYKLPHRF	strong	0.019	HLA-A*26:01	DTYKLPHRF	False	False	False
 BG-002036	IGI-SYN-SEQ-01	snv	background	chr13	90822620	G	A	AGC			non_coding	1	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
 BG-002037	IGI-SYN-SEQ-01	snv	background	chr13	105572354	G	T	GGT			non_coding	1	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
 BG-002038	IGI-SYN-SEQ-01	snv	background	chr13	27451109	G	A	CGG			non_coding	1	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
@@ -2200,7 +2200,7 @@ BG-002198	IGI-SYN-SEQ-01	snv	background	chr14	99145247	T	C	CTC			non_coding	0	T	
 BG-002199	IGI-SYN-SEQ-01	snv	background	chr14	26078235	G	C	TGG			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002200	IGI-SYN-SEQ-01	snv	background	chr14	32260604	G	A	CGG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002201	IGI-SYN-SEQ-01	indel	background	chr14	20961502	GAT	G				non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002202	IGI-SYN-SEQ-01	snv	background	chr14	39291068	A	T	AAG	MIA2	ENST00000640607.1	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	14.48	T10	strong	0.495	HLA-B*38:01	MEATEAQSL	weak	1.173	HLA-C*04:01	SLKDASFEM	True	False	False
+BG-002202	IGI-SYN-SEQ-01	snv	background	chr14	39291068	A	T	AAG	MIA2	ENST00000640607.1	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	14.48	T10	strong	0.495	HLA-B*38:01	MEATEAQSL	strong	0.495	HLA-B*38:01	MEATEAQSL	False	False	False
 BG-002203	IGI-SYN-SEQ-01	snv	background	chr14	36515631	T	C	ATT			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002204	IGI-SYN-SEQ-01	snv	background	chr14	103069445	C	T	TCA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002205	IGI-SYN-SEQ-01	snv	background	chr14	46174000	C	A	TCA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -2241,8 +2241,8 @@ BG-002239	IGI-SYN-SEQ-01	snv	background	chr15	80314447	T	C	ATT			non_coding	0	T	
 BG-002240	IGI-SYN-SEQ-01	snv	background	chr15	62616723	T	G	CTT			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002241	IGI-SYN-SEQ-01	snv	background	chr15	79050447	G	T	TGG			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002242	IGI-SYN-SEQ-01	snv	background	chr15	65574545	C	T	ACG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002243	IGI-SYN-SEQ-01	snv	background	chr15	29705652	A	T	AAC	TJP1	ENST00000614355.5	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	7.871	T10	weak	0.519	HLA-C*12:03	RSIETGVSI	non	3.788	HLA-C*04:01	RSIETGVSI	True	False	False
-BG-002244	IGI-SYN-SEQ-01	snv	background	chr15	99361462	G	C	AGG	LRRC28	ENST00000301981.8	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	9.941	T10	strong	0.007	HLA-B*38:01	DHVLPLHEL	weak	0.665	HLA-B*35:08	LPLHELAM	True	False	False
+BG-002243	IGI-SYN-SEQ-01	snv	background	chr15	29705652	A	T	AAC	TJP1	ENST00000614355.5	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	7.871	T10	weak	0.519	HLA-C*12:03	RSIETGVSI	weak	0.519	HLA-C*12:03	RSIETGVSI	False	False	False
+BG-002244	IGI-SYN-SEQ-01	snv	background	chr15	99361462	G	C	AGG	LRRC28	ENST00000301981.8	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	9.941	T10	strong	0.007	HLA-B*38:01	DHVLPLHEL	strong	0.007	HLA-B*38:01	DHVLPLHEL	False	False	False
 BG-002245	IGI-SYN-SEQ-01	snv	background	chr15	61844660	G	C	TGA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002246	IGI-SYN-SEQ-01	snv	background	chr15	53325742	A	C	CAA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002247	IGI-SYN-SEQ-01	snv	background	chr15	26745831	C	T	GCG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -2279,7 +2279,7 @@ BG-002277	IGI-SYN-SEQ-01	snv	background	chr15	76169744	T	G	GTG			non_coding	0	A1
 BG-002278	IGI-SYN-SEQ-01	snv	background	chr15	91703431	A	C	CAG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002279	IGI-SYN-SEQ-01	snv	background	chr15	62111449	A	T	CAC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002280	IGI-SYN-SEQ-01	snv	background	chr15	95744904	C	G	ACC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002281	IGI-SYN-SEQ-01	snv	background	chr15	41578091	G	A	TGG	TYRO3	ENST00000263798.8	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	7.449	T10	weak	1.39	HLA-B*38:01	SRAGDGSGM	non	5.404	HLA-C*04:01	SRAGDGSGM	True	False	False
+BG-002281	IGI-SYN-SEQ-01	snv	background	chr15	41578091	G	A	TGG	TYRO3	ENST00000263798.8	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	7.449	T10	weak	1.39	HLA-B*38:01	SRAGDGSGM	weak	1.39	HLA-B*38:01	SRAGDGSGM	False	False	False
 BG-002282	IGI-SYN-SEQ-01	snv	background	chr15	72601279	G	A	TGA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002283	IGI-SYN-SEQ-01	snv	background	chr15	43667702	C	G	TCT			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-002284	IGI-SYN-SEQ-01	snv	background	chr15	18994102	G	T	TGT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -2325,7 +2325,7 @@ BG-002323	IGI-SYN-SEQ-01	snv	background	chr16	85786737	A	T	GAC			non_coding	0	A	
 BG-002324	IGI-SYN-SEQ-01	snv	background	chr16	9227117	G	A	CGT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002325	IGI-SYN-SEQ-01	snv	background	chr16	48591493	C	G	TCA			non_coding	0	B	0.25	post_cna	B	0.1346	1.0			na				na				False	False	False
 BG-002326	IGI-SYN-SEQ-01	snv	background	chr16	10741935	C	G	CCT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002327	IGI-SYN-SEQ-01	snv	background	chr16	86791	T	A	ATG	NPRL3	ENST00000611875.5	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	13.07	T10	strong	0.244	HLA-C*12:03	LLFDKFRSV	weak	0.915	HLA-C*04:01	LLFDKFRSV	True	False	False
+BG-002327	IGI-SYN-SEQ-01	snv	background	chr16	86791	T	A	ATG	NPRL3	ENST00000611875.5	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	13.07	T10	strong	0.244	HLA-C*12:03	LLFDKFRSV	strong	0.244	HLA-C*12:03	LLFDKFRSV	False	False	False
 BG-002328	IGI-SYN-SEQ-01	snv	background	chr16	23482721	A	C	TAG			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002329	IGI-SYN-SEQ-01	snv	background	chr16	35507920	G	C	TGA			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002330	IGI-SYN-SEQ-01	snv	background	chr16	80194707	C	G	TCT			non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
@@ -2410,14 +2410,14 @@ BG-002408	IGI-SYN-SEQ-01	snv	background	chr17	71214200	C	A	CCA			non_coding	0	T	
 BG-002409	IGI-SYN-SEQ-01	snv	background	chr17	72547199	A	G	TAT			non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
 BG-002410	IGI-SYN-SEQ-01	snv	background	chr17	81510732	G	A	CGT	ACTG1	ENST00000573283.7	synonymous	0	A	0.4	post_cna	A	0.2154	1.0	943.564	T1000	na				na				False	False	False
 BG-002411	IGI-SYN-SEQ-01	snv	background	chr17	37132113	G	A	CGC			non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
-BG-002412	IGI-SYN-SEQ-01	indel	background	chr17	44353760	CCG	C		FAM171A2	ENST00000293443.12	frameshift	0	A	0.4	post_cna	A	0.2154	1.0	2.34	T1	strong	0.286	HLA-C*04:01	AADGVQRQV	strong	0.286	HLA-C*04:01	AADGVQRQV	False	False	False
+BG-002412	IGI-SYN-SEQ-01	indel	background	chr17	44353760	CCG	C		FAM171A2	ENST00000293443.12	frameshift	0	A	0.4	post_cna	A	0.2154	1.0	2.34	T1	strong	0.286	HLA-C*04:01	AADGVQRQV	strong	0.367	HLA-C*12:03	AADGVQRQV	True	False	False
 BG-002413	IGI-SYN-SEQ-01	snv	background	chr17	57209003	A	T	GAT			non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
 BG-002414	IGI-SYN-SEQ-01	snv	background	chr17	54159958	G	C	GGA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002415	IGI-SYN-SEQ-01	snv	background	chr17	18539827	A	G	TAA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002416	IGI-SYN-SEQ-01	snv	background	chr17	16689441	G	T	CGC			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002417	IGI-SYN-SEQ-01	snv	background	chr17	25638495	T	C	ATA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002418	IGI-SYN-SEQ-01	indel	background	chr17	6884224	TC	T				non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
-BG-002419	IGI-SYN-SEQ-01	snv	background	chr17	56594738	A	G	TAC	NOG	ENST00000332822.6	missense	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	0.105	T0	weak	1.731	HLA-C*04:01	RFWPRCVKV	weak	1.731	HLA-C*04:01	RFWPRCVKV	False	False	False
+BG-002419	IGI-SYN-SEQ-01	snv	background	chr17	56594738	A	G	TAC	NOG	ENST00000332822.6	missense	0	T	1.0	pre_cna	T_LOH	0.5385	1.0	0.105	T0	weak	1.731	HLA-C*04:01	RFWPRCVKV	non	5.114	HLA-C*12:03	GSRFWPRCV	True	False	False
 BG-002420	IGI-SYN-SEQ-01	snv	background	chr17	72278066	C	A	TCA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002421	IGI-SYN-SEQ-01	snv	background	chr17	34766794	T	G	ATG			non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
 BG-002422	IGI-SYN-SEQ-01	snv	background	chr17	2348357	C	T	ACC			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
@@ -2425,7 +2425,7 @@ BG-002423	IGI-SYN-SEQ-01	snv	background	chr17	49290261	C	T	CCC			non_coding	0	T	
 BG-002424	IGI-SYN-SEQ-01	snv	background	chr17	64336252	C	T	GCG			non_coding	0	A	0.4	post_cna	A	0.2154	1.0			na				na				False	False	False
 BG-002425	IGI-SYN-SEQ-01	snv	background	chr17	23560017	C	G	TCC			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002426	IGI-SYN-SEQ-01	snv	background	chr17	83025256	G	A	GGA			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
-BG-002427	IGI-SYN-SEQ-01	snv	background	chr17	7796552	T	A	GTG	DNAH2	ENST00000572933.5	missense	0	B	0.25	post_cna	B	0.1346	1.0	0.658	T1	strong	0.014	HLA-A*01:01	ETEATLDMY	strong	0.014	HLA-A*01:01	ETEATLDMY	False	False	False
+BG-002427	IGI-SYN-SEQ-01	snv	background	chr17	7796552	T	A	GTG	DNAH2	ENST00000572933.5	missense	0	B	0.25	post_cna	B	0.1346	1.0	0.658	T1	strong	0.014	HLA-A*01:01	ETEATLDMY	strong	0.186	HLA-A*26:01	ETEATLDMY	True	False	False
 BG-002428	IGI-SYN-SEQ-01	snv	background	chr17	18964651	C	G	TCT			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002429	IGI-SYN-SEQ-01	snv	background	chr17	52079420	C	A	ACT			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
 BG-002430	IGI-SYN-SEQ-01	snv	background	chr17	78382521	G	C	AGG			non_coding	0	T	1.0	pre_cna	T_LOH	0.5385	1.0			na				na				False	False	False
@@ -2584,7 +2584,7 @@ BG-002582	IGI-SYN-SEQ-01	snv	background	chr19	22286180	C	G	ACT			non_coding	0	T	
 BG-002583	IGI-SYN-SEQ-01	snv	background	chr19	47319185	T	C	GTA			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-002584	IGI-SYN-SEQ-01	snv	background	chr19	24236207	G	A	CGT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002585	IGI-SYN-SEQ-01	snv	background	chr19	18908556	G	A	CGC			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
-BG-002586	IGI-SYN-SEQ-01	snv	background	chr19	9758424	C	G	TCT	ZNF846	ENST00000397902.6	missense	0	B	0.25	post_cna	B	0.0875	2.0	4.5	T10	strong	0.174	HLA-A*01:01	ITSHNGDKHY	strong	0.174	HLA-A*01:01	ITSHNGDKHY	False	False	False
+BG-002586	IGI-SYN-SEQ-01	snv	background	chr19	9758424	C	G	TCT	ZNF846	ENST00000397902.6	missense	0	B	0.25	post_cna	B	0.0875	2.0	4.5	T10	strong	0.174	HLA-A*01:01	ITSHNGDKHY	weak	0.692	HLA-B*38:01	TSHNGDKHYV	True	False	False
 BG-002587	IGI-SYN-SEQ-01	snv	background	chr19	7802426	C	A	CCT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002588	IGI-SYN-SEQ-01	snv	background	chr19	29374118	C	T	ACG			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-002589	IGI-SYN-SEQ-01	snv	background	chr19	42203426	G	C	AGT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -2674,7 +2674,7 @@ BG-002672	IGI-SYN-SEQ-01	snv	background	chr20	16540723	T	C	ATG			non_coding	0	T	
 BG-002673	IGI-SYN-SEQ-01	snv	background	chr21	5748300	C	A	TCT			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002674	IGI-SYN-SEQ-01	snv	background	chr21	43878588	G	C	TGA			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002675	IGI-SYN-SEQ-01	snv	background	chr21	43963324	A	G	GAT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002676	IGI-SYN-SEQ-01	snv	background	chr21	36341457	G	A	CGA	MORC3	ENST00000400485.6	missense	1	B	0.25	post_cna	B	0.0875	2.0	9.265	T10	weak	0.602	HLA-C*04:01	KYDIRIPKDL	weak	0.602	HLA-C*04:01	KYDIRIPKDL	False	False	False
+BG-002676	IGI-SYN-SEQ-01	snv	background	chr21	36341457	G	A	CGA	MORC3	ENST00000400485.6	missense	1	B	0.25	post_cna	B	0.0875	2.0	9.265	T10	weak	0.602	HLA-C*04:01	KYDIRIPKDL	non	2.201	HLA-B*38:01	IRIPKDLDEI	True	False	False
 BG-002677	IGI-SYN-SEQ-01	snv	background	chr21	31600058	C	T	CCC			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002678	IGI-SYN-SEQ-01	snv	background	chr21	10120177	C	T	ACG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002679	IGI-SYN-SEQ-01	snv	background	chr21	37418665	A	T	TAG			non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
@@ -2756,7 +2756,7 @@ BG-002754	IGI-SYN-SEQ-01	snv	background	chrX	65980634	C	T	TCC			non_coding	1	T	1
 BG-002755	IGI-SYN-SEQ-01	snv	background	chrX	106940051	T	G	TTT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002756	IGI-SYN-SEQ-01	snv	background	chrX	77666791	C	T	GCG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002757	IGI-SYN-SEQ-01	snv	background	chrX	132131347	C	T	CCG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002758	IGI-SYN-SEQ-01	snv	background	chrX	71668755	C	G	TCT	BX276092.9	ENST00000636096.2	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	0.0	T0	non	4.327	HLA-C*12:03	RGPLPRGTV	non	6.528	HLA-C*04:01	RGPLPRGTV	True	False	False
+BG-002758	IGI-SYN-SEQ-01	snv	background	chrX	71668755	C	G	TCT	BX276092.9	ENST00000636096.2	missense	0	T	1.0	pre_cna	T_het	0.35	2.0	0.0	T0	non	4.327	HLA-C*12:03	RGPLPRGTV	non	4.327	HLA-C*12:03	RGPLPRGTV	False	False	False
 BG-002759	IGI-SYN-SEQ-01	snv	background	chrX	38181406	T	A	TTT			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002760	IGI-SYN-SEQ-01	snv	background	chrX	136729405	T	A	GTT			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002761	IGI-SYN-SEQ-01	snv	background	chrX	141328666	C	A	CCA			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -2775,7 +2775,7 @@ BG-002773	IGI-SYN-SEQ-01	snv	background	chrX	17741113	A	T	CAG			non_coding	0	T	1
 BG-002774	IGI-SYN-SEQ-01	snv	background	chrX	62781284	C	T	ACA			non_coding	0	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002775	IGI-SYN-SEQ-01	indel	background	chrX	4484142	T	TCCC				non_coding	1	A1	0.12	post_cna	A1	0.042	2.0			na				na				False	False	False
 BG-002776	IGI-SYN-SEQ-01	snv	background	chrX	2573405	T	C	CTA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002777	IGI-SYN-SEQ-01	snv	background	chrX	3311584	C	G	ACC	MXRA5	ENST00000217939.7	missense	0	A	0.4	post_cna	A	0.14	2.0	23.702	T10	strong	0.494	HLA-C*12:03	FANGTLLV	weak	0.824	HLA-C*04:01	VFANGTLLV	True	False	False
+BG-002777	IGI-SYN-SEQ-01	snv	background	chrX	3311584	C	G	ACC	MXRA5	ENST00000217939.7	missense	0	A	0.4	post_cna	A	0.14	2.0	23.702	T10	strong	0.494	HLA-C*12:03	FANGTLLV	strong	0.494	HLA-C*12:03	FANGTLLV	False	False	False
 BG-002778	IGI-SYN-SEQ-01	snv	background	chrX	71565861	G	A	CGC			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002779	IGI-SYN-SEQ-01	snv	background	chrX	44994319	T	C	GTT			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002780	IGI-SYN-SEQ-01	snv	background	chrX	134654879	T	G	GTC			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
@@ -2799,7 +2799,7 @@ BG-002797	IGI-SYN-SEQ-01	snv	background	chrX	3999925	G	T	AGG			non_coding	1	T	1.
 BG-002798	IGI-SYN-SEQ-01	snv	background	chrX	31551979	C	A	ACA			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
 BG-002799	IGI-SYN-SEQ-01	snv	background	chrX	45135903	C	A	CCT			non_coding	1	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-002800	IGI-SYN-SEQ-01	snv	background	chrX	110305169	G	C	AGG			non_coding	0	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
-BG-002801	IGI-SYN-SEQ-01	snv	background	chrX	14853163	C	T	ACA	FANCB	ENST00000650831.1	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	1.198	T1	strong	0.499	HLA-B*35:08	VPPLETGLKVY	strong	0.499	HLA-B*35:08	VPPLETGLKVY	False	False	False
+BG-002801	IGI-SYN-SEQ-01	snv	background	chrX	14853163	C	T	ACA	FANCB	ENST00000650831.1	missense	1	T	1.0	pre_cna	T_het	0.35	2.0	1.198	T1	strong	0.499	HLA-B*35:08	VPPLETGLKVY	weak	0.581	HLA-C*12:03	VYFSSFREL	True	False	False
 BG-002802	IGI-SYN-SEQ-01	snv	background	chrX	27815978	G	C	AGT			non_coding	0	B	0.25	post_cna	B	0.0875	2.0			na				na				False	False	False
 BG-002803	IGI-SYN-SEQ-01	snv	background	chrX	113372018	G	C	AGT			non_coding	1	A	0.4	post_cna	A	0.14	2.0			na				na				False	False	False
 BG-002804	IGI-SYN-SEQ-01	snv	background	chrX	154979726	A	C	CAG			non_coding	1	T	1.0	pre_cna	T_het	0.35	2.0			na				na				False	False	False
