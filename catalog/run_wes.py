@@ -128,6 +128,15 @@ def main():
     offset = ordinals.get(a.chrom, 0) * NAME_SPACE_STRIDE
     n_reads = shuffle_and_rename(cat1, cat2, r1, r2, rmap, work, seed=a.seed, index_offset=offset)
     write_record_map(wb.record_map, recmap)
+    # Written unconditionally-or-removed, never "only when there is something to write". A chromosome
+    # whose junction set becomes EMPTY after a design change leaves the previous run's file sitting in
+    # the output directory, and nothing downstream can tell it apart from a current one. The delivered
+    # release-20261012 ds-02 exome carries two such files, {chr11,chr16}_tumor_junctions.tsv, dated
+    # 2026-10-09 among 244 files from 2026-10-13: they name SV-0032 on chr11 when that event is on
+    # chr15 in the catalog the rest of the arm was built from. The merged junctions table -- which
+    # acceptance's check_classes_present reads as the record of what was PLACED -- therefore mixes two
+    # catalog generations. Removing is used rather than writing a header-only file so that a fresh
+    # build's output set is unchanged.
     if wb.junctions_used:
         jpath = os.path.join(a.out, f"{a.dataset}_{a.chrom}_{a.library}_junctions.tsv")
         with open(jpath, "w") as fh:
@@ -135,6 +144,11 @@ def main():
             for row in wb.junctions_used:
                 fh.write("\t".join(str(x) for x in row) + "\n")
         print(f"  {len(wb.junctions_used)} junctions placed -> {os.path.basename(jpath)}", flush=True)
+    else:
+        jpath = os.path.join(a.out, f"{a.dataset}_{a.chrom}_{a.library}_junctions.tsv")
+        if os.path.exists(jpath):
+            os.remove(jpath)
+            print(f"  no junctions on this chromosome; removed stale {os.path.basename(jpath)}", flush=True)
     for f in (cat1, cat2):
         if os.path.exists(f):
             os.remove(f)
