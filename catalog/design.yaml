@@ -112,7 +112,12 @@ datasets:
     viruses:
       # An integrated virus takes no `copies`: it is one insertion on one haplotype and its dosage is
       # that haplotype's copy number at the site, which is what `expected_vaf_dna` has always assumed.
-      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true}
+      # `haplotype` therefore SETS the dosage and is pinned rather than drawn -- chr8 MYC_amp is
+      # cn [1, 11] here, so hap0 is the single-copy integration (VAF 0.0778) and hap1 would be an
+      # eleven-copy one. The pair of datasets is designed to carry one of each: ds-01 low, ds-02
+      # amplified. Until 2026-11-03 this was an unpinned rng.choice, and regenerating ds-02 against its
+      # grafted germline flipped it there and left neither dataset with the amplified case.
+      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true, haplotype: 0}
       - {name: EBV,   accession: NC_007605.1, mode: episomal, clone: T, expressed: low, copies: 5, normal_trace_copies: 0.05}
       - {name: HPV18, accession: NC_001357.1, mode: episomal, clone: B, expressed: false, copies: 2}
   IGI-SYN-SEQ-02:
@@ -174,6 +179,11 @@ datasets:
     viruses:
       # An integrated virus takes no `copies`: it is one insertion on one haplotype and its dosage is
       # that haplotype's copy number at the site, which is what `expected_vaf_dna` has always assumed.
-      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true}
+      # `haplotype: 1` is the AMPLIFIED integration this dataset exists to provide: chr8 MYC_amp is
+      # cn [2, 18] here, so hap1 carries 18 copies (VAF 0.8020) against hap0's 2 (VAF 0.0891). It is
+      # pinned because it was an rng.choice until 2026-11-03, and the grafted germline moved the draw
+      # to hap0 -- a nine-fold dosage change from a line nobody edited. See ds-01 for the low-dosage
+      # counterpart; integration callers fail differently at the two ends and the set needs both.
+      - {name: HPV16, accession: NC_001526.2, mode: integrated, site: "chr8:127400000", clone: T, expressed: true, haplotype: 1}
       - {name: EBV,   accession: NC_007605.1, mode: episomal, clone: T, expressed: low, copies: 5, normal_trace_copies: 0.05}
       - {name: HPV18, accession: NC_001357.1, mode: episomal, clone: B, expressed: false, copies: 2}

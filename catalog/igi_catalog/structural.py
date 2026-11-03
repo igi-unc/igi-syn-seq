@@ -150,7 +150,28 @@ class StructuralDesigner:
             if mode == "integrated":
                 chrom, pos = spec["site"].split(":")
                 pos = int(pos)
-                hap = self.rng.choice(cm.retained_haplotypes(clone, chrom, pos) or [0])
+                # The haplotype decides the dosage, because the virus is carried at whatever copy
+                # number its host haplotype has: ds-02's chr8 MYC_amp is cn [2, 18], so hap1 is a
+                # nine-fold difference from hap0. Left to the draw it is not a property of the design
+                # at all -- it moves whenever anything upstream consumes a different number of random
+                # numbers. Regenerating ds-02 against its grafted germline on 2026-11-03 moved this
+                # one hap1 -> hap0 and took the only amplified integration in either dataset with it.
+                # `haplotype:` in design.yaml pins it. The draw is still made either way, so pinning a
+                # virus does not shift the stream for anything designed after it.
+                retained = cm.retained_haplotypes(clone, chrom, pos) or [0]
+                hap = self.rng.choice(retained)
+                want = spec.get("haplotype")
+                if want is not None:
+                    want = int(want)
+                    if want not in retained:
+                        # Not a fallback: a haplotype at copy number 0 in this clone cannot carry an
+                        # insertion, and silently moving it would restore exactly the invisible
+                        # dosage change this key exists to prevent.
+                        raise ValueError(
+                            f"{self.ds} {spec['name']}: design pins the integration to haplotype "
+                            f"{want} at {chrom}:{pos}, but clone {clone} retains {retained} there "
+                            f"(copy number {cm.cn(clone, chrom, pos)[:2]})")
+                    hap = want
                 vaf, mults, tcn = cm.vaf(chrom, pos, hap, clone, pre_cna=(clone == "T"))
                 ev.update({
                     # An integrated virus has no dosage of its own to set. It is ONE insertion on ONE
