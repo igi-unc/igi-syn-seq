@@ -67,7 +67,8 @@ def dosage(clones, clone, chrom, pos):
 
 
 class RnaBuilder:
-    def __init__(self, env, ds_cfg, clone_weights, min_tpm=0.5, keep_genes=None):
+    def __init__(self, env, ds_cfg, clone_weights, min_tpm=0.5, keep_genes=None,
+                 cta_genes=None, pan_normal=None):
         self.env = env
         self.cfg = ds_cfg
         self.weights = clone_weights
@@ -84,6 +85,25 @@ class RnaBuilder:
         keys = set(keep_genes or ())
         self.keep_genes = {k for k in keys if not k.endswith("*")}
         self.keep_prefixes = tuple(sorted(k[:-1] for k in keys if k.endswith("*")))
+        # Cancer-testis antigens in the NORMAL fraction. The expression baseline is a bulk TUMOUR
+        # cohort (TCGA BRCA basal), so whatever CTA signal it carries came from the tumour cells in
+        # those samples -- and handing that same TPM to a normal cell is how a cancer-testis antigen
+        # ends up expressed in fibroblasts and T cells. The 15 DESIGNED CTAs were already safe, via
+        # `reconcile: replace`; these are the other 264 on the list, which are ordinary reference
+        # transcripts that no cell-type program covers, so they ran at fold 1.0 everywhere.
+        #
+        # Switching the baseline to the mean (the transcriptome then sums to 1,000,000 rather than
+        # 743,417) made this 6.36x worse on the CTA set, against 1.27x at the median gene: a CTA is
+        # near zero in most samples and high in a few, which is the exact shape the mean inflates.
+        # MAGEA3/A4/A6 and the GAGE family went from absent to 10-14 TPM in every cell.
+        #
+        # The cap is per TRANSCRIPT at the pan-normal 95th percentile, not a flat zero, because the
+        # list is not uniformly silent: PRAME and HORMAD1 do show real low normal expression and are
+        # wanted as such, while MAGEA3 is genuinely zero. It is the same rule `reconcile: replace`
+        # already applies to the designed CTAs, so the two cannot disagree.
+        self.cta_genes = set(cta_genes or ())
+        self.pan_normal = pan_normal or {}
+        self.cta_capped = 0
         self.records = []          # (id, clone, hap, sequence, abundance)
         self.ase_by_gene = {}
         self.events_by_gene = defaultdict(list)
@@ -119,6 +139,15 @@ class RnaBuilder:
                     and not (self.keep_prefixes and t.gene_name.startswith(self.keep_prefixes))):
                 continue
             mid = (t.start + t.end) // 2
+            # What this transcript is allowed to reach in a non-tumour cell. Every non-tumour cell
+            # type draws NORMAL records, so one cap here covers the bulk normal library, the normal
+            # fraction of the tumour library and every non-tumour cell in the single-cell arms.
+            normal_base = base
+            if t.gene_name in self.cta_genes:
+                capped = min(base, float(self.pan_normal.get(t.tid.split(".")[0], 0.0)))
+                if capped < base:
+                    self.cta_capped += 1
+                normal_base = capped
             ase, mut_hap, ase_clone = self.ase_by_gene.get(t.gene_name, (None, None, None))
             for src, w in self.weights.items():
                 clone = "T" if src == "NORMAL" else src
@@ -144,7 +173,7 @@ class RnaBuilder:
                     self.records.append({
                         "id": f"{t.tid}|{src}|hap{hap}", "clone": src, "hap": hap, "source": "reference",
                         "gene": t.gene_name, "sequence": seq,
-                        "abundance": base * dose * share * w,
+                        "abundance": (normal_base if src == "NORMAL" else base) * dose * share * w,
                         # the single-cell assays scale a molecule's abundance by the cell's clone copy
                         # number at the locus, so the locus has to travel with the record
                         "chrom": t.chrom, "pos": (t.start + t.end) // 2,

@@ -212,7 +212,29 @@ def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
         log(f"  [cell types] no marker panel available ({exc}); bulk floor applies to every gene")
         marker_genes = set()
 
-    rb = RnaBuilder(env, ds_cfg, weights, min_tpm=min_tpm, keep_genes=marker_genes)
+    # The cancer-testis list and the pan-normal 95th percentile, for the NORMAL-fraction cap in
+    # RnaBuilder. Both already exist as inputs -- the designer uses the same two files to pick the 15
+    # designed CTAs and to record their normal-tissue level -- so this adds no new resource, and the
+    # cap cannot disagree with `reconcile: replace` because it is the same number.
+    cta_genes, pan_normal = set(), {}
+    try:
+        from .expressed_classes import load_gene_list, load_pan_normal
+        if paths.get("cta_gene_list"):
+            cta_genes = set(load_gene_list(paths["cta_gene_list"]))
+        if paths.get("pan_normal_quant"):
+            pan_normal = load_pan_normal(paths["pan_normal_quant"])
+    except (OSError, ValueError) as exc:
+        log(f"  [cta] no cancer-testis cap available ({exc}); CTAs will run at the bulk tumour "
+            f"baseline in NORMAL cells, which overstates them")
+        cta_genes, pan_normal = set(), {}
+    if cta_genes and not pan_normal:
+        # A cap of zero everywhere is not a safe default: it would delete the low normal expression
+        # PRAME and HORMAD1 genuinely have. Better to leave the records alone and say so.
+        log("  [cta] cancer-testis list loaded but no pan-normal quant; cap NOT applied")
+        cta_genes = set()
+
+    rb = RnaBuilder(env, ds_cfg, weights, min_tpm=min_tpm, keep_genes=marker_genes,
+                    cta_genes=cta_genes, pan_normal=pan_normal)
     rb.index_events(snv_rows)
 
     # every transcript of an expressed gene, not just one per gene
@@ -224,6 +246,9 @@ def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
         tx = tx[:max_genes]
     rb.add_transcripts(tx, events)
     log(f"[{dataset}] {len(tx)} transcripts considered -> {len(rb.records)} records")
+    if cta_genes:
+        log(f"  [cta] {rb.cta_capped} cancer-testis transcripts capped to the pan-normal 95th "
+            f"percentile in the NORMAL fraction ({len(cta_genes)} genes on the list)")
 
     tb = TranscriptomeBuilder(env, dataset, env.clones, env.expr)
     for f in fusions:
