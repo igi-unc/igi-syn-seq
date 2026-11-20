@@ -24,8 +24,10 @@ two places a path belongs.
                                                    # annotation cache (~2 min): the gene-type set
                                                    # changed, and the cache records which set it was
                                                    # built with. Both array tasks may rebuild it at
-                                                   # once; the write is atomic, so that is wasteful
-                                                   # rather than wrong.
+                                                   # once. Each writes its OWN temp file and renames
+                                                   # it into place, so that is wasteful but safe. It
+                                                   # was not safe when they shared one temp name:
+                                                   # see 39c378e, which cost a whole submission.
 ./jobs/submit.sh 02_background.sbatch              # passenger background  ~2 min x 2
 ./jobs/submit.sh 10_wes.sbatch                     # exomes, 96 tasks      <16 h
 ./jobs/submit.sh 11_merge.sbatch                   # merge + prove name uniqueness
