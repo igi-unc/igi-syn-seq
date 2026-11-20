@@ -707,5 +707,46 @@ def test_the_window_offset_follows_the_haplotype_not_the_reference():
     plain = "X" * 20 + "G" + "X" * 20
     assert haplotype_offset(_None(), "chr1", 81, 101, 0, plain, "G", 20) == 20
 
+
+
+def _build_cache_once(args):
+    """A pool worker for the test below; must be module level to be picklable."""
+    from igi_catalog import annotation as _anno
+    gtf, cache = args
+    try:
+        _anno.load_or_build(gtf, cache)
+        return "ok"
+    except Exception as e:                                       # noqa: BLE001 - reported, not hidden
+        return f"{type(e).__name__}: {e}"
+
+
+def test_two_array_tasks_can_rebuild_the_annotation_cache_at_once():
+    """01_catalog runs one array task per dataset and both rebuild the cache on the first run after a
+    keep_types change. The first version wrote `cache + ".tmp"` -- the SAME path from both tasks -- so
+    whichever renamed first took the file away and the other died on a tmp that no longer existed.
+    That is how 11779171_1 failed at 94 s on 2026-11-19 while _2 completed, leaving 02_background and
+    all eleven arms on an afterok that could never be satisfied. jobs/README.md had predicted the
+    concurrent rebuild and called it "wasteful rather than wrong"; it was wrong."""
+    import gzip as _gzip
+    import multiprocessing as _mp
+    from igi_catalog import annotation as _anno
+
+    d = tempfile.mkdtemp()
+    gtf = os.path.join(d, "mini.gtf.gz")
+    attr = ('gene_id "G1"; transcript_id "T1"; gene_type "protein_coding"; '
+            'gene_name "A"; level 2;')
+    with _gzip.open(gtf, "wt") as fh:
+        fh.write(f"chr1\tH\ttranscript\t100\t200\t.\t+\t.\t{attr}\n")
+        fh.write(f"chr1\tH\texon\t100\t200\t.\t+\t.\t{attr}\n")
+    cache = os.path.join(d, "c.json.gz")
+
+    with _mp.Pool(4) as pool:
+        out = pool.map(_build_cache_once, [(gtf, cache)] * 4)
+    bad = [o for o in out if o != "ok"]
+    assert not bad, f"concurrent cache rebuild failed: {bad}"
+    assert not [f for f in os.listdir(d) if ".tmp" in f], "a temp file was left on shared scratch"
+    assert len(_anno.load_or_build(gtf, cache)) == 1, "the cache does not load back"
+
+
 if __name__ == "__main__":
     sys.exit(_run())

@@ -1,5 +1,5 @@
 """GENCODE GTF parsing to a compact transcript model, with CDS/protein extraction and coordinate mapping."""
-import gzip, json, os, re
+import gzip, json, os, re, tempfile
 from dataclasses import dataclass, field, asdict
 from .genome import revcomp
 
@@ -84,11 +84,24 @@ def load_or_build(gtf, cache, keep_types=KEEP_TYPES):
     tx = parse_gtf(gtf, keep_types)
     if cache:
         os.makedirs(os.path.dirname(os.path.abspath(cache)), exist_ok=True)
-        tmp = cache + ".tmp"
-        with gzip.open(tmp, "wt") as fh:
-            json.dump({"keep_types": want,
-                       "transcripts": {k: asdict(v) for k, v in tx.items()}}, fh)
-        os.replace(tmp, cache)      # atomic, so two concurrent builds cannot read a half-written cache
+        # A UNIQUE temporary name, not `cache + ".tmp"`. 01_catalog runs one array task per dataset and
+        # both rebuild the cache at once on the first run after a keep_types change; with a fixed name
+        # they write the SAME file, the first os.replace renames it away, and the second dies with
+        # FileNotFoundError on a tmp that no longer exists. That is what killed 11779171_1 on
+        # 2026-11-19 while _2 completed, leaving the whole chain on an unsatisfiable afterok. Same
+        # directory, so the replace stays atomic and stays on one filesystem.
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(cache)),
+                                   prefix=os.path.basename(cache) + ".", suffix=".tmp")
+        try:
+            with gzip.open(os.fdopen(fd, "wb"), "wt") as fh:
+                json.dump({"keep_types": want,
+                           "transcripts": {k: asdict(v) for k, v in tx.items()}}, fh)
+            os.replace(tmp, cache)  # atomic, so no reader ever sees a half-written cache
+        except BaseException:
+            # Do not leave a half-written temp behind on shared scratch.
+            try: os.unlink(tmp)
+            except OSError: pass
+            raise
     return tx
 
 def representative_transcripts(tx):
