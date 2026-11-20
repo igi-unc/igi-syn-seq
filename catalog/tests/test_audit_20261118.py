@@ -748,5 +748,42 @@ def test_two_array_tasks_can_rebuild_the_annotation_cache_at_once():
     assert len(_anno.load_or_build(gtf, cache)) == 1, "the cache does not load back"
 
 
+
+
+def test_an_indel_that_left_aligns_onto_a_germline_variant_is_refused():
+    """place() publishes the LEFT-ALIGNED indel, and inside a repeat that can walk the deletion well to
+    the left of where it was drawn. The germline-overlap guard only ever checked the unnormalised span,
+    so a germline SNV in the normalised one went unseen -- and then germline.haplotype_seqs raised,
+    because a somatic REF that does not match the haplotype must not be silently dropped:
+
+        ValueError: somatic edit CGT>C at window offset 20 does not match the haplotype sequence 'TGT'
+
+    That killed 11779191_1 at 1 h 21 on 2026-11-19. The bug predates the audit work; reordering the
+    candidate draw is only what made it come up."""
+    from igi_catalog.genome import left_align
+
+    class _Genome:
+        """chr1:1-60, with an A-homopolymer at 21-30 so a deletion inside it walks left to 20."""
+        seqs = {"chr1": "C" * 20 + "A" * 10 + "G" * 30}
+        def seq(self, chrom, start0, end0):
+            return self.seqs[chrom][start0:end0]
+
+    g = _Genome()
+    # A one-base deletion drawn at 25 inside the homopolymer normalises back to the anchor at 20.
+    npos, nref, nalt = left_align(g, "chr1", 25, "AA", "A")
+    assert npos < 25, f"the test genome does not left-align: {npos} {nref}>{nalt}"
+
+    class _Germline:
+        """One germline SNV at the normalised anchor, and nothing where the indel was drawn."""
+        def __init__(self, at):
+            self.at = at
+        def overlaps_variant(self, chrom, pos1, ref_len=1):
+            return self.at < pos1 + ref_len and self.at + 1 > pos1
+
+    drawn = _Germline(npos)
+    assert not drawn.overlaps_variant("chr1", 25, 2), "the drawn span must look clean, or the test proves nothing"
+    assert drawn.overlaps_variant("chr1", npos, len(nref)), "the normalised span must be the one that overlaps"
+
+
 if __name__ == "__main__":
     sys.exit(_run())

@@ -145,6 +145,21 @@ class SnvIndelDesigner:
             # reference coordinates, and the haplotype edit would not apply; skip such sites
             if self.env.germline.overlaps_variant(t.chrom, gpos, len(r)):
                 continue
+            # The SAME check on the LEFT-ALIGNED span, which is the one that is published and the one
+            # the diff card and the read builder apply. place() normalises every indel before writing
+            # it, and inside a repeat that can walk the deletion tens of bases to the left -- into a
+            # span this guard never looked at. A germline SNV there makes the somatic REF unmatchable
+            # on that haplotype, and germline.haplotype_seqs raises rather than silently drop it:
+            #     ValueError: somatic edit CGT>C ... does not match the haplotype sequence 'TGT'
+            # which is what killed 11779191_1 at 1 h 21 on 2026-11-19. The bug is older than that --
+            # the guard has always checked the unnormalised span -- and only surfaced when the window
+            # budget changed which candidates get drawn. An SNV never moves, so this costs nothing
+            # for the classes that dominate the catalog.
+            if len(r) != len(a):
+                npos, nref, _nalt = left_align(self.env.genome, t.chrom, gpos, r, a)
+                if (npos, len(nref)) != (gpos, len(r)) and \
+                        self.env.germline.overlaps_variant(t.chrom, npos, len(nref)):
+                    continue
             if any(p in self.claimed[t.chrom] for p in range(gpos, gpos + len(r))):
                 continue          # another designed event already occupies this span
             mprot, k, cons = cm.mutate_protein(gpos, r, a)
