@@ -89,12 +89,16 @@ def main():
     # not a name any instrument produces and not a name Cell Ranger or a QC tool expects.
     name_base = NAME_SPACE_STRIDE * 20 + (0 if a.dataset.endswith("01") else NAME_SPACE_STRIDE // 2)
     wl = load_whitelist(paths["single_cell_whitelist"])
-    roster = CellRoster(a.cells, wl, cell_seed, env.clones)
+    roster = CellRoster(a.cells, wl, cell_seed, env.clones,
+                        tumor_fraction=(ds_cfg.get("single_cell") or {}).get("tumor_fraction"))
     log(f"  roster: {len(roster.cells):,} cells (seed {a.seed}; shared with every single-cell assay)")
 
     tx = [(r["rec"], r.get("gene", ""), len(r["sequence"]), r["abundance"],
            r.get("chrom", ""), r.get("pos", 0), r.get("hap", 0),
-           "" if r.get("source") == "reference" else r.get("clone", ""))
+           "" if r.get("source") == "reference" else r.get("clone", ""),
+           # element 8: the clone this record was BUILT for, "NORMAL" included. A cell samples its own
+           # clone's records only; element 7 cannot say, being empty for every reference transcript.
+           r.get("clone", ""))
           for r in rb.records if r["abundance"] > 0 and r["sequence"]]
     seq_by_rec = {r["rec"]: r["sequence"] for r in rb.records}
     pool = MoleculePool(roster, tx, env.clones, cell_seed, mean_molecules=a.mean_molecules)
@@ -201,6 +205,14 @@ def main():
                          f"({100.0 * n_reads / want:.1f} %); the library is not at its requested depth")
     roster.write(os.path.join(a.out, f"{a.dataset}_{a.label or 'full'}_cells.tsv"))
     roster.write_clonotypes(os.path.join(a.out, f"{a.dataset}_{a.label or 'full'}_clonotypes.tsv"))
+    # THIS ARM'S OWN record -> gene map. The molecule map records which `rec` each read came from and
+    # nothing in this arm said what a `rec` is, so resolving a molecule to a gene meant borrowing the
+    # bulk RNA arm's manifest and trusting that two independently built record sets numbered themselves
+    # identically. They are built from the same `assemble` call, but with this arm's own --chroms and
+    # --min-tpm, so that is an assumption and not a fact. Writing it here makes the molecule map
+    # self-describing, which is what `accept_single_cell.py` reads.
+    tx_manifest = os.path.join(a.out, f"{a.dataset}_{a.label or 'full'}_gex_transcripts.tsv")
+    rb.write_manifest(tx_manifest)
 
     meta = {"dataset": a.dataset, "seed": a.seed, "assay": "10x 5' v2 gene expression",
             "chemistry": "10x Chromium 5' v2", "cells": len(roster.cells),
@@ -209,6 +221,8 @@ def main():
             "read_pairs_written": n_reads, "r1_len": R1_LEN, "r2_len": R2_LEN,
             "five_prime_window": 450, "min_tpm": a.min_tpm,
             "r1": r1_out, "r2": r2_out, "molecule_map": rmap,
+            "transcript_manifest": tx_manifest,
+            "cell_type_profiles": pool.profiles.summary(),
             "runtime_s": round(time.time() - t0)}
     with open(os.path.join(a.out, f"{a.dataset}_{a.label or 'full'}_tenx_gex.json"), "w") as fh:
         json.dump(meta, fh, indent=2); fh.write("\n")

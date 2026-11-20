@@ -19,6 +19,14 @@ tiers:
   expression: [T0, T1, T10, T100, T1000]          # gene TPM <0.5, ~1, ~10, ~100, >=300
   binding: [strong, weak, non]                    # netMHCpan %rank_EL <=0.5, <=2, >2 (best across patient alleles)
   clonality: [T_LOH, T_amp, T_het, A, B, A1]      # truncal in LOH region, truncal in focal amp, truncal het, subclones
+  # NOT an axis of the evidence grid, and deliberately so: `T_hem` is a truncal event on a locus that is
+  # hemizygous in the GERMLINE -- a male's non-PAR chrX and chrY. It is not T_LOH, because one haplotype
+  # having no copies there is how the individual was born rather than something the tumour did, and the
+  # expected VAF differs (the purity itself, against purity*m/mean_cn for a real LOH site). Both datasets
+  # are male, so both carry it. Adding it to the grid above would create 15 cells per dataset that only
+  # the sex chromosomes could fill; carrying it as a tier label instead keeps the arithmetic honest
+  # without pretending it is an evidence axis.
+  clonality_non_grid: [T_hem]
   context: [clean, homopolymer, segdup, near_germline_het, phased_pair, exon_edge, deep_intronic]
   allelic_expression: {balanced: 0.5, silenced: 0.1, dominant: 0.9}
 
@@ -41,6 +49,54 @@ counts:                      # designed events per dataset
   negatives: {germline_lookalike: 30, rna_editing: 30, pseudogene: 20, cta_erv_germline: 10, unexpressed_somatic: 20}
   chr1to6_min_fraction: 0.5           # at least this fraction of every class/tier lands on chr1-6
   flagposts: 40
+
+# Windows where READ MAPPABILITY, not the designed biology, decides whether an event can be recovered,
+# capped as a share of any one clonality tier.
+#
+# The MHC is the case this exists for. GRCh38 carries ALT contigs for it and the aligners LENS runs are
+# not alt-aware, so chr6:28.5-33.5 Mb reads spread over about eight copies at MAPQ ~0 and the window
+# sits at 3.7x of a 30x library. An event placed there is a test of the aligner's ALT handling, not of
+# the tier it is labelled with. The 2026-11-18 audit found 49 of IGI-SYN-SEQ-02's 82 designed T_LOH SNVs
+# inside it -- because the MHC was the dataset's ONLY LOH region on chr1-6 and `chr1to6_min_fraction`
+# then forced the tier into it -- and the tier's recall came out at 0.32-0.40 against 0.84 in -01, while
+# the same tier scored 23 of 25 outside the window. The tier was measuring the MHC.
+#
+# Two things fix that, and both are applied: IGI-SYN-SEQ-02 gains an LOH arm on chr1-6 outside the MHC
+# (see its `cna` list), and no window named here may hold more than its share of a tier.
+placement:
+  low_mappability_windows:
+    - {region: "chr6:28500000-33500000", label: MHC, max_share_per_tier: 0.25}
+
+# Expected ALT reads, at the designed depth of the deepest DNA assay, below which an event cannot be
+# scored as a missed call. Written into every designed row as `detection_class` so a scorer can exclude
+# the undetectable from recall instead of counting it as a false negative.
+#
+# The case that forced this: IGI-SYN-SEQ-02's A1 subclone sits at CCF 0.10 behind purity 0.45 on a
+# 4-copy background, so its expected VAF is about 0.015 -- 1.5 ALT reads in a 100x library. Its measured
+# recall was 0.05-0.12 on every assay, which is the arithmetic working, not a caller failing. 190 of the
+# dataset's 874 designed events are in that tier. Keeping them is deliberate: a benchmark needs a
+# below-detection negative control. Shipping them unlabelled was not.
+detection:
+  reference_assay: tumor_wgs_illumina      # the deepest DNA library in the design, section 3
+  reference_depth: 100
+  below_detection_alt_reads: 3.0           # at or under this many expected ALT reads
+  marginal_alt_reads: 8.0                  # between the two: detectable, but recall will be depth-bound
+
+# Which summary of the 191-sample cohort the expression baseline uses. `mean`, because a TPM profile
+# sums to 1,000,000 and only the mean preserves that through a summary over samples: the mean is
+# linear, so the mean of a sum is the sum of the means. Measured over all 197,044 transcripts in
+# `resources/tcga_brca_basal.transcript_tpm.tsv.gz`:
+#
+#     sum of per-transcript median_tpm       743,417      <- not a transcriptome
+#     sum of per-transcript mean_tpm       1,000,000
+#
+# The missing quarter came off whichever genes split their expression variably between isoforms, which
+# is where a per-transcript median understates a gene. The polymorphic MHC loci were the extreme tail
+# of that -- HLA-C summed to 3.0 TPM against a mean of 222.9 -- and were briefly fixed with a per-gene
+# override list naming them. That was the right diagnosis applied too narrowly: it corrected the genes
+# somebody had looked at and left the same bias on all the others. Changing the statistic fixes the
+# cause. 86 % of genes do not change expression tier; the 14 % that do all move up by one.
+expression_statistic: mean
 
 hotspots:                    # flagpost SNVs (gene, protein change); positions resolved from the annotation
   - [TP53, R248Q]
@@ -72,6 +128,13 @@ datasets:
     # re-scored. verify_or_die now measures this rather than trusting it.
     hla_haplotypes: {0: [HLA-A*26:01, HLA-B*38:01, HLA-C*12:03], 1: [HLA-A*01:01, HLA-B*35:08, HLA-C*04:01]}
     purity: 0.70
+    # The single-cell tumour FRACTION is deliberately not the bulk purity, and it is declared here so
+    # the decision is visible beside the purity it does not follow. Dissociation does not sample a
+    # tumour the way a bulk extraction does: epithelial tumour cells are systematically under-recovered
+    # against lymphocytes in a real 10x run, so a 0.70-pure bulk and a 35 % tumour suspension are the
+    # same tumour, not a contradiction. Audit item T5, 2026-11-18, asked for this to be stated or
+    # derived; it is stated, and both numbers are in the truth bundle.
+    single_cell: {tumor_fraction: 0.35}
     wgd: false
     clones:                  # ccf = fraction of tumor cells carrying the clone's events; parent null = truncal
       T:  {parent: null, ccf: 1.00}
@@ -140,6 +203,13 @@ datasets:
     # this costs -- ds-02's MHC stops being IPISRC044's genome over three 3.4 kb windows.
     hla_graft: true
     purity: 0.45
+    # The single-cell tumour FRACTION is deliberately not the bulk purity, and it is declared here so
+    # the decision is visible beside the purity it does not follow. Dissociation does not sample a
+    # tumour the way a bulk extraction does: epithelial tumour cells are systematically under-recovered
+    # against lymphocytes in a real 10x run, so a 0.70-pure bulk and a 35 % tumour suspension are the
+    # same tumour, not a contradiction. Audit item T5, 2026-11-18, asked for this to be stated or
+    # derived; it is stated, and both numbers are in the truth bundle.
+    single_cell: {tumor_fraction: 0.35}
     wgd: true
     clones:
       T:  {parent: null, ccf: 1.00}
@@ -161,6 +231,14 @@ datasets:
         - {region: "chr1:q",              cn: [3, 2], label: 1q_gain}
         - {region: "chr5:q",              cn: [2, 1], label: 5q_loss}
         - {region: "chr8:p",              cn: [1, 2], label: 8p_loss}
+        # Added 2026-11-19 in answer to audit item T2. Before it, the MHC was this dataset's ONLY LOH
+        # region on chr1-6, so `chr1to6_min_fraction` drove 49 of 82 designed T_LOH SNVs into a window
+        # whose reads do not survive an alt-unaware aligner, and the tier measured mappability rather
+        # than clonality. 4q loss is a recurrent event in basal-like breast cancer and the arm is large
+        # and gene-bearing, so it gives the tier somewhere real to live inside the chr1to6 subset.
+        # IGI-SYN-SEQ-01 needs no equivalent: its 5q loss already provides 133 Mb of chr1-6 LOH, and
+        # only 10 of its 93 T_LOH SNVs fall in the MHC.
+        - {region: "chr4:q",              cn: [2, 0], label: 4q_LOH}
         - {region: "chr6:28500000-33500000", cn: [2, 0], label: HLA_LOH_loses_hap1}
       A:
         - {region: "chr7:55000000-55300000", cn: [2, 8], label: EGFR_amp}

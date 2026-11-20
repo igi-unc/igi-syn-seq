@@ -106,12 +106,16 @@ def main():
     # from the same string -- while making the two datasets independent.
     cell_seed = f"{a.seed}:{a.dataset}"
     wl = load_whitelist(paths["single_cell_whitelist"])
-    roster = CellRoster(a.cells, wl, cell_seed, env.clones)
+    roster = CellRoster(a.cells, wl, cell_seed, env.clones,
+                        tumor_fraction=(ds_cfg.get("single_cell") or {}).get("tumor_fraction"))
     log(f"  roster: {len(roster.cells):,} cells, {roster.summary()}")
 
     tx = [(r["rec"], r.get("gene", ""), len(r["sequence"]), r["abundance"],
            r.get("chrom", ""), r.get("pos", 0), r.get("hap", 0),
-           "" if r.get("source") == "reference" else r.get("clone", ""))
+           "" if r.get("source") == "reference" else r.get("clone", ""),
+           # element 8: the clone this record was BUILT for, "NORMAL" included. A cell samples its own
+           # clone's records only; element 7 cannot say, being empty for every reference transcript.
+           r.get("clone", ""))
           for r in rb.records if r["abundance"] > 0 and r["sequence"]]
     seq_by_rec = {r["rec"]: r["sequence"] for r in rb.records}
     pool = MoleculePool(roster, tx, env.clones, cell_seed, mean_molecules=a.mean_molecules)

@@ -187,9 +187,14 @@ def source_plan(clones, purity, chrom, pos, tumor=True):
     and the resulting allele fractions match the expected VAF computed by the clone model, which divides
     by the same mean local copy number.
     """
+    germ = clones.base_at(chrom, pos, germline=True)
     if not tumor:
-        # the normal library is diploid everywhere, so its depth does not vary with the tumour's copy number
-        return [("NORMAL", 0, "all", 1.0), ("NORMAL", 1, "all", 1.0)]
+        # The normal library does not vary with the TUMOUR's copy number -- but it does vary with the
+        # individual's own. A male has one non-PAR chrX and one chrY, so this returns one haplotype
+        # there and two on an autosome, and the library comes out at half depth on the sex chromosomes
+        # exactly as a real male's does. It used to return a flat two copies everywhere, which is why
+        # both male datasets sequenced chrX and chrY at full autosomal depth.
+        return [("NORMAL", h, "all", float(c)) for h, c in enumerate(germ) if c > 0]
     raw = []
     for src, frac in clones.excl.items():
         if frac <= 0:
@@ -205,7 +210,9 @@ def source_plan(clones, purity, chrom, pos, tumor=True):
             raw.append((src, hap, "all", purity * frac * 1))
             if cn > 1:
                 raw.append((src, hap, "pre_cna", purity * frac * (cn - 1)))
-    raw += [("NORMAL", 0, "all", (1.0 - purity)), ("NORMAL", 1, "all", (1.0 - purity))]
+    # The normal cells inside a tumour library carry the same germline ploidy, so they contribute one
+    # haplotype on a male's sex chromosomes rather than two.
+    raw += [("NORMAL", h, "all", (1.0 - purity) * c) for h, c in enumerate(germ) if c > 0]
     return raw
 
 

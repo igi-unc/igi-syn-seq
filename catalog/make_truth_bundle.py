@@ -83,7 +83,14 @@ def vcf_info(r):
         f"ALLELE={num('best_allele')}",
         f"PEPTIDE={num('best_peptide')}",
         f"CONTEXT={num('context')}",
+        f"DETECT={num('detection_class')}",
+        f"EXPALT={num('expected_alt_reads_at_reference_depth')}",
     ]
+    if (r.get("subclass") or "") == "splice_causal":
+        bits.append(f"MECHANISM={num('mechanism')}")
+        bits.append(f"EXONINDEX={num('exon_index')}")
+    if (r.get("subclass") or "") == "splice_causal":
+        bits.append("SPLICE_CAUSAL")
     if (r.get("flagpost") or "").lower() in ("1", "true", "yes"):
         bits.append("FLAGPOST")
     if (r.get("chr1to6") or "").lower() in ("1", "true", "yes"):
@@ -115,11 +122,65 @@ VCF_HEADER_LINES = [
     ('ALLELE', '1', 'String', 'best-binding allele'),
     ('PEPTIDE', '1', 'String', 'best-binding neopeptide'),
     ('CONTEXT', '1', 'String', 'sequence-context class'),
+    ('DETECT', '1', 'String',
+     'detectable | marginal | below_detection | rna_only, from the expected ALT reads at the '
+     'design\'s reference depth; below_detection events are designed negative controls and belong '
+     'outside a recall denominator'),
+    ('EXPALT', '1', 'Float', 'expected ALT reads at the design\'s reference depth'),
+    ('MECHANISM', '1', 'String', 'splice mechanism this variant causes'),
+    ('EXONINDEX', '1', 'String', 'exon the splice mechanism acts on'),
 ]
 
 
-def write_somatic_vcf(dataset, catalog_dir, out, notes):
-    """somatic.vcf.gz from the designed SNV/indel table, sorted and bgzip-ready."""
+def splice_causal_rows(dataset, catalog_dir, design, arms_bed, notes):
+    """The causal splice-site SNVs, with an expected VAF computed the way every other row's is.
+
+    These are designed SOMATIC base changes at canonical donor and acceptor dinucleotides. They were
+    written only to `splice_events.tsv`, never to `somatic.vcf.gz`, although they are in the reads and
+    callable -- the 2026-11-18 audit found 12 to 14 of the 15 per dataset called on WES and WGS. A
+    scorer that reads the VCF, which is the file a scorer reads, counted every one of them as a false
+    positive.
+
+    `run_splice_causal.py` does not compute an expected VAF, so it is computed here from the same clone
+    model `cna.seg` is written from rather than left blank.
+    """
+    src = os.path.join(catalog_dir, f"{dataset}.splice_causal.tsv")
+    if not os.path.exists(src):
+        notes.append(f"somatic.vcf.gz: {os.path.basename(src)} does not exist, so the designed "
+                     f"splice-causal SNVs are absent from it")
+        return []
+    import yaml
+    from igi_catalog.clones import CloneModel, detection_class
+    doc = yaml.safe_load(open(design))
+    cm = CloneModel(doc["datasets"][dataset], arms_bed)
+    out = []
+    for r in rows(src):
+        if not (r.get("chrom") and r.get("pos") and r.get("ref") and r.get("alt")):
+            continue
+        row = dict(r)
+        try:
+            vaf, mults, tcn = cm.vaf(r["chrom"], int(r["pos"]), int(r["haplotype"]),
+                                     r["clone"], pre_cna=(r.get("timing") == "pre_cna"))
+            # Written as STRINGS, like every row that came from a TSV. `vcf_info` and the AF field
+            # both call .strip() on these, so a float here is a crash at the one point where every
+            # other row works -- and only for the rows this function adds.
+            dc, alt = detection_class(vaf, doc)
+            row["expected_vaf_tumor"] = f"{vaf:.4f}"
+            row["multiplicity"] = str(mults.get(r["clone"], 0))
+            row["tumor_cn_at_locus"] = f"{tcn:.2f}"
+            row["detection_class"] = dc or ""
+            row["expected_alt_reads_at_reference_depth"] = "" if alt is None else f"{alt}"
+        except (KeyError, TypeError, ValueError):
+            pass
+        out.append(row)
+    return out
+
+
+def write_somatic_vcf(dataset, catalog_dir, out, notes, design=None, arms_bed=None):
+    """somatic.vcf.gz from the designed SNV/indel table, sorted and bgzip-ready.
+
+    The splice-causal SNVs are folded in and flagged `SPLICE_CAUSAL`; see `splice_causal_rows`.
+    """
     src = os.path.join(catalog_dir, f"{dataset}.snv_indel.tsv")
     if not os.path.exists(src):
         notes.append(f"somatic.vcf.gz: {os.path.basename(src)} does not exist")
@@ -129,6 +190,12 @@ def write_somatic_vcf(dataset, catalog_dir, out, notes):
         if not (r.get("chrom") and r.get("pos") and r.get("ref") and r.get("alt")):
             continue
         recs.append((r["chrom"], int(r["pos"]), r))
+    n_splice = 0
+    if design and arms_bed:
+        for r in splice_causal_rows(dataset, catalog_dir, design, arms_bed, notes):
+            recs.append((r["chrom"], int(r["pos"]), r))
+            n_splice += 1
+    print(f"  somatic.vcf.gz: {len(recs) - n_splice} designed SNV/indel + {n_splice} splice-causal")
     # Karyotypic order, which is what every consumer expects and what the reference is in.
     order = {f"chr{c}": i for i, c in enumerate(list(range(1, 23)) + ["X", "Y", "M"])}
     recs.sort(key=lambda t: (order.get(t[0], 99), t[1]))
@@ -296,7 +363,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     notes = []
 
-    n_vcf = write_somatic_vcf(a.dataset, a.catalog_dir, a.out, notes)
+    n_vcf = write_somatic_vcf(a.dataset, a.catalog_dir, a.out, notes,
+                              design=a.design, arms_bed=a.arms_bed)
     n_cna = write_cna_seg(a.dataset, a.design, a.arms_bed, a.out, notes)
     tables = copy_tables(a.dataset, a.catalog_dir, a.out, notes)
     sc = copy_single_cell(a.dataset, a.release_dir, a.out, notes)

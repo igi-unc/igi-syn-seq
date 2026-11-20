@@ -21,6 +21,39 @@ from .mei import insertion as mei_insertion
 
 FLANK = 600
 
+# Host-virus CHIMERIC TRANSCRIPT geometry, shared by the RNA builder that emits the transcript and the
+# designer that records it in the truth table, so the two cannot describe different molecules.
+#
+# `viral_insert_rows` lands the complete viral genome after host base `integration_pos`, linearised at
+# viral position 1, so the 5' junction is host|virus[1]. HPV16's early genes sit immediately there --
+# E6 at 83-559 and E7 at 562-858 -- which makes a transcript that starts in host sequence and reads
+# into the viral early region the one chimera this integration geometry actually supports, and it is
+# the E6/E7-bearing fusion transcript design section 6.2 asks for.
+#
+# Until 2026-11-19 no chimera was emitted at all: `viral_records` produced standalone per-CDS viral
+# transcripts and nothing joined them to the host, so LENS reported 0 chimeric reads for an integration
+# the truth table declared.
+# 200, not 500, and the number is set by the 5' chemistry rather than by biology. `tenx.FIVE_PRIME_WINDOW`
+# is 450 bp and R2 is 90 bp, so a junction at 500 would sit beyond everything the 10x GEX, Kinnex
+# single-cell and ONT single-cell libraries can reach: every read of the chimera would be pure host
+# sequence and the one molecule those arms exist to show would be invisible in them. At 200 the junction
+# is well inside the window with ~250 bp of viral sequence after it, so reads straddle it in the 5'
+# arms as well as in bulk RNA and the long-read libraries.
+CHIMERA_HOST_FLANK = 200          # bp of host sequence 5' of the junction, the transcript's leader
+CHIMERA_MIN_VIRAL_BP = 1500       # floor on the viral part when the annotation gives too little
+CHIMERA_TPM_FRACTION = 0.35       # share of the virus's designed TPM, CARVED OUT of the per-CDS records
+
+
+def chimeric_viral_end(cds, genome_len, min_bp=CHIMERA_MIN_VIRAL_BP):
+    """How far into the viral genome the chimeric transcript reads.
+
+    Through the end of the second annotated CDS, which for HPV16 is E7, so the transcript carries both
+    early genes. Falls back to `min_bp` when the annotation is thin, and never runs past the genome.
+    """
+    ends = sorted(e for _g, _s, e, _st in cds) if cds else []
+    want = ends[1] if len(ends) > 1 else (ends[0] if ends else min_bp)
+    return max(min_bp, min(int(want), int(genome_len)))
+
 
 def _seq(genome, chrom, start1, end1):
     if chrom not in genome.lengths:

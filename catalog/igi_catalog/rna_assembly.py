@@ -50,6 +50,42 @@ def _viral_cds(gff_path, accession):
     return out
 
 
+def _host_chimera(env, v, genome, cds, tpm_share):
+    """The host-virus chimeric transcript for one integrated virus, or None.
+
+    Host sequence immediately 5' of the integration site joined to the viral early region, which is the
+    chimera this integration geometry supports and the one design section 6.2 names. See
+    `junctions.CHIMERA_HOST_FLANK` for why the junction is on that side.
+
+    Emitted as its own record rather than folded into the per-CDS ones, because a chimeric-read caller
+    looks for reads that cross the join and nothing else in the RNA libraries provided one.
+    """
+    from .junctions import CHIMERA_HOST_FLANK, chimeric_viral_end
+    chrom, pos = v.get("chrom"), v.get("integration_pos")
+    if not chrom or not pos or chrom not in env.genome.lengths:
+        return None
+    try:
+        pos = int(pos)
+    except (TypeError, ValueError):
+        return None
+    start = max(1, pos - CHIMERA_HOST_FLANK + 1)
+    host = env.genome.seq(chrom, start - 1, pos)
+    end = chimeric_viral_end(cds, len(genome))
+    seq = normalize_bases((host + genome[:end]).upper())
+    if len(seq) < 300:
+        return None
+    return {"id": f"{v['event_id']}|{v['virus']}|host_chimera@{chrom}:{pos}",
+            "source": "virus_host_chimera", "gene": f"{v['virus']}_HOST_CHIMERA",
+            "sequence": seq, "tpm": tpm_share,
+            "clone": v.get("clone", "T"), "hap": int(v.get("haplotype") or 0),
+            "chrom": chrom, "pos": pos,
+            # A locus of its own: the chimera is extra transcript, not a share of a host gene's budget.
+            "reconcile": "add",
+            # Confined to the haplotype the integration sits on, exactly as the DNA insertion is.
+            "in_normal": False, "normal_tpm": 0.0,
+            "host_flank_bp": len(host), "viral_bp": end}
+
+
 def viral_records(paths, viruses, env):
     """Expressed viral TRANSCRIPTS, one per annotated CDS, taken from the viral reference.
 
@@ -87,6 +123,18 @@ def viral_records(paths, viruses, env):
         tpm = 80.0 if v.get("expressed") == "True" else 8.0
         trace = float(v.get("normal_trace_copies") or 0)
         cds = _viral_cds(gff, acc)
+        # An integrated virus spends part of its budget on the host-virus chimera rather than adding to
+        # it, so total viral expression is unchanged and only its shape differs.
+        chimera = None
+        if v.get("subclass") == "integrated" and v.get("integration_pos"):
+            from .junctions import CHIMERA_TPM_FRACTION
+            chimera = _host_chimera(env, v, genome, cds, tpm * CHIMERA_TPM_FRACTION)
+            if chimera is not None:
+                out.append(chimera)
+                tpm *= (1.0 - CHIMERA_TPM_FRACTION)
+                print(f"  [viral] {v['virus']} host chimera at {v['chrom']}:{v['integration_pos']}: "
+                      f"{chimera['host_flank_bp']} bp host + {chimera['viral_bp']} bp virus "
+                      f"at {chimera['tpm']:.1f} TPM", flush=True)
         if not cds:
             # No annotation for this accession: fall back to the genome rather than emitting nothing,
             # and say so, because a silent empty result here is how the original defect read.
@@ -152,12 +200,26 @@ def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
     expressed = load_rows(os.path.join(catalog_dir, f"{dataset}.expressed.tsv"))
     viruses = load_rows(os.path.join(catalog_dir, f"{dataset}.viruses.tsv"))
 
-    rb = RnaBuilder(env, ds_cfg, weights, min_tpm=min_tpm)
+    # Every gene the single-cell cell-type profiles name is kept regardless of the bulk floor, in the
+    # bulk libraries too: one record set feeds every assay, so a gene dropped here is dropped for all of
+    # them, and a marker's defining property is that it is near zero in a bulk tumour.
+    try:
+        from .molecules import CellTypeProfiles
+        marker_genes = set()
+        for folds in CellTypeProfiles().folds.values():
+            marker_genes.update(folds)
+    except (OSError, ValueError) as exc:
+        log(f"  [cell types] no marker panel available ({exc}); bulk floor applies to every gene")
+        marker_genes = set()
+
+    rb = RnaBuilder(env, ds_cfg, weights, min_tpm=min_tpm, keep_genes=marker_genes)
     rb.index_events(snv_rows)
 
     # every transcript of an expressed gene, not just one per gene
-    tx = [t for t in env.tx.values() if t.chrom in chroms and t.exons
-          and t.gene_type in ("protein_coding", "lncRNA")]
+    # Every gene type the annotation was built with, rather than a second list that can drift from it.
+    # It used to name protein_coding and lncRNA here as well, so widening the annotation alone would
+    # have changed nothing.
+    tx = [t for t in env.tx.values() if t.chrom in chroms and t.exons]
     if max_genes:
         tx = tx[:max_genes]
     rb.add_transcripts(tx, events)

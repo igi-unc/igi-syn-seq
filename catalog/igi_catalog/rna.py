@@ -18,6 +18,11 @@ from .transcriptome import exon_sequence
 
 ASE_FRACTION = {"balanced": 0.5, "silenced": 0.1, "dominant": 0.9}
 
+# The most of a gene's expression budget that `redistribute` designed records may take. Below 1 so the
+# wild-type isoform always survives: a gene expressed ONLY as its novel isoform is not an isoform
+# switch, it is a gene replacement, and no splice event in the design asks for one.
+MAX_REDISTRIBUTE_SHARE = 0.95
+
 
 def haplotype_split(clones, clone, chrom, pos, ase=None, mutant_hap=None):
     """Fraction of a gene's expression coming from each haplotype in one clone.
@@ -50,18 +55,35 @@ def dosage(clones, clone, chrom, pos):
     Total RNA per cell does not scale with whole-genome doubling, so the reference point is the clone's
     own ploidy rather than a fixed 2. Only departures from that baseline, gains and losses, change a
     gene's expression.
+
+    The baseline is taken AT THE LOCUS, so a male's single chrX is its own reference and an X-linked
+    gene is expressed at the cohort baseline rather than at half of it. Dosage compensation makes male
+    and female X expression comparable in real data, and the TCGA baseline this scales is a cohort
+    median, so halving it would be a defect rather than a correction.
     """
     a, b, _ = clones.cn(clone, chrom, pos)
-    base = sum(clones.base)
-    return (a + b) / base if base else 1.0
+    base = sum(clones.base_at(chrom, pos))
+    return (a + b) / base if base else 0.0
 
 
 class RnaBuilder:
-    def __init__(self, env, ds_cfg, clone_weights, min_tpm=0.5):
+    def __init__(self, env, ds_cfg, clone_weights, min_tpm=0.5, keep_genes=None):
         self.env = env
         self.cfg = ds_cfg
         self.weights = clone_weights
         self.min_tpm = min_tpm
+        # Genes kept whatever the bulk floor says. A cell-type marker is defined by being near zero in
+        # the bulk tumour baseline -- FOXP3, CD1C, KLRF1 -- so the floor is exactly the filter that
+        # would drop it, and the per-cell-type multiplier in `molecules.CellTypeProfiles` is applied at
+        # draw time and cannot rescue a transcript that was never built. At the default --min-tpm 0.01
+        # this costs one gene; at any higher floor it is the difference between a cell type having
+        # markers and not.
+        # The panel addresses gene families by prefix (`IGHV*`), so the keep-list has to as well, or
+        # a wildcard key would be compared against a gene NAME, never match, and the family it stands
+        # for would be the only part of the panel the floor could still drop.
+        keys = set(keep_genes or ())
+        self.keep_genes = {k for k in keys if not k.endswith("*")}
+        self.keep_prefixes = tuple(sorted(k[:-1] for k in keys if k.endswith("*")))
         self.records = []          # (id, clone, hap, sequence, abundance)
         self.ase_by_gene = {}
         self.events_by_gene = defaultdict(list)
@@ -92,7 +114,9 @@ class RnaBuilder:
         """Reference transcripts, rebuilt on both haplotypes of every clone."""
         for t in transcripts:
             base = self.env.expr.transcript(t.tid, t.gene_id)
-            if base < self.min_tpm and t.gene_name not in self.events_by_gene:
+            if (base < self.min_tpm and t.gene_name not in self.events_by_gene
+                    and t.gene_name not in self.keep_genes
+                    and not (self.keep_prefixes and t.gene_name.startswith(self.keep_prefixes))):
                 continue
             mid = (t.start + t.end) // 2
             ase, mut_hap, ase_clone = self.ase_by_gene.get(t.gene_name, (None, None, None))
@@ -172,7 +196,16 @@ class RnaBuilder:
                     hshare = share * (split[hap] if split else 1.0)
                     if hshare <= 0:
                         continue
-                    self._emit(rec, t, src, hap, tpm, hshare, events_by_chrom)
+                    # `* w`: the clone's share of sequenced molecules, exactly as `add_transcripts`
+                    # applies it to a reference transcript. Without it a designed transcript was
+                    # emitted at its full target TPM once per carrying clone while the reference
+                    # transcripts it is reconciled against were clone-weighted -- so the two sides of
+                    # `reconcile_designed` were in different units, and a truncal designed class came
+                    # out at 4x its target against a reference gene's purity-weighted 0.70. Measured on
+                    # the delivered 20261102 bulk RNA manifest: fusion CD74-ROS1 carried abundance
+                    # 1.000 in each of T, A, A1 and B, where its reference partner's four clone records
+                    # summed to the purity.
+                    self._emit(rec, t, src, hap, tpm, hshare * w, events_by_chrom)
 
     def _emit(self, rec, t, src, hap, tpm, share, events_by_chrom):
         """One record for this designed transcript on one clone and one haplotype."""
@@ -239,6 +272,26 @@ class RnaBuilder:
                 continue
             replace = [d for d in drecs if d.get("reconcile") == "replace"]
             redistribute = sum(d["abundance"] for d in drecs if d.get("reconcile") == "redistribute")
+            if redistribute > have:
+                # `redistribute` promises the gene's TOTAL is unchanged: the designed record takes a
+                # share of the gene's budget and the reference transcripts give up exactly that much.
+                # Asking for more than the budget cannot honour it. The old arithmetic floored the
+                # factor at zero, which deleted the gene's wild-type isoform and let the designed
+                # record stand at a level the gene never had -- silently, in 23 of 30 IGI-SYN-SEQ-01
+                # splice events and 20 of 30 in -02, because the junction target was drawn without
+                # reference to the gene. The designer now draws it as a fraction of the gene, so this
+                # should not trigger; if it does, the records are scaled to fit and it is said out
+                # loud, because a truth table that overstates what the reads can carry is the failure
+                # mode this whole branch exists to remove.
+                scale = (have * MAX_REDISTRIBUTE_SHARE) / redistribute
+                for d in drecs:
+                    if d.get("reconcile") == "redistribute":
+                        d["abundance"] *= scale
+                log(f"  WARNING {gene} in clone {clone}: designed transcripts asked for "
+                    f"{redistribute:.3f} of a {have:.3f} budget; scaled to "
+                    f"{MAX_REDISTRIBUTE_SHARE:.0%} of it. The truth table overstates this junction.")
+                redistribute = have * MAX_REDISTRIBUTE_SHARE
+                stats[f"over_budget/{clone}"] += 1
             if replace:
                 if clone == "NORMAL":
                     # keep the gene at what normal tissue really shows, not at the cohort tumour median

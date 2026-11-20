@@ -304,6 +304,10 @@ class ExpressedClassDesigner:
                 if alt is None:
                     continue
                 causal = {"chrom": t.chrom, "pos": site, "ref": ref[0], "alt": alt}
+            # Drawn before the peptide scoring, so a candidate rejected there consumes the same draw
+            # as one that survives and the stream does not depend on the scoring outcome.
+            junction_fraction = self.rng.uniform(0.20, 0.70)
+            gene_tpm = self.env.expr.gene(t.gene_id)
             iso_prot, first_diff = self._splice_peptides(t, feasible(i + 1) or [])
             if iso_prot is None or first_diff is None:
                 continue          # the isoform does not change the protein: not a usable antigen source
@@ -324,8 +328,18 @@ class ExpressedClassDesigner:
                 "normal_panel_junction_tpm": 0.0 if specific else round(
                     0.08 * self.pan_normal.get(t.tid.split(".")[0], 0.0), 3),
                 "normal_panel_source": "none_by_construction" if specific else "0.08x gene pan-normal TPM",
-                "target_tumor_junction_tpm": round(self.rng.uniform(5, 80), 2),
-                "gene_tpm": round(self.env.expr.gene(t.gene_id), 3),
+                # A SHARE OF THE GENE, not a free-standing number. This was `rng.uniform(5, 80)`,
+                # drawn with no reference to the gene it belongs to, so it exceeded the gene's own
+                # expression in 23 of 30 IGI-SYN-SEQ-01 events and 20 of 30 in -02 -- TSPYL2 at 8.91
+                # TPM carried a junction target of 62.54, seven times the gene. The isoform is
+                # reconciled as `redistribute`, which promises the gene's total is unchanged, so a
+                # target above the budget drove the redistribution factor to zero: the wild-type
+                # isoform vanished and the gene came out expressed entirely as its novel form, at a
+                # level it never had. An isoform switch moves expression WITHIN a gene, so the truth
+                # for it has to be stated that way.
+                "target_tumor_junction_tpm": round(gene_tpm * junction_fraction, 3),
+                "junction_fraction_of_gene": round(junction_fraction, 3),
+                "gene_tpm": round(gene_tpm, 3),
                 "expression_tier": Expression.tier(self.env.expr.gene(t.gene_id)),
                 "isoform_orf_aa": len(iso_prot) if iso_prot else 0,
                 "first_changed_aa": (first_diff + 1) if first_diff is not None else "",

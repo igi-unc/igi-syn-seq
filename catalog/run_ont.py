@@ -202,10 +202,15 @@ def main():
         if a.assay == "sc_rna":
             cell_seed = f"{a.seed}:{a.dataset}"
             roster = CellRoster(a.cells, load_whitelist(paths["single_cell_whitelist"]),
-                                cell_seed, env.clones)
+                                cell_seed, env.clones,
+                                tumor_fraction=(ds_cfg.get("single_cell") or {}).get("tumor_fraction"))
             tx = [(r["rec"], r.get("gene", ""), len(r["sequence"]), r["abundance"],
                    r.get("chrom", ""), r.get("pos", 0), r.get("hap", 0),
-                   "" if r.get("source") == "reference" else r.get("clone", ""))
+                   "" if r.get("source") == "reference" else r.get("clone", ""),
+                   # element 8: the clone this record was BUILT for, "NORMAL" included. A cell samples
+                   # its own clone's records only; element 7 cannot say, being empty for every
+                   # reference transcript.
+                   r.get("clone", ""))
                   for r in rb.records if r["abundance"] > 0 and r["sequence"]]
             pool = MoleculePool(roster, tx, env.clones, cell_seed, mean_molecules=a.mean_molecules)
             mols = [(c["barcode"], u, tx[i][0]) for c in roster.cells for i, u in pool.draw(c)]

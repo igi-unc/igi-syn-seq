@@ -26,7 +26,10 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 
-TIER_ORDER = ["T_amp", "T_LOH", "T_het", "A", "B", "A1"]
+# `T_hem` is constitutional hemizygosity on a male's non-PAR chrX and chrY, not somatic LOH; see
+# `CloneModel.clonality_tier`. It is listed here so the acceptance reports and `accept_pooled.py` carry
+# it as its own population -- pooling it into T_het would mix a 0.70 expected fraction into a 0.35 one.
+TIER_ORDER = ["T_amp", "T_hem", "T_LOH", "T_het", "A", "B", "A1"]
 
 
 def rows(path):
@@ -523,6 +526,98 @@ def check_normal_depth(rep, normal_bam, tumor_bam, design, dataset, chrom, arms_
              "implied_normal_depth_factor": round(got / want, 4)})
 
 
+def check_sex_chromosome_depth(rep, bam, design, dataset, arms_bed, work, paths_yaml, label="library"):
+    """Depth on the non-PAR sex chromosomes against an autosome, which is where a sex call comes from.
+
+    Both datasets are declared male and both shipped chrX and chrY at full autosomal depth -- measured on
+    the 20261102 release, ds-01 WGS normal chr1 29.8x, chrX 29.8x, chrY 30.4x. The germline genotypes
+    were correctly haploid there; only the DOSAGE was wrong, which is the one thing a genotype cannot
+    show. Sequenza read both datasets as `female_flag TRUE`.
+
+    Nothing in the suite could have caught it: every other depth check here is a RATIO taken within one
+    chromosome or between copy-number states of the autosomes, and a sex chromosome at twice its proper
+    depth is uniform, so it cancels out of all of them. This is the check that does not cancel.
+
+    chrY is asserted one-sided. Its non-PAR sequence is ampliconic and repeat-rich, so a mapped depth
+    well under half the autosome is ordinary and not a defect; a depth AT the autosome is the defect.
+    """
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import yaml as _yaml
+    from igi_catalog.clones import CloneModel
+    from igi_catalog.genome import Genome
+    cfg = _yaml.safe_load(open(design))["datasets"][dataset]
+    cm = CloneModel(cfg, arms_bed)
+    paths = _yaml.safe_load(open(paths_yaml)) if paths_yaml else None
+    if not paths:
+        rep.add(f"sex chromosome depth ({label})", False,
+                "needs --paths for the reference, to measure over non-N bases")
+        return
+    genome = Genome(paths["reference_fasta"])
+
+    def mean_depth(chrom, lo, hi):
+        if chrom not in genome.lengths:
+            return None, 0
+        return captured_depth(bam, chrom, lo, min(hi, genome.lengths[chrom]), None, work,
+                              genome=genome)
+
+    # An autosomal window that is copy-number neutral in the tumour, so the comparison carries no
+    # copy-number signal from either side.
+    auto = None
+    for ch in (f"chr{i}" for i in list(range(1, 23))):
+        if ch not in genome.lengths:
+            continue
+        lo, hi = 30_000_000, 40_000_000
+        if hi >= genome.lengths[ch]:
+            continue
+        if any(cm.cn("T", ch, q)[:2] != cm.base for q in range(lo, hi + 1, 500_000)):
+            continue
+        d, n = mean_depth(ch, lo, hi)
+        if d:
+            auto = (ch, lo, hi, d, n)
+            break
+    if not auto:
+        rep.add(f"sex chromosome depth ({label})", False,
+                "no copy-number-neutral autosomal window with measurable bases")
+        return
+    a_chrom, a_lo, a_hi, a_depth, _a_n = auto
+
+    nums = {"autosome": {"chrom": a_chrom, "start": a_lo, "end": a_hi, "depth": round(a_depth, 3)}}
+    worst, failures = 0.0, []
+    # Non-PAR windows, well clear of both pseudoautosomal regions.
+    for chrom, lo, hi in (("chrX", 40_000_000, 50_000_000), ("chrY", 6_000_000, 10_000_000)):
+        if chrom not in genome.lengths:
+            continue
+        want = sum(cm.base_at(chrom, (lo + hi) // 2)) / max(1, sum(cm.base))
+        got, n_iv = mean_depth(chrom, lo, hi)
+        if not got:
+            nums[chrom] = {"skipped": "no measurable non-N bases in the window"}
+            continue
+        ratio = got / a_depth
+        row = {"depth": round(got, 3), "observed_ratio": round(ratio, 3),
+               "expected_ratio": round(want, 3), "intervals": n_iv,
+               "start": lo, "end": hi}
+        if chrom == "chrY":
+            # one-sided: poor mappability may put it well under, nothing may put it AT the autosome
+            bound = (want + 1.0) / 2
+            ok = ratio <= bound
+            row["bound"] = round(bound, 3)
+            row["test"] = f"ratio <= {bound:.3f} (one-sided; repeat-rich, so low is not a defect)"
+        else:
+            dev = abs(ratio / want - 1) if want else ratio
+            ok = dev <= 0.15
+            worst = max(worst, dev)
+            row["deviation"] = round(dev, 4)
+            row["test"] = "within 15 % of the expected ratio"
+        row["pass"] = bool(ok)
+        if not ok:
+            failures.append(f"{chrom} {ratio:.3f} against {want:.3f}")
+        nums[chrom] = row
+    rep.add(f"sex chromosome depth ({label})", not failures,
+            (f"{cfg.get('sex', 'male')} sample against {a_chrom}:{a_lo:,}-{a_hi:,} at "
+             f"{a_depth:.2f}x" + (f"; OFF: {', '.join(failures)}" if failures else "")),
+            nums)
+
+
 def check_read_names(rep, r1):
     """Names must be unique, Illumina-shaped, and free of anything identifying the source."""
     names, dup, leaky = set(), 0, 0
@@ -807,6 +902,18 @@ def main():
         check_normal_depth(rep, a.normal_bam, a.bam, a.design, a.dataset, a.chrom, a.arms_bed,
                            None if a.assay == "wgs" else a.capture_bed, a.work,
                            a.designed_normal_depth, a.designed_tumor_depth, gc_curve=a.paths)
+    # Only on a whole-genome library: an exome has essentially no chrY baits and its chrX capture is
+    # too sparse to carry a depth ratio, so running this there would measure the bait set.
+    # Gated on chrX so it runs ONCE per dataset rather than once per chromosome of the acceptance
+    # loop: it is a genome-wide property and ten identical copies of it in ten reports would be noise.
+    # chrX is in `22_accept_wgs`'s ACCEPT_CHROMS, so exactly one invocation reaches this.
+    if (a.bam and a.dataset and a.arms_bed and a.assay == "wgs" and a.paths
+            and a.chrom == "chrX"):
+        check_sex_chromosome_depth(rep, a.bam, a.design, a.dataset, a.arms_bed, a.work, a.paths,
+                                   label="tumour")
+        if a.normal_bam and os.path.exists(a.normal_bam):
+            check_sex_chromosome_depth(rep, a.normal_bam, a.design, a.dataset, a.arms_bed, a.work,
+                                       a.paths, label="normal")
     if a.r1:
         check_read_names(rep, a.r1)
     if a.read_map and a.record_map:

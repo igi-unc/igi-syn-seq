@@ -19,6 +19,7 @@ import csv
 import os
 
 from . import mei, rearrange
+from .clones import PAR_GRCH38
 from .pipeline import depth_denominator, source_plan
 
 
@@ -517,14 +518,42 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
     ins_rows = list(svs)
 
     def cuts_for(c):
+        """Coordinates on `c` where this library's copy number can change.
+
+        A normal library is flat with respect to the TUMOUR's copy number, which is why this used to
+        return nothing for it. It is NOT flat with respect to the individual's own: a male's chrX goes
+        from two copies inside a pseudoautosomal region to one outside it. Without those cuts the whole
+        chromosome takes the weight of a single probe at its midpoint, so the normal long-read chrX
+        would be at half depth across its PARs -- while the short-read normal, which asks `source_plan`
+        per window, has them right. Two arms of one dataset disagreeing about the same bases is the
+        thing this repository keeps paying for.
+        """
         if not tumor:
-            return []
+            pars = PAR_GRCH38.get(c, ())
+            if not pars or env.clones.base_at(c, pars[0][0], germline=True) == \
+                    env.clones.base_at(c, pars[0][1] + 1, germline=True):
+                return []
+            edges = [b for s, e in pars for b in (int(s), int(e) + 1)]
+            return [b for b in edges if 1 < b <= env.genome.lengths[c]]
         return [b for b in env.clones.cn_boundaries(c) if 1 < b <= env.genome.lengths[c]]
 
     for src, hap, kind in copies_present(
             env.clones, purity, chrom, env.genome.lengths, tras, tumor=tumor):
         clone = "T" if (src == "NORMAL" or kind == "pre_cna") else src
         pre_only = kind == "pre_cna"
+        # A NORMAL copy carries NO somatic event. `clone` above is "T" for it -- the normal cell has no
+        # clone of its own and the germline is the same on every copy -- and handing that clone the full
+        # event set gave every normal long-read library every truncal SNV and indel in the catalog. The
+        # measured cost: pooled alt fraction 0.50 at truncal sites in all four long-read normals, where
+        # the design says 0, and tumour VAFs inflated to 0.50 against a designed 0.336 because the
+        # normal-cell fraction of the tumour library carried them too. ClairS recalled 0 of ~2,000
+        # truncal events on HiFi and ONT in both datasets as a result.
+        #
+        # The structural events in this same loop were already guarded (`if src != "NORMAL" else []`),
+        # which is why Severus still found 47 of 50 truncal SVs and only the small variants were wrong.
+        # The short-read path has had `use = [] if src == "NORMAL" else evs` since it was written
+        # (pipeline.py), and rna.py guards too; this was the one path that did not.
+        use_events = {} if src == "NORMAL" else events
         mine = ([s for s in svs
                  if s["haplotype"] == hap and env.clones.is_descendant(clone, s["clone"])]
                 if src != "NORMAL" else [])
@@ -574,7 +603,7 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
         for eid in skipped:
             log(f"    {src} hap{hap} {kind}: {eid} is not representable on this copy and is not "
                 f"placed in the derived chromosome")
-        seq = rearrange.realise(env.genome, env.germline, events, env.clones, clone, hap, segs,
+        seq = rearrange.realise(env.genome, env.germline, use_events, env.clones, clone, hap, segs,
                                 mei_sequence=insert_sequence_factory(env.genome, ins_rows,
                                                                      dataset, vir_seqs),
                                 only_pre_cna=pre_only)
@@ -585,8 +614,20 @@ def build_derived(env, dcfg, dataset, chrom, library, catalog_dir, events, depth
         cmap_path = rearrange.write_coordinate_map(
             os.path.join(work, f"{tag}.coordmap.tsv"),
             [(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]) for r in cmap])
-        slices = (cn_slices(cmap, cuts_for) if tumor
-                  else [(1, len(seq), chrom, chrom_len // 2)])
+        # Sliced for BOTH libraries now: see `cuts_for` for why a normal is not flat on a male's chrX.
+        # On every other chromosome `cuts_for` returns nothing for a normal, `cn_slices` coalesces the
+        # whole thing back into one slice, and the result is what it always was.
+        slices = cn_slices(cmap, cuts_for)
+        # The coordinate map is built from the PLAN, so its coordinates span reference lengths, while
+        # `seq` is the realised sequence and carries this haplotype's germline indels -- tens of
+        # kilobases of net difference over a chromosome. Without this the last slice stops where the
+        # plan said the chromosome ended and the realised tail beyond it is never simulated. The normal
+        # path used to pass `len(seq)` directly and so was exact; now that it is sliced like the tumour,
+        # it has to stay exact.
+        if slices:
+            last = slices[-1]
+            if last[1] < len(seq):
+                slices[-1] = (last[0], len(seq)) + tuple(last[2:])
         # Weight first, then straddle: a junction window is half one chromosome and half the other, and
         # only `slice_weight` can say what each side is worth.
         weighted = [(ds, de, c, p, slice_weight(env, purity, c, p, tumor, src, hap, kind), False)

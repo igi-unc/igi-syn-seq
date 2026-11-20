@@ -801,7 +801,17 @@ class _AmpClones:
     """One trunk clone, diploid everywhere except a focal amplification on one haplotype."""
     def __init__(self, chrom="chr8", lo=126_500_001, hi=128_500_000, amp=11):
         self.excl = {"T": 1.0}
+        self.base = (1, 1)
         self._c, self._lo, self._hi, self._amp = chrom, lo, hi, amp
+
+    def base_at(self, chrom, pos1, germline=False):
+        """What the locus starts from, before any designed event. These are autosomes, so two copies.
+
+        `source_plan` asks for this because a male's non-PAR chrX and chrY start from ONE, and the flat
+        two-haplotype plan it used to assume is what sequenced both male datasets at full autosomal
+        depth on the sex chromosomes.
+        """
+        return (1, 1)
 
     def cn_boundaries(self, chrom):
         return [self._lo, self._hi + 1] if chrom == self._c else []

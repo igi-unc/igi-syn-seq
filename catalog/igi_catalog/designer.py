@@ -29,7 +29,8 @@ def build_env(paths, design, ds_name, verify_hla=True):
     tx = load_or_build(paths["gtf"], paths.get("annotation_cache"))
     rep = representative_transcripts(tx)
     genome = Genome(paths["reference_fasta"])
-    expr = Expression(paths["expression_tsv"], tx)
+    expr = Expression(paths["expression_tsv"], tx,
+                      statistic=design.get("expression_statistic", "mean"))
     germline = Germline(paths["germline_vcf"][dcfg["baseline"]], sex=dcfg["sex"])
     ctx = ContextAnnotator(genome, germline, paths["exome_bed"], paths["rmsk_bed"], paths["segdups_bed"])
     clones = CloneModel(dcfg, paths["arms_bed"])

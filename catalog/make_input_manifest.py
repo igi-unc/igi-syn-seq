@@ -58,6 +58,9 @@ SOURCES = {
     "resources/vdj_germline.json": ("in-repo", "TR V/J germline junction anchors from GENCODE v37; "
                                                "fit_vdj_germline.py"),
     "resources/cosmic_v3.4_sbs_subset.tsv": ("in-repo", "COSMIC v3.4 SBS signature subset"),
+    "resources/cell_type_profiles.json": ("in-repo", "per-cell-type expression multipliers for the "
+                                                     "single-cell assays; CURATED marker panels, not "
+                                                     "fitted from measured data (design section 9.1)"),
     "resources/tcga_brca_basal.samples.txt": ("in-repo", "the TCGA-BRCA basal sample list the medians "
                                                          "were taken over"),
 }

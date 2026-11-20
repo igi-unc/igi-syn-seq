@@ -1,5 +1,6 @@
 """Gene-fusion designer: partner selection, exon junction choice, genomic breakpoints, and junction peptides."""
 from .binding import NetMHCpan, spanning_peptides
+from .clones import detection_class
 from .expression import Expression
 from . import fusion_core as fc
 from . import diffcards
@@ -129,6 +130,9 @@ class FusionDesigner:
             "flagpost": flagpost,
             "chr1to6": t5.chrom in CHR1TO6 and t3.chrom in CHR1TO6,
         }
+        # A read-through has no DNA lesion, so it has no DNA detection class; it is an RNA-only event.
+        ev["detection_class"], ev["expected_alt_reads_at_reference_depth"] = (
+            detection_class(vaf, self.cfg) if mech != "none" else ("rna_only", None))
         self._card(ev, f, t5, t3, n5, from3)
         self.events.append(ev)
         return ev
@@ -184,8 +188,13 @@ class FusionDesigner:
         expressed = [t for t in self.env.rep.values()
                      if self.env.expr.gene(t.gene_id) > 10 and len(fc.cds_segments(t)) >= 4]
         self.rng.shuffle(expressed)
+        # Deliberately longer than the target. `make` returns None whenever a partner pair has no usable
+        # exon junction, and the loop below used to walk a plan of exactly `n_total` entries, so one such
+        # skip shipped a catalog one fusion short of its own design -- 19 against the 20 in design.yaml,
+        # in both datasets. The loop still stops at `n_total`, so the extra pairs cost nothing unless
+        # they are needed.
         i = 0
-        while len(plan) < n_total and i + 1 < len(expressed):
+        while len(plan) < n_total + max(8, n_total // 2) and i + 1 < len(expressed):
             plan.append(((expressed[i].gene_name, expressed[i + 1].gene_name), "in_frame_novel"))
             i += 2
         made = 0
@@ -200,4 +209,7 @@ class FusionDesigner:
             if made >= n_total:
                 break
         log(f"  fusions: {made}/{n_total}")
+        if made < n_total:
+            log(f"  WARNING: {n_total - made} fusion(s) short of the design target; "
+                f"{len(plan)} partner pairs were offered")
         return self.events

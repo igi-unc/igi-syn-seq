@@ -11,6 +11,11 @@ Decisions marked **[default]** were delegated and can be overridden before gener
 | 2026-09-24 | Tumor expression baseline: TCGA-BRCA basal-like samples (PanCanAtlas `Subtype_mRNA = Basal`, 193 samples, 191 present in the UCSC Xena Toil kallisto transcript-TPM table) rather than a new salmon run. |
 | 2026-09-24 | ERV tumor-specific vs tumor-associated labels use the pan-normal reference shipped with lens-v2.0.0-dev-alt (`pan_normal_and_mtec_exp.95th_perc.homo_sapiens.quant.sf` and `erv_pep_exp_norm_and_mtec.homo_sapiens.tsv`) for now. |
 | 2026-09-24 | IGI-SYN-SEQ-02 phasing: WhatsHap read-backed blocks scaffolded by SHAPEIT5 statistical phasing (1000 Genomes GRCh38 panel). |
+| 2026-11-19 | **Sex-chromosome dosage.** Both datasets are male and both were sequenced at full autosomal depth on chrX and chrY. Non-PAR chrX and chrY now carry one copy, chrX's PARs two and chrY's none (they are N-masked in the reference). A truncal variant there is tier `T_hem`, not `T_LOH`. |
+| 2026-11-19 | **IGI-SYN-SEQ-02 gains a 4q LOH arm.** The MHC was its only LOH region on chr1-6, so the chr1-6 placement rule drove 49 of 82 designed `T_LOH` SNVs into a window an alt-unaware aligner cannot read. A named low-mappability window may now hold at most 25 % of any one clonality tier. |
+| 2026-11-19 | **Cell-type expression profiles are curated marker panels**, not fitted from the IPISRC044 SCG1 data as section 9 previously claimed. See section 9. |
+| 2026-11-19 | **The MHC genes take the cohort MEAN TPM**, not the per-transcript median, which collapses for polymorphic loci (HLA-C 3.0 against 222.9). |
+| 2026-11-19 | **Below-detection events are labelled rather than removed.** `detection_class` in the truth bundle; IGI-SYN-SEQ-02's `A1` tier is a designed negative control at ~1.5 expected ALT reads. |
 | 2026-09-24 | Germline SVs are part of both baselines: Q100 `stvar` calls >= 50 bp for HG002 (~46,500, TRF-annotated by GIAB); for IPISRC044 a short-read caller on the normal WGS (Manta proposed, pending), since the IPISRC044 "ONT" data turned out to be single-cell cDNA, not genomic; both annotated for gene overlap and predicted consequence. |
 
 ## 1. Goals
@@ -212,7 +217,9 @@ region) up to ~0.8, truncal het ~0.35, clone A ~0.14, clone B ~0.09, clone A1 ~0
 Same clone topology with four clones (T, A, A1, B) at CCF 1.0 / 0.35 / 0.10 / 0.30.
 Drivers: TP53 frameshift + LOH (pre-WGD, so 0 wild-type copies out of 4 total at the
 locus after WGD), RB1 whole-gene deletion, PTEN nonsense + LOH, BRCA1 germline + LOH,
-MYC amp CN 20, EGFR amp in A, PIK3CA E545K in T, chromothripsis on chr3p, HLA LOH losing the B*27:05 / C*01:02 haplotype (hap1), matching
+MYC amp CN 20, EGFR amp in A, PIK3CA E545K in T, 4q LOH (added 2026-11-19: the MHC was otherwise this
+dataset's only LOH region on chr1-6, which confounded the whole `T_LOH` tier with MHC mappability),
+chromothripsis on chr3p, HLA LOH losing the B*27:05 / C*01:02 haplotype (hap1), matching
 `design.yaml`; the retained haplotype carries B*08:01 / C*07:01. Signatures: SBS2+13 0.50, SBS3 0.20, SBS1+5 0.30; ~4 mut/Mb
 background (~12,000 SNV, ~1,200 indel). Post-WGD private mutations have 1 of ~4 copies,
 which pushes many events into the low-VAF regime (truncal het post-WGD ~0.12).
@@ -227,12 +234,27 @@ Every designed event carries a tier label on each axis in the truth bundle.
 
 | Axis | Tiers |
 |---|---|
-| clonality | T-LOH, T-amp, T-het, A, B, A1 |
+| clonality | T-LOH, T-amp, T-het, A, B, A1 (grid axis); `T_hem` is carried as a label but is **not** an axis |
 | expression (gene TPM) | 0, ~1, ~10, ~100, ~1000 |
 | allelic expression of mutant allele | balanced 0.5, silenced 0.1, dominant 0.9 (subset only) |
 | MHC-I binding (patient HLA, netMHCpan %rank) | strong <=0.5, weak 0.5-2, non >2 |
 | sequence context | clean-unique; homopolymer >=6; low-mappability/segdup; within 30 bp of germline het; somatic pair within one codon or <=150 bp; exon edge (<=10 bp from capture boundary); deep intronic/UTR (WGS-only) |
 | capture | WES on-target vs off-target |
+| detection | `detectable` / `marginal` / `below_detection`, from expected ALT reads at the deepest DNA library's depth |
+
+**`T_hem` and why it is not an evidence axis.** Both baselines are male, so non-PAR chrX and chrY are
+hemizygous in the germline. One haplotype having no copies there is not loss of heterozygosity, and the
+expected VAF is different: a truncal variant on the single X sits at the purity itself (0.70 in -01)
+against 0.54 for a real truncal LOH site, so pooling the two would mix two populations. It is a label on
+the affected rows and in the acceptance reports; making it a seventh clonality axis would create fifteen
+grid cells per dataset that only the sex chromosomes could fill.
+
+**`detection_class`.** Expected ALT reads at the reference depth declared in `design.yaml`
+(`detection:`, currently the 100x tumour WGS): at or below 3 is `below_detection`, up to 8 is
+`marginal`. IGI-SYN-SEQ-02's `A1` tier -- CCF 0.10 behind purity 0.45 on a four-copy background, an
+expected VAF of about 0.015 -- is `below_detection`, and that is 190 of its 874 designed events. They
+are kept deliberately: a benchmark needs a below-detection negative control, and a scorer should put
+them outside its recall denominator rather than count a correct caller as having missed them.
 
 **Flagpost** = truncal, LOH/amplified (VAF >= 0.5), TPM >= 100, balanced, strong binder,
 clean context, exon center. ~40 flagposts across all classes.
@@ -250,10 +272,10 @@ clean context, exon center. ~40 flagposts across all classes.
 | InDel, frameshift del / ins | 80 / 60 | lengths 1-10, long tail 11-50; neo-ORF lengths span 1-60 aa |
 | InDel, in-frame del / ins | 40 / 30 | |
 | InDel, homopolymer context | 40 | PacBio-hard indels |
-| Gene fusions | 20 | 4 flagposts; in-frame, out-of-frame, and read-through with no DNA breakpoint (tumor-associated); mechanism follows from the partners' positions and orientations. Exome visibility is not a quota: a breakpoint is visible when it falls in the padded, merged capture intervals used for generation, and each run's junctions table is authoritative. Achieved: -01 17 fusions with 8 visible, -02 20 with 9 |
-| SVs (non-fusion designed) | 100 (achieved 98 per dataset; exome-visible 22 in -01 and 26 in -02, by the same interval rule as fusions) | DEL 25 (50 bp-5 Mb log-spaced), DUP 20, INV 15, TRA 15, INS 15 (10 L1/Alu/SVA MEIs, 5 novel sequence), complex 10; 50 land in coding sequence: exon-deleting in-frame 15, out-of-frame 15, whole-gene loss 10, intragenic exon dup 10 |
+| Gene fusions | 20 | 4 flagposts; in-frame, out-of-frame, and read-through with no DNA breakpoint (tumor-associated); mechanism follows from the partners' positions and orientations. Exome visibility is not a quota: a breakpoint is visible when it falls in the padded, merged capture intervals used for generation, and each run's junctions table is authoritative. Until 2026-11-19 the plan held exactly 20 partner pairs and a pair with no usable exon junction was simply lost, so both catalogs shipped 19; the plan now carries spares and the designer warns if it still falls short |
+| SVs (non-fusion designed) | 100 (exome-visible 22 in -01 and 26 in -02, by the same interval rule as fusions; until 2026-11-19 rounding each SV type independently made the plan 99 entries long before any event was attempted, so both catalogs shipped 99) | DEL 25 (50 bp-5 Mb log-spaced), DUP 20, INV 15, TRA 15, INS 15 (10 L1/Alu/SVA MEIs, 5 novel sequence), complex 10; 50 land in coding sequence: exon-deleting in-frame 15, out-of-frame 15, whole-gene loss 10, intragenic exon dup 10 |
 | SVs, structured background | ~160 | chromothripsis cluster (~60) + HRD tandem dups (~100) |
-| Viruses | 3 | HPV16 integrated at 8q24 inside the MYC amplicon, E6/E7 expressed, host-virus fusion transcript, junction visible in WGS/RNA but not WES, the site being outside the bait set (D8); EBV episomal ~5 copies/cell, low expression, plus trace 0.05 copies/cell in the blood normal (realistic negative); HPV18 episomal in clone B only, unexpressed |
+| Viruses | 3 | HPV16 integrated at 8q24 inside the MYC amplicon, E6/E7 expressed, host-virus fusion transcript (emitted since 2026-11-19 -- before that the integration produced standalone per-CDS viral transcripts and no chimera at all, so a chimeric-read caller saw nothing; it is 200 bp of host joined to the viral early region, named in `viral_integrations.tsv`), junction visible in WGS/RNA but not WES, the site being outside the bait set (D8); EBV episomal ~5 copies/cell, low expression, plus trace 0.05 copies/cell in the blood normal (realistic negative); HPV18 episomal in clone B only, unexpressed |
 | CTAs | 15 | 5 expression tiers x 3; 4 carry germline coding variants, 3 carry somatic missense, 2 restricted to clone A (single-cell heterogeneity) |
 | ERVs | 30 | split by the measured pan-normal reference rather than a fixed quota: tumor-specific at or below 0.05 TPM in normals, tumor-associated 0.05-5 TPM, the rest unexpressed negatives. Tier sizes are whatever the reference yields for the loci sampled, so these are targets not guarantees and each run records its achieved counts. Observed: 10/4/16 in -01, 10/5/15 in -02. A locus with no measurement is skipped rather than assigned |
 | Splice variants | 30 | tumor-specific 15 = somatic splice-site/cryptic variants causing exon skip 5, intron retention 3, cryptic 5' 3, cryptic 3' 2, novel exon 2; tumor-associated 15 = annotated isoform switch 10 + novel junction with no DNA cause 5 |
@@ -352,6 +374,14 @@ designed convenience and realism conflict, this dataset prefers realism and says
 
 ## 8. Single-cell design (4,000 cells)
 
+**The single-cell tumour fraction is deliberately not the bulk purity.** Both datasets are 35 % tumour
+cells against bulk purities of 0.70 and 0.45, and that is the design rather than an oversight.
+Dissociation does not sample a tumour the way a bulk extraction does: epithelial tumour cells are
+systematically under-recovered against lymphocytes in a real 10x run, so a 0.70-pure bulk and a 35 %
+tumour suspension describe the same tumour. The number is declared per dataset in `design.yaml`
+(`single_cell.tumor_fraction`) rather than left as a constant in the code, and both it and the purity
+are in the truth bundle. A consumer that expects the two to agree is reading one of them wrong.
+
 Composition **[default]**: tumor 35 % (split by clone: T-only 35 %, A 40 %, A1 12 % of A,
 B 25 % of tumor cells, so per-cell genotypes reproduce the CCFs), CD8 T 18 % (exhausted,
 effector, memory), CD4 T 9 %, Treg 3 %, B 5 %, plasma 3 %, macrophage/monocyte 12 %,
@@ -436,9 +466,98 @@ tumors (PanCanAtlas `Subtype_mRNA = Basal`; 191 of 193 samples are in the UCSC X
 `tcga_Kallisto_tpm` table, GENCODE v23 transcript IDs, log2(TPM+0.001)). Transcript IDs are
 mapped to the LENS annotation (GENCODE v37) by stable ENST ID, dropping version suffixes;
 transcripts absent from v23 inherit their gene's mean. A single sample is not used because
-the goal is a plausible basal-like profile, not a specific patient. Immune/stromal cell-type
-profiles come from the IPISRC044 UCSF SCG1 data (real 10x 5' TME). Designed events override
+the goal is a plausible basal-like profile, not a specific patient. Designed events override
 the baseline for their genes (expression tier).
+
+**The baseline is the cohort MEAN, not the median** (`expression_statistic` in `design.yaml`), and the
+reason is arithmetic rather than a judgement about robustness. A TPM profile sums to 1,000,000, and only
+a linear summary preserves that through an average over samples: the mean of a sum is the sum of the
+means, and a median is not additive. Measured over all 197,044 transcripts of the shipped table:
+
+| Statistic | Sum over all transcripts |
+|---|---|
+| per-transcript median | 743,417 |
+| per-transcript mean | 1,000,000 |
+
+So the median baseline was 74 % of a transcriptome, and the missing quarter came off whichever genes
+split their expression variably between isoforms, because that is exactly when a per-transcript median
+understates a gene. Per gene, mean/median is 1.27x at the median gene and 5.56x at p99.
+
+The polymorphic MHC loci are the tail of that distribution, not a separate problem: summed over each
+gene's transcripts, HLA-A 66.7 against a mean of 288.9, HLA-B 60.1 / 536.1, HLA-C 3.0 / 222.9, HLA-DRA
+0.9 / 142.8. A sample whose HLA alleles are far from GRCh38 loses its reads there outright, so the
+per-sample distribution is bimodal and the median lands in the failed mode. HLA-C at 3 TPM is absent,
+not low, and the delivered libraries showed it: salmon measured HLA-C at 0.8 TPM in IGI-SYN-SEQ-01
+against B2M at 6,055, seq2HLA called it homozygous and the consensus dropped the C\*04:01 the design
+declares.
+
+This replaced a per-gene override that named the MHC genes alone -- the right diagnosis applied too
+narrowly, fixing the genes somebody had looked at and leaving the same bias on every other gene.
+Switching the statistic leaves 86 % of genes in the same expression tier; the 14 % that move all move
+up by one. What is given up is robustness to an outlier sample, which for a baseline whose job is to be
+a plausible, correctly normalised profile matters less than a total that adds up.
+
+**The transcriptome now includes immunoglobulin and T-cell-receptor segments.** The annotation was
+built from `protein_coding` and `lncRNA` only, so IG and TR constant and variable genes were absent at
+any abundance: 27,026 TPM of IG_C and 16,780 of IG_V, 4.4 % of a real transcriptome, concentrated in
+the most abundant transcript family an immune-infiltrated tumour has (IGKC alone is 11,480 TPM). B and
+plasma cells had no immunoglobulin and T cells no TRAC in any single-cell library. `KEEP_TYPES` in
+`igi_catalog/annotation.py` now carries them, and the annotation cache records the gene types it was
+built with so widening them forces a rebuild instead of silently returning the old set. Variant,
+fusion and structural design is unaffected: `representative_transcripts` still keeps `protein_coding`,
+so nothing somatic is designed into a hypermutated locus.
+
+### 9.1 Cell-type expression profiles (corrected 2026-11-19)
+
+**What this section used to say, and why it was wrong.** It claimed immune and stromal cell-type
+profiles came from the IPISRC044 UCSF SCG1 data. No such profile existed anywhere in the generator.
+Every single-cell assay drew from one abundance table -- the bulk tumour baseline -- scaled only by
+clone copy number and per-cell UMI yield, so all eleven truth cell types had the same expression:
+measured on the delivered 20261102 10x GEX, a CD8 T cell carried EPCAM at 4.5 and KRT8 at 5.8 per 10k
+UMI, the same as a tumour cell, with CD3E at 0.2. SingleR gave every truth type the same
+Epithelial/Tissue_stem/Fibroblast mix. Tumour and normal still separated, but by copy number, which is
+a different axis -- which is why every check that asked whether the libraries carried clone structure
+passed.
+
+**What they are now.** `catalog/resources/cell_type_profiles.json`: curated marker panels giving, per
+cell type, a multiplier over the bulk baseline. 14 gene programs and about 180 genes, covering lineage
+markers for all eleven types plus the suppression that matters most -- the baseline is a bulk TUMOUR,
+so a non-epithelial cell must switch the epithelial program OFF rather than merely not raise it, and a
+tumour cell must shed the infiltrate the bulk carries (CD3E at 13.6 TPM, PTPRC at 11.3).
+
+**What they are not.** They are not fitted from measured single-cell data. The SCG1 data is on disk
+only as raw FASTQ; deriving per-type profiles from it would need a Cell Ranger and clustering run that
+is not in this repository, and the result would be one patient's TME expression, which the release
+model (D9) cannot redistribute and a stranger could not reproduce. A committed panel is reproducible by
+anyone who clones the repo. It buys marker-level separation and cell-type annotation; it does not claim
+to reproduce the covariance structure of a real tumour microenvironment, and it should not be used to
+benchmark anything that depends on one.
+
+**Immunoglobulin and T-cell-receptor segments** are addressed as families, with a `*` prefix, because
+the loci hold hundreds of genes: `IGHV*` alone is over a hundred and a panel naming each one would miss
+whichever the annotation adds next. They were absent from the transcriptome entirely until 2026-11-19
+(see section 9's note on `KEEP_TYPES`), which left B and plasma cells with no immunoglobulin and T cells
+with no TRAC.
+
+The folds are solved against the measured baseline rather than guessed, because the bulk profile is
+already 2.88 % immunoglobulin: at fold F a plasma cell lands at 2.88F/(2.88F + 97.12) of its
+transcriptome, so F = 15 gives about 31 %, which is where real plasma cells sit. Simulated against the
+cohort baseline before any rebuild, the panel gives:
+
+| Cell type | Immunoglobulin share | TCR share |
+|---|---|---|
+| plasma | 39 % | off |
+| B | 8.6 % | off |
+| CD8 T / CD4 T / Treg | off | 1.4 % |
+| every other type | off | off |
+
+NK cells get no T-cell receptor: they are TCR-negative, and their identity rests on NKG7, GNLY and
+KLRF1. The 10x TCR arm does not depend on any of this -- it is built from recombined V(D)J germline,
+not from this transcript set.
+
+`catalog/accept_single_cell.py` checks the result with an independent marker list. Simulated on the
+baseline, all 23 canonical markers clear it and the epithelial program reads 0.07 per 10k outside
+tumour cells against 4.81 within.
 
 ## 10. Read simulation and error models
 
@@ -563,9 +682,15 @@ omitted it would score a caller's correct answer as a false positive.
 
 - `germline.phased.vcf.gz` (SNV/indel/SV) with haplotype IDs.
 - `somatic.vcf.gz` with INFO: clone, CCF, expected VAF per assay, tier labels, flagpost flag,
-  chr1to6 flag, neoantigen peptides and binding ranks.
+  chr1to6 flag, neoantigen peptides and binding ranks, `DETECT` (`detectable` / `marginal` /
+  `below_detection`) and `EXPALT`. **It includes the causal splice-site SNVs**, flagged
+  `SPLICE_CAUSAL` with `MECHANISM` and `EXONINDEX`: they are designed somatic base changes, they are in
+  the reads and callable (12-14 of 15 per dataset on WES and WGS), and until 2026-11-19 they were in
+  `splice_events.tsv` only, so a scorer reading the VCF counted every one as a false positive.
 - `cna.seg` (per clone, per haplotype copy number), `hla_loh.tsv`.
-- `sv.bedpe`, `fusions.tsv`, `viral_integrations.tsv`, `viral_copy_number.tsv`.
+- `sv.bedpe`, `fusions.tsv`, `viral_integrations.tsv` (with `chimeric_transcript`,
+  `chimeric_host_flank_bp` and `chimeric_tpm_fraction` for an integrated virus),
+  `viral_copy_number.tsv`.
 - `novel_isoforms.gtf` + `splice_events.tsv` (specific vs associated, mechanism).
 - `erv_expression.tsv`, `cta_expression.tsv` (with tier and germline/somatic variant flags).
 - `expression.tumor_bulk.tsv` (expected TPM per transcript per clone and mixed).

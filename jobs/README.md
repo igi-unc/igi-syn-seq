@@ -20,6 +20,12 @@ two places a path belongs.
 
 ```bash
 ./jobs/submit.sh 01_catalog.sbatch                 # designed catalog      ~1 h x 2
+                                                   # first run after 2026-11-19 also rebuilds the
+                                                   # annotation cache (~2 min): the gene-type set
+                                                   # changed, and the cache records which set it was
+                                                   # built with. Both array tasks may rebuild it at
+                                                   # once; the write is atomic, so that is wasteful
+                                                   # rather than wrong.
 ./jobs/submit.sh 02_background.sbatch              # passenger background  ~2 min x 2
 ./jobs/submit.sh 10_wes.sbatch                     # exomes, 96 tasks      <16 h
 ./jobs/submit.sh 11_merge.sbatch                   # merge + prove name uniqueness
@@ -51,10 +57,15 @@ you had to reconstruct:
 ./jobs/submit.sh 90_subset_map.sbatch              # record -> chromosome map, 2 tasks; read by every filter
 ./jobs/submit.sh 90_subset_chr1to6.sbatch          # chr1to6 for the six whole-library arms, 12 tasks
 ./jobs/submit.sh 91_merge_chr1to6.sbatch           # merge the chr1-6 shards of the four per-chromosome arms
+./jobs/submit.sh 24_accept_longread.sbatch         # acceptance, long-read WGS; aligns chr8/17/X itself
 ./jobs/submit.sh 74_truth_bundle.sbatch           # truth bundle (design S11) + RAFT manifests
 ./jobs/70_stage_inputs.sh                          # symlink the release into the RAFT workspace (not sbatch)
 python3 catalog/qa_release.py --release <release> --out qa.json --samtools "<cmd>"
 python3 catalog/tests/test_guards.py               # the delivery guards; no cluster, no data, 0.2 s
+python3 catalog/tests/test_audit_20261118.py       # the 2026-11-18 audit fixes; no cluster, 1 s
+python3 catalog/accept_single_cell.py --dataset <ds> \
+    --cells <...>_cells.tsv --molecules <...>_gex_molecules.tsv.gz \
+    --transcripts <...>_gex_transcripts.tsv --report sc.json   # cell-type expression
 ```
 
 `90_subset_map` must be re-run before `90_subset_chr1to6` whenever an arm has been rebuilt, because the

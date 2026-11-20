@@ -11,7 +11,17 @@ import csv
 import statistics
 import sys
 
-TIER_ORDER = ["T_amp", "T_LOH", "T_het", "A", "B", "A1"]
+# `T_hem` sits between T_amp and T_LOH, and the position is arithmetic rather than convention. A
+# truncal variant on a male's single chrX has multiplicity 1 against a locus whose total copy number is
+# 1 in BOTH the tumour and the normal, so its expected VAF is the purity itself -- 0.70 in -01 and 0.62
+# in -02 after doubling -- against 0.54 and 0.45 for a real truncal LOH site, where the normal cells
+# still contribute two copies to the denominator. Listing it here means the monotonicity check below
+# actually tests it; a tier absent from this list is silently skipped.
+TIER_ORDER = ["T_amp", "T_hem", "T_LOH", "T_het", "A", "B", "A1"]
+
+# What the designer writes in place of a reconstructed haplotype window it may not publish; see owner
+# decision D12 and `publish_haplotype_windows` in design.yaml.
+WITHHELD = "withheld"
 
 
 def check(rows, fa):
@@ -29,20 +39,46 @@ def check(rows, fa):
                  f"{bad[0]['chrom']}:{bad[0]['pos']} {bad[0]['ref']}")
 
     # 2. the mutant haplotype window carries the ALT allele where the card marks it
-    checked = off_bad = 0
+    #
+    # WITHHELD is not a sequence. Owner decision D12 keeps reconstructed haplotype windows out of the
+    # published tables for any baseline that is not consented reference material, and the designer
+    # writes the literal string `withheld` in their place -- so every IGI-SYN-SEQ-02 row carries it.
+    # Read as sequence it fails both of these checks, all 874 rows of them, which made this validator
+    # unusable on the one dataset whose baseline most needs checking: a wall of failures that are
+    # correct behaviour hides any failure that is not. The count of skipped rows is REPORTED rather
+    # than passed over in silence, because "0 failures" over 0 rows checked is the shape of every
+    # vacuous pass this project has had to learn about.
+    # The offset comes from the ROW, not from a constant. The window is the patient's haplotype, so a
+    # germline indel upstream of the variant shifts it: IGI-SYN-SEQ-01-IND-0155 sits at 19 rather than
+    # the flank width of 20, and this check called that one correct row a defect while asserting
+    # nothing about where the other 872 really were. `window_variant_offset` is now written by the
+    # designer, which computes it and verifies it against the window it produced.
+    checked = off_bad = withheld = no_offset = 0
     for r in rows:
         w = r.get("mut_hap_window") or ""
         if not w:
             continue
+        if w == WITHHELD:
+            withheld += 1
+            continue
+        raw = (r.get("window_variant_offset") or "").strip()
+        if not raw:
+            no_offset += 1
+            continue
         checked += 1
-        if w[20:20 + len(r["alt"])] != r["alt"]:
+        off = int(raw)
+        if w[off:off + len(r["alt"])] != r["alt"]:
             off_bad += 1
     if off_bad:
-        fail(f"{off_bad}/{checked} mutant windows do not carry ALT at the marked offset")
+        fail(f"{off_bad}/{checked} mutant windows do not carry ALT at the offset the row records")
+    if no_offset:
+        fail(f"{no_offset} rows carry a haplotype window but no window_variant_offset; the table "
+             f"predates the offset being recorded and the window cannot be checked")
 
     # 3. window lengths track the indel size
     bad_len = [r for r in rows
                if r.get("mut_hap_window") and r.get("wt_hap_window")
+               and WITHHELD not in (r["mut_hap_window"], r["wt_hap_window"])
                and len(r["mut_hap_window"]) != len(r["wt_hap_window"]) + len(r["alt"]) - len(r["ref"])]
     if bad_len:
         fail(f"{len(bad_len)} rows whose mutant window length is inconsistent with the indel")
@@ -98,7 +134,7 @@ def check(rows, fa):
             fail(f"{r['event_id']}: wild-type counterpart {wt} is not a same-length variant of {mut}")
             break
 
-    return fails, present, medians
+    return fails, present, medians, {"windows_checked": checked, "windows_withheld": withheld}
 
 
 def main():
@@ -111,10 +147,17 @@ def main():
     if a.reference:
         import pysam
         fa = pysam.FastaFile(a.reference)
-    fails, tiers, medians = check(rows, fa)
+    fails, tiers, medians, counts = check(rows, fa)
     print(f"{a.table}: {len(rows)} rows")
     for t, m in zip(tiers, medians):
         print(f"  median expected VAF {t:6s} {m:.3f}")
+    print(f"  haplotype windows: {counts['windows_checked']} checked, "
+          f"{counts['windows_withheld']} withheld (owner decision D12)")
+    if counts["windows_checked"] == 0 and counts["windows_withheld"]:
+        # Not a pass. Every window in the table is withheld, so checks 2 and 3 asserted nothing at
+        # all, and a run that checked nothing must not look like a run that found nothing wrong.
+        print("  NOTE: every haplotype window is withheld, so the window checks asserted nothing; "
+              "run this against a table built with publish_haplotype_windows enabled to exercise them")
     if fails:
         print("\nFAILED:")
         for f in fails:

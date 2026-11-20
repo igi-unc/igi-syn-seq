@@ -22,6 +22,32 @@ DEFAULT_COMPOSITION = [
     ("plasma", 0.03), ("macrophage", 0.12), ("DC", 0.02), ("CAF", 0.08),
     ("endothelial", 0.04), ("NK", 0.01),
 ]
+
+
+def composition_for(tumor_fraction, composition=None):
+    """`composition` with the tumour share set to `tumor_fraction`, the rest rescaled in proportion.
+
+    The single-cell tumour fraction is DELIBERATELY not the bulk purity, and it is declared per dataset
+    in design.yaml rather than left as the constant above so that the decision is visible where every
+    other dataset parameter lives. Both datasets ship at 0.35 against bulk purities of 0.70 and 0.45:
+    dissociation does not sample a tumour the way a bulk extraction does, and epithelial tumour cells
+    are systematically under-recovered relative to lymphocytes in a real 10x run. Leaving the two
+    coupled would make the pair of datasets agree about something real suspensions disagree about.
+
+    A consumer that expects purity and cellular tumour fraction to match is reading one of them wrong,
+    which is why both numbers are in the truth bundle and in design section 8.
+    """
+    comp = list(composition or DEFAULT_COMPOSITION)
+    if tumor_fraction is None:
+        return comp
+    tf = float(tumor_fraction)
+    if not 0.0 < tf < 1.0:
+        raise ValueError(f"single-cell tumor_fraction must be between 0 and 1, got {tf!r}")
+    rest = sum(s for k, s in comp if k != "tumor")
+    if rest <= 0:
+        raise ValueError("composition has no non-tumour cell types to rescale")
+    scale = (1.0 - tf) / rest
+    return [(k, tf if k == "tumor" else s * scale) for k, s in comp]
 # Tumour cells are split by clone using the clone model's exclusive fractions, never a list written here.
 # Design section 8 gives "T-only 35 %, A 40 %, A1 12 % of A, B 25 %", which sums to 1.12 and is ambiguous
 # about whether A's share includes A1. The clone model resolves it: for dataset 01 the exclusive fractions
@@ -91,13 +117,13 @@ class CellRoster:
 
     def __init__(self, n_cells, whitelist, seed, clones, composition=None,
                  doublet_rate=0.06, ambient_rate=0.03, n_clonotypes=300, tcr_cells=1200,
-                 alpha_dual_rate=0.10):
+                 alpha_dual_rate=0.10, tumor_fraction=None):
         self.rng = random.Random(f"{seed}:cells")
         self.seed = seed
         self.n_cells = n_cells
         self.doublet_rate = doublet_rate
         self.ambient_rate = ambient_rate
-        comp = composition or DEFAULT_COMPOSITION
+        comp = composition_for(tumor_fraction, composition)
         tumor_clones = sorted(clones.excl.items())
         tot = sum(v for _k, v in tumor_clones)
         if abs(tot - 1.0) > 1e-6:

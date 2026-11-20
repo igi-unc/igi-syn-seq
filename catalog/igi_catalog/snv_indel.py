@@ -3,6 +3,7 @@ import random
 from collections import defaultdict
 
 from .annotation import CodingModel
+from .clones import detection_class
 from .binding import NetMHCpan, spanning_peptides
 from .genome import left_align
 from .expression import Expression
@@ -27,6 +28,7 @@ class SnvIndelDesigner:
                                     .get(ds_cfg.get("baseline"), False))
         self.cfg = cfg
         self.rng = rng
+        self._capped = self.capped_windows()
         self.driver_genes = {d[0] for evs in ds_cfg.get("drivers", {}).values() for d in evs}
         self.excluded = self._excluded_regions()
         self.models = {}
@@ -36,6 +38,31 @@ class SnvIndelDesigner:
         self.n_id = defaultdict(int)
 
     # ------------------------------------------------------------------ helpers
+    def capped_windows(self):
+        """Low-mappability windows the design caps, as (chrom, start, end, label, share_per_tier)."""
+        out = []
+        for w in ((self.cfg.get("placement") or {}).get("low_mappability_windows") or []):
+            try:
+                chrom, span = str(w["region"]).split(":")
+                s, e = span.split("-")
+                out.append((chrom, int(s), int(e), str(w.get("label") or w["region"]),
+                            float(w.get("max_share_per_tier", 1.0))))
+            except (KeyError, ValueError):
+                continue
+        return out
+
+    def capped_window(self, chrom, pos1):
+        """The label of the capped window holding this locus, or '' when it is in none of them."""
+        for c, s, e, label, _share in self._capped:
+            if chrom == c and s <= pos1 <= e:
+                return label
+        return ""
+
+    def window_budget(self, n_per_tier):
+        """How many picks of ONE clonality tier each capped window may supply."""
+        return {label: max(1, int(round(share * n_per_tier)))
+                for _c, _s, _e, label, share in self._capped}
+
     def _excluded_regions(self):
         """Regions where random events are not placed: chromothripsis arm, homozygous deletions."""
         cm = self.env.clones
@@ -326,13 +353,23 @@ class SnvIndelDesigner:
             "best_allele_is_lost": c.get("best_allele_is_lost", False),
             "context": c["context"], "flagpost": flagpost, "chr1to6": c["chrom"] in CHR1TO6, "paired_event": pair_with or "",
         }
+        # What the deepest DNA library can actually show for this event, so a scorer can keep a
+        # below-detection tier out of its recall denominator instead of counting it as a miss.
+        ev["detection_class"], ev["expected_alt_reads_at_reference_depth"] = detection_class(vaf, self.cfg)
         ev.update({f"ctx_{k}": v for k, v in c["context_features"].items()})
         self._card(ev, c)
         self.events.append(ev)
         return ev
 
     def _card(self, ev, c):
-        dna, wt_w, mut_w = diffcards.dna_card(self.env.genome, self.env.germline, ev["chrom"], ev["pos"], ev["ref"], ev["alt"], ev["haplotype"])
+        dna, wt_w, mut_w, win_off = diffcards.dna_card(
+            self.env.genome, self.env.germline, ev["chrom"], ev["pos"], ev["ref"], ev["alt"],
+            ev["haplotype"])
+        # Where ALT sits in the haplotype window. Recorded rather than assumed to be FLANK_NT: a
+        # germline indel upstream shifts it, and a consumer that hardcodes 20 is reading one base to
+        # the side for those events. Written even when the window itself is withheld (D12), since the
+        # offset discloses nothing on its own and whoever regenerates the window locally needs it.
+        ev["window_variant_offset"] = win_off
         prot, wt_p, mut_p = diffcards.protein_card(c["wt_protein"], c["mut_protein"], c["aa_index"], c["consequence"])
         # Reconstructed haplotype windows disclose a real individual's genotype over the window. They are
         # published only for a consented reference baseline; elsewhere the truth table names the window and
@@ -399,34 +436,58 @@ class SnvIndelDesigner:
         log(f"  missense candidates: {len(pool)}; scoring binding")
         self.score(pool)
         used = set()
-        def take(pred, n, prefer16=True):
+        def take(pred, n, prefer16=True, budget=None):
             picks = []
             avail = [c for c in pool if id(c) not in used and pred(c)]
             self.rng.shuffle(avail)
+            # A candidate inside a capped window whose quota for this tier is spent goes to the BACK of
+            # the queue, never out of it. A quota must not be able to leave a grid cell empty when the
+            # capped window is the only place the tier exists -- that would trade a confounded tier for
+            # an absent one.
+            def spent(c):
+                return (1 if budget is not None
+                        and budget.get(self.capped_window(c["chrom"], c["pos"]), 1) <= 0 else 0)
             if prefer16:
-                avail.sort(key=lambda c: 0 if c["chrom"] in CHR1TO6 else 1)
+                avail.sort(key=lambda c: (spent(c), 0 if c["chrom"] in CHR1TO6 else 1))
                 half = [c for c in avail if c["chrom"] in CHR1TO6][: (n + 1) // 2]
                 rest = [c for c in avail if id(c) not in {id(x) for x in half}][: n - len(half)]
                 picks = half + rest
             else:
+                avail.sort(key=spent)
                 picks = avail[:n]
             for c in picks:
                 used.add(id(c))
+                if budget is not None:
+                    w = self.capped_window(c["chrom"], c["pos"])
+                    if w in budget:
+                        budget[w] -= 1
             return picks
         # 3. core grid: clonality x expression x binding, clean context
         reps = cfg["snv_missense_grid_replicates"]
+        # One budget per CLONALITY tier, spent across that tier's expression x binding cells. The cap is
+        # meaningless per cell -- four picks cannot be 25 % of anything -- and the confounding it exists
+        # to stop is a property of the tier as a whole.
+        n_tier = reps * len(tiers["expression"]) * len(tiers["binding"])
         for ct in tiers["clonality"]:
+            budget = self.window_budget(n_tier)
             for et in tiers["expression"]:
                 for bt in tiers["binding"]:
                     def pred(c, et=et, bt=bt, ct=ct):
                         if c["context"] != "clean" or c["expression_tier"] != et or c["binding_tier"] != bt:
+                            return False
+                        # The grid's clonality axis is defined on a DIPLOID locus. A male's non-PAR chrX
+                        # and chrY are hemizygous in the germline, so a site there would otherwise read
+                        # as T_LOH -- one haplotype at zero copies -- when nothing was lost, or fill a
+                        # T_het cell with a site whose expected VAF is the purity itself. Those belong
+                        # to `T_hem`; see `CloneModel.clonality_tier`.
+                        if cm.germline_cn(c["chrom"], c["pos"]) != (1, 1):
                             return False
                         need = {"T_LOH": lambda a, b: (a == 0) != (b == 0), "T_amp": lambda a, b: max(a, b) >= 4}.get(ct)
                         a, b, _ = cm.cn("T", c["chrom"], c["pos"])
                         if need:
                             return need(a, b)
                         return (a >= 1 and b >= 1) and max(a, b) < 4
-                    picks = take(pred, reps)
+                    picks = take(pred, reps, budget=budget)
                     clone = "T" if ct.startswith("T_") else ct
                     for c in picks:
                         hap = None

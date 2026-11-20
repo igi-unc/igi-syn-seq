@@ -21,7 +21,25 @@ class Transcript:
     def n_exons(self): return len(self.exons)
 
 _ATTR = re.compile(r'(\S+) "([^"]*)"')
-def parse_gtf(path, keep_types=("protein_coding", "lncRNA")):
+
+# Gene types built into the transcriptome.
+#
+# The immunoglobulin and T-cell-receptor segments were added 2026-11-19. They are not a rounding error:
+# measured against the cohort baseline, IG_C_gene carries 27,026 TPM and IG_V_gene 16,780, so 4.4 % of
+# a real transcriptome was missing, concentrated in the most abundant transcript family an immune-
+# infiltrated tumour has -- IGKC alone is 11,480 TPM, which would place it among the top transcripts in
+# the library. Their absence also left B and plasma cells with no immunoglobulin and T cells with no
+# TRAC in every single-cell library, so two of the eleven truth cell types had no defining transcript.
+#
+# This changes the TRANSCRIPTOME only. `representative_transcripts` keeps protein_coding, so the
+# designer still places variants, fusions and structural events exactly where it did; nothing somatic
+# is designed into a hypermutated locus.
+KEEP_TYPES = ("protein_coding", "lncRNA",
+              "IG_C_gene", "IG_V_gene", "IG_J_gene",
+              "TR_C_gene", "TR_V_gene", "TR_J_gene")
+
+
+def parse_gtf(path, keep_types=KEEP_TYPES):
     """Return {tid: Transcript} for genes of keep_types (None = all)."""
     op = gzip.open if path.endswith(".gz") else open
     tx = {}
@@ -43,14 +61,34 @@ def parse_gtf(path, keep_types=("protein_coding", "lncRNA")):
         t.exons.sort(); t.cds.sort()
     return tx
 
-def load_or_build(gtf, cache):
+def load_or_build(gtf, cache, keep_types=KEEP_TYPES):
+    """The parsed annotation, from `cache` when it was built with the SAME gene types.
+
+    The cache records the types it was built with and is rebuilt when they differ. Without that, adding
+    a gene type changes nothing at all on any machine that already has a cache: the loader returns the
+    old transcript set, the new genes are silently absent, and the only symptom is a library quietly
+    missing 4 % of its transcriptome. A cache keyed on a path alone cannot notice that the question
+    changed, and this one is written to shared scratch where it long outlives any one run.
+    """
+    want = list(keep_types) if keep_types else None
     if cache and os.path.exists(cache):
         with gzip.open(cache, "rt") as fh:
-            return {k: Transcript(**v) for k, v in json.load(fh).items()}
-    tx = parse_gtf(gtf)
+            doc = json.load(fh)
+        # The pre-2026-11-19 cache is a bare {tid: record} map with no header, so anything without one
+        # predates the gene-type set and is rebuilt.
+        if isinstance(doc, dict) and "transcripts" in doc and doc.get("keep_types") == want:
+            return {k: Transcript(**v) for k, v in doc["transcripts"].items()}
+        print(f"[annotation] cache {cache} was built with "
+              f"{(doc.get('keep_types') if isinstance(doc, dict) else None) or 'an unrecorded set of'}"
+              f" gene types; rebuilding for {want}", flush=True)
+    tx = parse_gtf(gtf, keep_types)
     if cache:
-        with gzip.open(cache, "wt") as fh:
-            json.dump({k: asdict(v) for k, v in tx.items()}, fh)
+        os.makedirs(os.path.dirname(os.path.abspath(cache)), exist_ok=True)
+        tmp = cache + ".tmp"
+        with gzip.open(tmp, "wt") as fh:
+            json.dump({"keep_types": want,
+                       "transcripts": {k: asdict(v) for k, v in tx.items()}}, fh)
+        os.replace(tmp, cache)      # atomic, so two concurrent builds cannot read a half-written cache
     return tx
 
 def representative_transcripts(tx):

@@ -130,7 +130,9 @@ def main():
     # not a name any instrument produces and not a name Cell Ranger or a QC tool expects.
     name_base = NAME_SPACE_STRIDE * 21 + (0 if a.dataset.endswith("01") else NAME_SPACE_STRIDE // 2)
     roster = CellRoster(a.cells, load_whitelist(paths["single_cell_whitelist"]),
-                        cell_seed, env.clones)
+                        cell_seed, env.clones,
+                        tumor_fraction=((design["datasets"][a.dataset].get("single_cell") or {})
+                                        .get("tumor_fraction")))
     tcells = [c for c in roster.cells if c.get("clonotype")]
     log(f"  roster {len(roster.cells):,} cells (seed {cell_seed}); "
         f"{len(tcells):,} carry a clonotype")

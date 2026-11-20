@@ -195,6 +195,11 @@ run_stage 92_scan_alphabet.sbatch      "" --mem=4G  || say "WARN alphabet scan f
 run_stage 93_align_qc.sbatch           "" --mem=24G || say "WARN align qc failed"
 run_stage 94_consumer_preflight.sbatch "" --mem=48G || say "WARN consumer preflight failed"
 run_stage 22_accept_wgs.sbatch         "" --mem=32G || say "WARN wgs acceptance failed"
+# The long-read arms. Until this stage existed nothing had ever read a long-read NORMAL, which is how
+# all four of them shipped carrying every truncal somatic variant in the catalog for three weeks
+# (build-reference section 36.1). It aligns chr8, chr17 and chrX itself, so it needs no alignment stage
+# ahead of it -- only the per-chromosome long-read libraries.
+run_stage 24_accept_longread.sbatch    "" --mem=64G || say "WARN long-read acceptance failed"
 run_stage 14_accept.sbatch             "" --mem=32G || say "WARN exome acceptance failed"
 run_stage 15_accept_rna.sbatch         "" --mem=32G || say "WARN rna acceptance failed"
 say "=== DRIVER DONE ==="

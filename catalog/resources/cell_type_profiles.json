@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "description": "Per-cell-type expression multipliers over the bulk tumour baseline, for the four single-cell assays.",
+  "provenance": "CURATED MARKER PANELS, not fitted from a measured single-cell reference. See docs/IGI-SYN-SEQ-design.md section 9 for what that does and does not license, and catalog/resources/README.md for why a fitted profile was not used.",
+  "applies_to": [
+    "10x 5' GEX",
+    "10x 5' TCR",
+    "Kinnex single cell",
+    "ONT single cell"
+  ],
+  "baseline": "catalog/resources/tcga_brca_basal.transcript_tpm.tsv.gz, a bulk TUMOUR profile; every multiplier below is relative to it, which is why non-epithelial types suppress the epithelial program rather than merely failing to raise it",
+  "programs": {
+    "epithelial": [
+      "EPCAM",
+      "KRT8",
+      "KRT18",
+      "KRT19",
+      "KRT7",
+      "KRT5",
+      "KRT14",
+      "KRT17",
+      "KRT81",
+      "CDH1",
+      "MUC1",
+      "CLDN3",
+      "CLDN4",
+      "CLDN7",
+      "ELF3",
+      "SPINT1",
+      "SPINT2",
+      "S100A14",
+      "ESRP1",
+      "ESRP2",
+      "CD24",
+      "SFN",
+      "GATA3",
+      "FOXA1",
+      "TACSTD2",
+      "KRT23",
+      "PERP",
+      "WFDC2",
+      "AGR2",
+      "LGALS7B"
+    ],
+    "immune_pan": [
+      "PTPRC",
+      "CORO1A",
+      "LAPTM5",
+      "CD53",
+      "ARHGDIB"
+    ],
+    "t_cell": [
+      "CD3D",
+      "CD3E",
+      "CD3G",
+      "CD2",
+      "LCK",
+      "CD28",
+      "IL7R",
+      "THEMIS",
+      "SKAP1",
+      "ITK"
+    ],
+    "cytotoxic": [
+      "GZMA",
+      "GZMB",
+      "GZMK",
+      "GZMH",
+      "PRF1",
+      "NKG7",
+      "GNLY",
+      "KLRD1",
+      "CCL5",
+      "CST7"
+    ],
+    "b_cell": [
+      "MS4A1",
+      "CD79A",
+      "CD79B",
+      "CD19",
+      "BANK1",
+      "CD22",
+      "TNFRSF13C",
+      "BLK",
+      "FCRL1"
+    ],
+    "plasma": [
+      "JCHAIN",
+      "MZB1",
+      "XBP1",
+      "PRDM1",
+      "DERL3",
+      "SDC1",
+      "TNFRSF17",
+      "SSR4"
+    ],
+    "myeloid": [
+      "CD68",
+      "CD14",
+      "LYZ",
+      "AIF1",
+      "CSF1R",
+      "ITGAM",
+      "TYROBP",
+      "FCER1G",
+      "FCGR3A",
+      "MNDA",
+      "CYBB",
+      "MS4A7"
+    ],
+    "macrophage": [
+      "MRC1",
+      "C1QA",
+      "C1QB",
+      "C1QC",
+      "CD163",
+      "MSR1",
+      "APOE",
+      "SELENOP",
+      "MARCO",
+      "VSIG4"
+    ],
+    "dendritic": [
+      "CD1C",
+      "FCER1A",
+      "CLEC9A",
+      "CLEC10A",
+      "LAMP3",
+      "CCR7",
+      "IRF8",
+      "BATF3",
+      "IDO1",
+      "CD83"
+    ],
+    "mhc_class_ii": [
+      "HLA-DRA",
+      "HLA-DRB1",
+      "HLA-DPA1",
+      "HLA-DPB1",
+      "HLA-DQA1",
+      "HLA-DQB1",
+      "CD74"
+    ],
+    "fibroblast": [
+      "COL1A1",
+      "COL1A2",
+      "COL3A1",
+      "COL5A1",
+      "COL6A3",
+      "DCN",
+      "LUM",
+      "FAP",
+      "PDGFRA",
+      "PDGFRB",
+      "THY1",
+      "POSTN",
+      "FBLN1",
+      "MMP2",
+      "SPARC",
+      "VIM",
+      "FN1"
+    ],
+    "myofibroblast": [
+      "ACTA2",
+      "TAGLN",
+      "MYL9",
+      "RGS5",
+      "CALD1"
+    ],
+    "endothelial": [
+      "PECAM1",
+      "VWF",
+      "CDH5",
+      "CLDN5",
+      "PLVAP",
+      "EGFL7",
+      "RAMP2",
+      "AQP1",
+      "ENG",
+      "KDR",
+      "ESAM",
+      "TIE1",
+      "SOX17"
+    ],
+    "nk": [
+      "KLRF1",
+      "NCAM1",
+      "NCR1",
+      "KLRC1",
+      "FCGR3A",
+      "KLRB1"
+    ],
+    "immunoglobulin": [
+      "IGHV*",
+      "IGHJ*",
+      "IGHG*",
+      "IGHA*",
+      "IGHM",
+      "IGHD",
+      "IGHE",
+      "IGKC",
+      "IGKV*",
+      "IGKJ*",
+      "IGLC*",
+      "IGLV*",
+      "IGLJ*"
+    ],
+    "tcr_segments": [
+      "TRAC",
+      "TRAV*",
+      "TRAJ*",
+      "TRBC*",
+      "TRBV*",
+      "TRBJ*",
+      "TRGC*",
+      "TRGV*",
+      "TRDC",
+      "TRDV*"
+    ]
+  },
+  "cell_types": {
+    "tumor": {
+      "comment": "The baseline IS a bulk tumour, so the tumour cell keeps it and sheds the non-epithelial content the bulk carries: TCGA-BRCA basal medians put CD3E at 13.6 and PTPRC at 11.3 TPM, which is infiltrate, not tumour cell.",
+      "up": {
+        "@epithelial": 1.4
+      },
+      "down": {
+        "@immune_pan": 0.03,
+        "@t_cell": 0.02,
+        "@cytotoxic": 0.02,
+        "@b_cell": 0.02,
+        "@plasma": 0.02,
+        "@myeloid": 0.03,
+        "@macrophage": 0.02,
+        "@dendritic": 0.03,
+        "@fibroblast": 0.08,
+        "@endothelial": 0.03,
+        "@nk": 0.02,
+        "@immunoglobulin": 0.002,
+        "@tcr_segments": 0.02
+      }
+    },
+    "CD8_T": {
+      "up": {
+        "@immune_pan": 40,
+        "@t_cell": 30,
+        "@cytotoxic": 25,
+        "CD8A": 80,
+        "CD8B": 80,
+        "PDCD1": 20,
+        "LAG3": 15,
+        "HAVCR2": 10,
+        "TOX": 12,
+        "TIGIT": 15,
+        "CXCL13": 20,
+        "ENTPD1": 10,
+        "ITM2A": 8,
+        "CCL4": 12,
+        "IFNG": 15,
+        "@tcr_segments": 60
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.03,
+        "@endothelial": 0.02,
+        "@plasma": 0.05,
+        "@b_cell": 0.03,
+        "@myeloid": 0.04,
+        "CD4": 0.1,
+        "@immunoglobulin": 0.002
+      }
+    },
+    "CD4_T": {
+      "up": {
+        "@immune_pan": 40,
+        "@t_cell": 30,
+        "CD4": 40,
+        "IL7R": 45,
+        "CCR7": 20,
+        "LTB": 25,
+        "TNFRSF4": 10,
+        "CD40LG": 25,
+        "MAL": 12,
+        "@tcr_segments": 60
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.03,
+        "@endothelial": 0.02,
+        "@plasma": 0.05,
+        "@b_cell": 0.03,
+        "@myeloid": 0.04,
+        "@cytotoxic": 0.15,
+        "CD8A": 0.05,
+        "CD8B": 0.05,
+        "@immunoglobulin": 0.002
+      }
+    },
+    "Treg": {
+      "up": {
+        "@immune_pan": 40,
+        "@t_cell": 28,
+        "CD4": 35,
+        "FOXP3": 90,
+        "IL2RA": 40,
+        "CTLA4": 45,
+        "IKZF2": 25,
+        "TNFRSF4": 30,
+        "TNFRSF18": 30,
+        "BATF": 15,
+        "LAYN": 15,
+        "@tcr_segments": 60
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.03,
+        "@endothelial": 0.02,
+        "@plasma": 0.05,
+        "@b_cell": 0.03,
+        "@myeloid": 0.04,
+        "@cytotoxic": 0.08,
+        "CD8A": 0.05,
+        "CD8B": 0.05,
+        "IL7R": 0.1,
+        "@immunoglobulin": 0.002
+      }
+    },
+    "B": {
+      "up": {
+        "@immune_pan": 40,
+        "@b_cell": 60,
+        "@mhc_class_ii": 6,
+        "@immunoglobulin": 2
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.03,
+        "@endothelial": 0.02,
+        "@t_cell": 0.03,
+        "@cytotoxic": 0.03,
+        "@myeloid": 0.05,
+        "@nk": 0.03,
+        "@tcr_segments": 0.02
+      }
+    },
+    "plasma": {
+      "up": {
+        "@immune_pan": 12,
+        "@plasma": 120,
+        "@b_cell": 3,
+        "@immunoglobulin": 15
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.03,
+        "@endothelial": 0.02,
+        "@t_cell": 0.03,
+        "@cytotoxic": 0.03,
+        "@myeloid": 0.05,
+        "@mhc_class_ii": 0.3,
+        "MS4A1": 0.05,
+        "@tcr_segments": 0.02
+      }
+    },
+    "macrophage": {
+      "up": {
+        "@immune_pan": 35,
+        "@myeloid": 45,
+        "@macrophage": 50,
+        "@mhc_class_ii": 5,
+        "CD4": 8,
+        "S100A8": 12,
+        "S100A9": 12,
+        "FTL": 6,
+        "CTSB": 5
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.04,
+        "@endothelial": 0.02,
+        "@t_cell": 0.03,
+        "@b_cell": 0.03,
+        "@plasma": 0.05,
+        "@cytotoxic": 0.05,
+        "@immunoglobulin": 0.002,
+        "@tcr_segments": 0.02
+      }
+    },
+    "DC": {
+      "up": {
+        "@immune_pan": 35,
+        "@myeloid": 15,
+        "@dendritic": 60,
+        "@mhc_class_ii": 8
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.04,
+        "@endothelial": 0.02,
+        "@t_cell": 0.03,
+        "@b_cell": 0.04,
+        "@plasma": 0.05,
+        "@cytotoxic": 0.05,
+        "@macrophage": 0.2,
+        "@immunoglobulin": 0.002,
+        "@tcr_segments": 0.02
+      }
+    },
+    "CAF": {
+      "up": {
+        "@fibroblast": 25,
+        "@myofibroblast": 20
+      },
+      "down": {
+        "@epithelial": 0.02,
+        "@immune_pan": 0.03,
+        "@t_cell": 0.02,
+        "@cytotoxic": 0.02,
+        "@b_cell": 0.02,
+        "@plasma": 0.03,
+        "@myeloid": 0.03,
+        "@macrophage": 0.02,
+        "@dendritic": 0.03,
+        "@endothelial": 0.05,
+        "@nk": 0.02,
+        "@mhc_class_ii": 0.15,
+        "@immunoglobulin": 0.002,
+        "@tcr_segments": 0.02
+      }
+    },
+    "endothelial": {
+      "up": {
+        "@endothelial": 45,
+        "SPARCL1": 10,
+        "IFI27": 8
+      },
+      "down": {
+        "@epithelial": 0.02,
+        "@immune_pan": 0.03,
+        "@t_cell": 0.02,
+        "@cytotoxic": 0.02,
+        "@b_cell": 0.02,
+        "@plasma": 0.03,
+        "@myeloid": 0.03,
+        "@macrophage": 0.02,
+        "@dendritic": 0.03,
+        "@fibroblast": 0.12,
+        "@nk": 0.02,
+        "@mhc_class_ii": 0.3,
+        "@immunoglobulin": 0.002,
+        "@tcr_segments": 0.02
+      }
+    },
+    "NK": {
+      "up": {
+        "@immune_pan": 35,
+        "@cytotoxic": 40,
+        "@nk": 60
+      },
+      "down": {
+        "@epithelial": 0.01,
+        "@fibroblast": 0.03,
+        "@endothelial": 0.02,
+        "@b_cell": 0.03,
+        "@plasma": 0.05,
+        "@myeloid": 0.05,
+        "@t_cell": 0.08,
+        "CD3D": 0.02,
+        "CD3E": 0.02,
+        "CD3G": 0.02,
+        "CD8A": 0.1,
+        "CD4": 0.03,
+        "@immunoglobulin": 0.002,
+        "@tcr_segments": 0.02
+      }
+    }
+  },
+  "excluded_not_in_transcript_set": {
+    "genes": [
+      "SEPP1"
+    ],
+    "why": "SEPP1 is a stale alias for SELENOP, which is in the panel. It is listed rather than silently dropped: a panel entry that cannot take effect is how a profile comes to claim more than it delivers.",
+    "history": "Until 2026-11-19 this list also held IGHA1, IGHD, IGHG1, IGHG3, IGHM, IGKC, TRAC, TRBC1, TRBC2 and TRDC, because the annotation was built from protein_coding and lncRNA only and no multiplier could reach an IG_C_gene or TR_C_gene. `annotation.KEEP_TYPES` now carries those gene types -- 27,026 TPM of IG_C and 16,780 of IG_V in the cohort baseline -- so B and plasma cells have immunoglobulin and T cells have TRAC, and the genes are back in the panel."
+  }
+}

@@ -3246,3 +3246,288 @@ late one. Task 1 (ds-01) was left running, because that data did not move.
 The pre-rebuild bytes remain reproducible — the Sep 29 ds-02 germline VCF is intact in `~/raft/inputs`,
 the previous catalog is at `f8cc5a7`, and selection is seeded — so restoring the two staged files is a
 rebuild rather than a recovery. The owner chose to leave them and stage the new ds-02 as a whole.
+
+## 36. The 2026-11-18 audit: what it found in the reads, and what each fix forces
+
+`docs/audit-20261118-lens-v2-findings.md` is the audit; `docs/audit-20261118-response.md` answers it
+item by item. This section is the builder's view: what changed in the generator, and what has to be
+regenerated as a result.
+
+Three of the findings were measured **in the reads**, not inferred from a caller's behaviour, and they
+share a shape worth naming before the details. Each was invisible to the whole acceptance suite because
+every check in it compares a ratio **within one library**:
+
+* a somatic variant present in the normal cancels out of every tumour/normal allele-fraction ratio;
+* a chromosome at twice its proper depth is uniform, so it cancels out of every depth ratio;
+* one expression profile shared by every cell type cancels out of every per-cell-type comparison,
+  because there was never a per-cell-type comparison.
+
+A ratio is blind to a constant factor by construction. §24 recorded the same lesson for the normal
+library's absolute depth and the fix then was one check that is not a ratio; these are three more.
+
+### 36.1 The long-read normals carried every truncal somatic variant
+
+`derived.py` sets `clone = "T"` for a NORMAL source -- correct, a normal cell has no clone and the
+germline is the same on every copy -- and then handed that clone the full event set. So the only thing
+standing between somatic sequence and a normal long-read library was an argument nobody had guarded.
+
+Measured by the auditor at 33 truncal sites per dataset: pooled alt fraction **0.50 in all four
+long-read normals** (HiFi and ONT, both datasets) where the design says 0, and the tumour libraries
+inflated to 0.50 against a designed 0.336 because a tumour library's normal fraction carried them too.
+ClairS recalled **0 of about 2,000 truncal events** on HiFi and ONT in both datasets; subclone A on
+ds-01 HiFi recalled 0.71, so the caller was working.
+
+The structural events in the same loop were already guarded (`... if src != "NORMAL" else []`), which
+is why Severus still found 47 of 50 truncal SVs and only the small variants were wrong. The short-read
+path has had `use = [] if src == "NORMAL" else evs` since it was written, and `rna.py` guards too. This
+was the one path that did not, and it dates to at least `0a44310` (2026-10-03), so **every release back
+to 20261012 is affected**.
+
+The fix is the `use_events` guard in `derived.build_derived`. There is exactly one `realise` call in
+production code, and the partner-chromosome plans flow through it, so one guard covers the lot.
+
+**Forces: all four long-read WGS arms in both datasets.** The tumour arms too, because their normal
+fraction is wrong.
+
+### 36.2 chrX and chrY at full autosomal depth in two male datasets
+
+`CloneModel.base` is the autosomal baseline and was used as *the* baseline everywhere, so a male's
+non-PAR chrX and chrY were modelled as diploid. The germline genotypes were correctly haploid there --
+`combine_phase.py` has emitted haploid GTs since the baselines were built -- so the defect was purely
+dosage, which a genotype cannot show. ds-01 WGS normal measured chr1 29.8x, chrX 29.8x, chrY 30.4x, and
+Sequenza reported `female_flag TRUE` for both datasets.
+
+`CloneModel.base_at(chrom, pos, germline=)` now answers what a locus starts from. A male gets one copy
+of non-PAR chrX and one of chrY on haplotype 0; chrX's PARs keep two and **chrY's PARs get none**,
+because they are hard-masked to N in the analysis-set reference this project builds against (measured:
+N fraction 1.0000 across both, against 0.0000 for chrY outside them), so every PAR read a real male
+produces comes back on chrX. Giving chrY's PARs a copy would put three copies of PAR sequence into a
+reference that can only represent two.
+
+Everything that needed telling, in one place each: `source_plan` for both libraries, `CloneModel.cn`,
+`CloneModel.vaf` (the normal fraction contributes one copy there, not two), `cn_boundaries` (a PAR edge
+is a copy-number cut, or a long-read slice takes whichever side its probe landed on), `rna.dosage` and
+`molecules.MoleculePool._scale_for`. The last two take the baseline **at the locus**, so an X-linked
+gene is expressed at the cohort baseline rather than half of it -- dosage compensation makes male and
+female X expression comparable, and the TCGA baseline being scaled is a cohort median.
+
+A truncal variant on a male's single X is tier **`T_hem`**, not `T_LOH`: one haplotype having no copies
+is how he was born, and the expected VAF is the purity itself (0.70) against 0.54 for a real LOH site.
+The evidence grid now requires a diploid germline baseline, so the sex chromosomes cannot fill a `T_het`
+or `T_LOH` cell.
+
+**Forces: stage 1, and every DNA arm in both datasets** -- WES, short-read WGS, HiFi, ONT.
+
+### 36.3 One expression profile for all eleven cell types
+
+Covered in design §9.1. `molecules.CellTypeProfiles` applies a per-cell-type multiplier from
+`catalog/resources/cell_type_profiles.json`, the abundance table is now cached per `(cell_type, clone)`
+rather than per clone alone, and a roster cell type with no profile is a startup error rather than a
+silent fallback to the bulk baseline. `RnaBuilder` keeps every gene the panel names regardless of
+`--min-tpm`, because a marker's defining property is that it is near zero in a bulk tumour and the floor
+is exactly the filter that would drop it.
+
+**Forces: every RNA-family arm** -- bulk RNA, 10x GEX, 10x TCR, Kinnex bulk, Kinnex sc, ONT bulk RNA,
+ONT sc RNA. The cell ROSTER does not move: `tumor_fraction` is now declared in `design.yaml` at the
+0.35 it already used, and `composition_for(0.35)` is byte-identical to the shipped default, so barcodes,
+cell types, clones and clonotypes are unchanged.
+
+### 36.4 The smaller fixes, and what each one costs
+
+| Item | Change | Forces |
+|---|---|---|
+| T1 splice SNVs absent from the VCF | `make_truth_bundle.py` folds in `splice_causal.tsv`, flagged `SPLICE_CAUSAL`, with a VAF computed from the same clone model `cna.seg` uses | truth bundle only |
+| T2 `T_LOH` confined to the MHC | ds-02 gains a 4q LOH arm; `placement.low_mappability_windows` caps any named window at 25 % of a clonality tier | stage 1 |
+| T3 `A1` below detection | `detection_class` on every designed row, from `design.yaml` `detection:` | stage 1 (column only) |
+| T4 HLA baseline TPM | `expression_statistic: mean` for the whole baseline -- see §37.1, which supersedes the per-gene override this item first shipped | stage 1 + every RNA arm |
+| T5 sc tumour fraction | declared per dataset, value unchanged | nothing |
+| T6 no host-virus chimeric RNA | `rna_assembly._host_chimera`, geometry shared with the truth table through `junctions.CHIMERA_*` | every RNA arm |
+| T7 19 fusions / 99 SVs | largest-remainder allocation and spare candidates in both designers | stage 1 |
+
+On T6, the geometry is set by the chemistry and not by biology: `tenx.FIVE_PRIME_WINDOW` is 450 bp and
+R2 is 90 bp, so a junction at the 500 bp first chosen would have sat beyond anything the three 5'
+single-cell arms can reach and the chimera would have been invisible in exactly the libraries it was
+added for. At 200 bp of host leader the junction is well inside the window with ~250 bp of viral
+sequence after it.
+
+### 36.5 What now checks these
+
+| Stage | Checks | Cost |
+|---|---|---|
+| `jobs/24_accept_longread.sbatch` (new) | `accept_longread.py` on chr8, chr17 and chrX: the normal's pooled alt fraction at designed somatic sites must be at sequencing-error level, the tumour's must match the design per tier, and the sex chromosomes must be at half depth | 4 tasks, aligns 3 chromosomes x 2 libraries per task |
+| `22_accept_wgs` | `check_sex_chromosome_depth`, gated on chrX so it runs once per dataset, on both libraries | seconds |
+| `accept_single_cell.py` (new) | each truth cell type's canonical markers enriched against the strongest unrelated type, and the epithelial program off outside tumour cells | minutes, reads the molecule map |
+| `catalog/tests/test_audit_20261118.py` (new) | 27 tests, one per finding, no cluster and no data | 1 s |
+
+`accept_single_cell.py` carries its own marker list rather than reading
+`cell_type_profiles.json`. A check that reads its subject's own configuration tests that a file was
+loaded, not that the right thing is in it.
+
+The long-read stage is the one that did not exist in any form. `22_accept_wgs` reads the two
+short-read WGS libraries; `93_align_qc` aligns a sample of a long-read *tumour* and measures how the
+reads behave as reads. No check had ever opened a long-read normal, and none had asked what any
+long-read library *says*. That is why a defect this large lived in four delivered arms for three weeks
+and in the generator for six.
+
+### 36.6 Run order for the next release
+
+Stage 1 moves, so everything downstream of it moves. The one arm not forced by a generator fix is the
+exome -- but it IS forced by §36.2, because the sex-chromosome dosage applies to every DNA library.
+
+```bash
+./jobs/submit.sh 01_catalog.sbatch                 # T2, T3, T4, T7 and the G2 tier changes
+./jobs/submit.sh 02_background.sbatch              # must follow 01
+# then every arm: 10_wes, 12_rna, 20_wgs_illumina, 21_wgs_pacbio, 30/31 kinnex,
+# 32/33 tenx, 40/41/42 ont  -- see jobs/README.md for the full order
+./jobs/submit.sh 24_accept_longread.sbatch         # new; needs the merged long-read arms
+python3 catalog/tests/test_audit_20261118.py       # no cluster; run it before submitting anything
+```
+
+**Every catalog event id moves.** The designer's random stream is consumed differently by the SV
+allocation, the fusion backfill, the window cap and the diploid-baseline requirement in the grid, so
+`SNV-0001` in the next release is not `SNV-0001` in 20261102. That is normal for a stage-1 change and
+is the reason `which-catalog-scores-which-release` exists, but it means the 20261102 truth bundle
+cannot score the next release and vice versa.
+
+## 37. The six issues the audit response surfaced, and why each one was a measurement
+
+§36 answered `docs/audit-20261118-lens-v2-findings.md`. These six were found while doing that: five
+reported at the time and fixed afterwards, one fixed on the spot. None was in the audit, and each was
+settled by measuring rather than by reading the code, which matters because three of them looked like
+one thing and were another.
+
+### 37.1 The expression baseline was not a transcriptome
+
+A TPM profile sums to 1,000,000. That property survives an average over samples only if the average is
+linear -- the mean of a sum is the sum of the means, and a median is not additive. Summed over all
+197,044 transcripts of `resources/tcga_brca_basal.transcript_tpm.tsv.gz`:
+
+```
+sum of per-transcript median_tpm       743,417
+sum of per-transcript mean_tpm       1,000,000
+```
+
+So the baseline every RNA arm was built from held 74 % of a transcriptome, and the missing quarter was
+not spread evenly: it came off whichever genes split expression variably between isoforms, which is
+exactly when a per-transcript median understates the gene it belongs to. Per gene, mean/median is 1.27x
+at the median gene, 1.49x at p75 and 5.56x at p99.
+
+The audit's T4 named the MHC and fixed it with a per-gene override list. That was the right diagnosis
+applied too narrowly -- the MHC genes are the tail of this distribution, not a separate phenomenon, and
+the list corrected the genes somebody had looked at while leaving the same bias on all the others.
+`expression_statistic: mean` replaces it and the override list is gone, because two mechanisms for one
+decision drift apart.
+
+Cost: 86 % of genes do not change expression tier, and the 14 % that do all move up by one. What is
+given up is robustness to an outlier sample. For a baseline whose job is a plausible, correctly
+normalised profile rather than any one patient's, a total that adds up is worth more.
+
+**Forces: stage 1 and every RNA arm.**
+
+### 37.2 Immunoglobulin and T-cell-receptor genes were not in the transcriptome at all
+
+`annotation.parse_gtf` kept `protein_coding` and `lncRNA`. Measured against the cohort baseline, that
+left out 27,026 TPM of `IG_C_gene` and 16,780 of `IG_V_gene` -- 4.4 % of a real transcriptome,
+concentrated in the most abundant transcript family an immune-infiltrated tumour has. IGKC alone is
+11,480 TPM and would sit among the top transcripts in the library. Two of the eleven truth cell types
+had no defining transcript: B and plasma cells carried no immunoglobulin, T cells no TRAC.
+
+`KEEP_TYPES` now carries the IG and TR constant, variable and joining segments. The designer is
+untouched -- `representative_transcripts` keeps `protein_coding`, so nothing somatic is designed into a
+hypermutated locus, and the representative set is still 19,730 transcripts.
+
+**The cache was the trap.** `load_or_build` was keyed on a path alone, so on any machine that already
+had one, widening the gene types would have changed nothing at all: the loader would return the old
+transcript set and the only symptom would be a library quietly missing 4 % of its transcriptome. The
+cache now records the gene types it was built with and rebuilds when they differ, and is written
+through a temporary file and `os.replace` so two concurrent builds cannot read a half-written one.
+
+**Forces: the annotation cache, then every RNA arm.**
+
+### 37.3 A single cell was sampling every clone's genome at once
+
+The builder emits a separate transcript record per clone, each carrying that clone's germline and
+somatic edits in its sequence and that clone's copy number in its abundance. `MoleculePool._scale_for`
+selected across all of them, because the only clone marker in the transcript tuple is set for
+DESIGNED-class records and is empty for every reference transcript -- so there was nothing to select
+on. Measured on the delivered 20261102 bulk manifest, the reference records carry clone shares:
+
+```
+NORMAL 0.309   T 0.242   A 0.194   B 0.173   A1 0.083
+```
+
+So 69 % of the molecules a NORMAL cell drew came from tumour-clone records and carried somatic
+variants, and a clone-B tumour cell drew clone A's sequences. Per-cell CLONE FRACTIONS were right
+throughout, because those come from copy-number dosage -- which is why the audit found them correct and
+why this was invisible to every check that asked whether the single-cell libraries carried clone
+structure.
+
+The tuple now carries the record's clone as element 8 and a cell samples only its own; a tuple that
+cannot say is refused at construction rather than silently scoring every record zero and producing an
+empty library from a run that reported success.
+
+**Dosage was being applied twice, and that is the same defect.** The record's abundance is already
+`base_tpm * cn[hap]/sum(base_at) * w`, and `_scale_for` multiplied by the per-haplotype copy ratio
+again. On IGI-SYN-SEQ-02's MYC amplicon the hap1 record already holds 4.5x and was multiplied by a
+further 9x. The second multiplication is gone; `w` is constant within one clone's record set and
+cancels in the per-cell normalisation, which is what lets the abundance be used as it stands.
+
+**Forces: every single-cell arm.**
+
+### 37.4 Designed transcripts were not clone-weighted
+
+A reference transcript's abundance carries `* w`, the clone's share of sequenced molecules. A designed
+one did not: it was emitted at its full target TPM once per carrying clone. Measured on the delivered
+manifest, fusion CD74-ROS1 carried abundance 1.000 in each of T, A, A1 and B -- four times its target,
+against a reference gene's purity-weighted 0.70.
+
+That put the two sides of `reconcile_designed` in different units, which is what made §37.5 worse than
+it needed to be. Fixed by applying `w` in `add_designed`, as `add_transcripts` always did.
+
+**Forces: every RNA arm.**
+
+### 37.5 A splice target drawn without reference to its own gene
+
+The auditor left this open, unsure whether it was a units problem. It is not. `expressed_classes.py`
+drew `target_tumor_junction_tpm` as `rng.uniform(5, 80)`, with no reference to the gene, so it exceeded
+the gene's own expression in **23 of 30 IGI-SYN-SEQ-01 events and 20 of 30 in -02**. TSPYL2 is the
+clearest: gene 8.91 TPM, junction target 62.54.
+
+The isoform is reconciled as `redistribute`, which promises the gene's total is unchanged. A target
+above the budget drove the factor `(have - redistribute) / have` to zero, so the gene's wild-type
+transcripts went to **zero** and the gene came out expressed entirely as its novel isoform, at a level
+it never had. An isoform switch moves expression within a gene; the truth for it has to be stated that
+way.
+
+The target is now a drawn fraction of the gene, 0.20 to 0.70, recorded alongside it as
+`junction_fraction_of_gene`. `reconcile_designed` additionally refuses to zero a gene: over-budget
+records are scaled into `MAX_REDISTRIBUTE_SHARE` of it and the build log says so by name, because a
+truth table that overstates what the reads can carry is the failure this whole branch exists to remove.
+
+**Forces: stage 1 and every RNA arm.**
+
+### 37.6 Two validator defects, one of which hid the other
+
+`validate_catalog.py` could not be run on IGI-SYN-SEQ-02 at all. Owner decision D12 withholds
+reconstructed haplotype windows for an unconsented baseline and the designer writes the literal string
+`withheld`; the validator read that as sequence and failed all 874 rows on two checks. A wall of
+failures that are correct behaviour hides any failure that is not, and this was on the dataset whose
+baseline most needs checking.
+
+Underneath it, check 2 asserted that ALT sits at offset 20 of the mutant window. The window is the
+patient's HAPLOTYPE, so a germline indel upstream shifts it: `IGI-SYN-SEQ-01-IND-0155` sits at 19, and
+the check called that one correct row a defect while asserting nothing about where the other 872
+actually were. The card's caret was misplaced for the same reason.
+
+`diffcards.haplotype_offset` now computes the offset from the germline edits and verifies it against
+the window it produced, the designer records it as `window_variant_offset`, and the validator reads it
+from the row. Withheld windows are skipped, counted, and reported -- a run that checked nothing says so
+rather than printing a pass.
+
+**Forces: stage 1 for the new column; the validator fix is immediate.**
+
+### 37.7 What this adds to the rebuild
+
+Nothing new. §36.6 already required stage 1 and every arm, and all six of these land inside that. The
+one addition to the run order is that the **annotation cache is rebuilt**, which `01_catalog` does by
+itself the first time it runs; it costs a few minutes and prints that it is doing so.

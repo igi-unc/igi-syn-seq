@@ -9,6 +9,9 @@ transcript, or episomes, which add copies of the viral genome without a host jun
 """
 import random
 
+from .clones import detection_class
+from .junctions import CHIMERA_HOST_FLANK, CHIMERA_TPM_FRACTION
+
 CHR1TO6 = {f"chr{i}" for i in range(1, 7)}
 SV_TYPES = ["DEL", "DUP", "INV", "TRA", "INS"]
 MEI_FAMILIES = ["L1HS", "AluY", "SVA_E"]
@@ -121,6 +124,8 @@ class StructuralDesigner:
             "wes_visible": self._captured(chrom, start1) or self._captured(end_chrom, end_pos),
             "chr1to6": chrom in CHR1TO6 and end_chrom in CHR1TO6,
         }
+        ev["detection_class"], ev["expected_alt_reads_at_reference_depth"] = \
+            detection_class(vaf, self.cfg)
         self.events.append(ev)
         return ev
 
@@ -184,35 +189,70 @@ class StructuralDesigner:
                     "chrom": chrom, "integration_pos": pos, "haplotype": hap,
                     "expected_vaf_dna": round(vaf, 4), "tumor_cn_at_locus": round(tcn, 2),
                     "host_junction": f"{chrom}:{pos}|{spec['accession']}:1",
+                    # The host-virus chimeric TRANSCRIPT this integration produces, named here so the
+                    # truth bundle describes it and a consumer can look for it by id. Its geometry is
+                    # `junctions.CHIMERA_*`, shared with the RNA builder that emits it, so the table and
+                    # the reads cannot disagree about which molecule is meant.
+                    "chimeric_transcript": (
+                        f"{ev['event_id']}|{spec['name']}|host_chimera@{chrom}:{pos}"
+                        if spec.get("expressed") else ""),
+                    "chimeric_host_flank_bp": CHIMERA_HOST_FLANK if spec.get("expressed") else "",
+                    "chimeric_tpm_fraction": CHIMERA_TPM_FRACTION if spec.get("expressed") else "",
                     "wes_visible": self._captured(chrom, pos),
                     "chr1to6": chrom in CHR1TO6,
                 })
             else:
+                # An episome has no host junction and therefore no chimeric transcript.
                 ev.update({"chrom": "", "integration_pos": "", "haplotype": "", "expected_vaf_dna": "",
-                           "tumor_cn_at_locus": "", "host_junction": "", "wes_visible": False, "chr1to6": True})
+                           "tumor_cn_at_locus": "", "host_junction": "",
+                           "chimeric_transcript": "", "chimeric_host_flank_bp": "",
+                           "chimeric_tpm_fraction": "",
+                           "wes_visible": False, "chr1to6": True})
             self.viral.append(ev)
         return self.viral
 
     # ------------------------------------------------------------------ top level
+    @staticmethod
+    def _allocate(n, shares):
+        """Integer counts summing to EXACTLY `n`, the remainder going to the largest fractions.
+
+        Rounding each type independently does not sum to the total: with 100 SVs the non-coding half is
+        50, and `round(25*5/9) + round(20*5/9) + 3*round(15*5/9)` is 14 + 11 + 24 = 49. The plan was
+        therefore one entry short of the design before a single event was attempted, which is one of the
+        two reasons the delivered catalogs held 99 SVs against a design.yaml that asks for 100.
+        """
+        total = sum(shares.values())
+        raw = {k: n * v / total for k, v in shares.items()}
+        out = {k: int(v) for k, v in raw.items()}
+        rem = n - sum(out.values())
+        for k in sorted(raw, key=lambda k: (-(raw[k] - int(raw[k])), k))[:max(0, rem)]:
+            out[k] += 1
+        return out
+
     def design(self, n_total, clones, log=print):
         plan = []
         n_coding = max(1, n_total // 2)
         for i in range(n_coding):
             plan.append((self.rng.choice(["DEL", "DEL", "DUP", "INV"]), True, None))
         per_type = {"DEL": 25, "DUP": 20, "INV": 15, "TRA": 15, "INS": 15}
-        scale = (n_total - n_coding) / sum(per_type.values())
-        for t, n in per_type.items():
-            for _ in range(max(1, int(round(n * scale)))):
+        for t, n in self._allocate(n_total - n_coding, per_type).items():
+            for _ in range(n):
                 plan.append((t, False, self.rng.choice(SIZE_CLASSES)))
         self.rng.shuffle(plan)
+        # Spare candidates, so a site that cannot be placed is REPLACED rather than silently lost. The
+        # loop below stops at `n_total` either way, so these are only drawn on when something failed.
+        spare = [(self.rng.choice(["DEL", "DUP", "INV"]), False, self.rng.choice(SIZE_CLASSES))
+                 for _ in range(max(8, n_total // 5))]
         made = 0
-        for svtype, coding, size_class in plan:
+        for svtype, coding, size_class in plan + spare:
             if made >= n_total:
                 break
             clone = "T" if made < n_total // 2 else self.rng.choice(clones)
             if self.make_sv(svtype, clone, coding=coding, size_class=size_class):
                 made += 1
         log(f"  structural variants: {made}/{n_total}")
+        if made < n_total:
+            log(f"  WARNING: {n_total - made} structural variant(s) short of the design target")
         v = self.make_viruses(clones)
         log(f"  viral events: {len(v)}")
         return self.events
