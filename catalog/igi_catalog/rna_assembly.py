@@ -233,8 +233,15 @@ def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
         log("  [cta] cancer-testis list loaded but no pan-normal quant; cap NOT applied")
         cta_genes = set()
 
+    expr_normal = getattr(env, "expr_normal", None)
+    if expr_normal is None:
+        log("  [expression] NO matched-normal baseline configured; the normal fraction and every "
+            "non-tumour cell will carry the TUMOUR cohort's expression profile")
+    else:
+        log(f"  [expression] matched-normal baseline: {len(expr_normal.tx_tpm):,} transcripts, "
+            f"{expr_normal.total_tpm:,.0f} TPM total")
     rb = RnaBuilder(env, ds_cfg, weights, min_tpm=min_tpm, keep_genes=marker_genes,
-                    cta_genes=cta_genes, pan_normal=pan_normal)
+                    cta_genes=cta_genes, pan_normal=pan_normal, expr_normal=expr_normal)
     rb.index_events(snv_rows)
 
     # every transcript of an expressed gene, not just one per gene

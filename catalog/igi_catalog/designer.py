@@ -29,8 +29,16 @@ def build_env(paths, design, ds_name, verify_hla=True):
     tx = load_or_build(paths["gtf"], paths.get("annotation_cache"))
     rep = representative_transcripts(tx)
     genome = Genome(paths["reference_fasta"])
-    expr = Expression(paths["expression_tsv"], tx,
-                      statistic=design.get("expression_statistic", "mean"))
+    stat = design.get("expression_statistic", "mean")
+    expr = Expression(paths["expression_tsv"], tx, statistic=stat)
+    # The matched-normal baseline, used for the NORMAL fraction of the RNA libraries and for every
+    # non-tumour cell in the single-cell arms. Until 2026-11-20 there was only ONE baseline -- a bulk
+    # TUMOUR cohort -- and it was handed to every clone, so a cancer-testis antigen was expressed in a
+    # fibroblast at a tumour cell's level. The designer itself is unaffected: an expression tier
+    # describes what the TUMOUR does with the gene, which is what `expr` is for.
+    expr_normal = None
+    if paths.get("expression_tsv_normal"):
+        expr_normal = Expression(paths["expression_tsv_normal"], tx, statistic=stat)
     germline = Germline(paths["germline_vcf"][dcfg["baseline"]], sex=dcfg["sex"])
     ctx = ContextAnnotator(genome, germline, paths["exome_bed"], paths["rmsk_bed"], paths["segdups_bed"])
     clones = CloneModel(dcfg, paths["arms_bed"])
@@ -58,7 +66,8 @@ def build_env(paths, design, ds_name, verify_hla=True):
         print(f"[env] {ds_name}: HLA lost in clone {hla_loss.region['clone']} "
               f"({hla_loss.region['label']}): {', '.join(hla_lost)}; retained: {', '.join(hla_retained)}",
               flush=True)
-    return SimpleNamespace(tx=tx, rep=rep, genome=genome, expr=expr, germline=germline, ctx=ctx,
+    return SimpleNamespace(tx=tx, rep=rep, genome=genome, expr=expr, expr_normal=expr_normal,
+                           germline=germline, ctx=ctx,
                            clones=clones, netmhc=netmhc, hla=hla, hla_loss=hla_loss,
                            hla_retained=hla_retained, hla_lost=hla_lost, work=work)
 

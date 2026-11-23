@@ -785,5 +785,91 @@ def test_an_indel_that_left_aligns_onto_a_germline_variant_is_refused():
     assert drawn.overlaps_variant("chr1", npos, len(nref)), "the normalised span must be the one that overlaps"
 
 
+
+
+class _Expr:
+    """A two-gene expression baseline."""
+    def __init__(self, table):
+        self.tx_tpm = dict(table)
+        self.total_tpm = sum(table.values())
+
+    def transcript(self, tid, gene_id=None):
+        return self.tx_tpm.get(tid.split(".")[0], 0.0)
+
+
+def test_a_normal_cell_takes_the_matched_normal_expression_baseline():
+    """The NORMAL records are the (1 - purity) fraction of the RNA libraries and every non-tumour cell
+    of the single-cell arms. They were built from the same bulk TUMOUR cohort as the tumour clones, so
+    a cancer-testis antigen was expressed in a fibroblast at a tumour cell's level. Measured on the
+    matched normals, MAGEA3 runs 477x higher in tumour than normal; the baseline has to differ."""
+    from types import SimpleNamespace
+    from igi_catalog.rna import RnaBuilder
+    from igi_catalog.annotation import Transcript
+
+    t = Transcript("ENSTCTA.1", "ENSGCTA", "MAGEA3", "protein_coding", "chr1", "+", 1, 600)
+    t.exons = [(1, 600)]
+    genome = SimpleNamespace(seq=lambda c, s, e: "ACGT" * 200)
+    germline = SimpleNamespace(variants=lambda c, s, e: [])
+    env = SimpleNamespace(clones=_FlatClones(), genome=genome, germline=germline,
+                          expr=_Expr({"ENSTCTA": 100.0}))
+    rb = RnaBuilder(env, {}, {"T": 0.5, "NORMAL": 0.5}, min_tpm=0.01,
+                    expr_normal=_Expr({"ENSTCTA": 0.2}))
+    rb.add_transcripts([t], {})
+    got = {}
+    for r in rb.records:
+        got[r["clone"]] = got.get(r["clone"], 0.0) + r["abundance"]
+    # Each clone's share is split over two haplotypes and weighted; what matters is the RATIO.
+    assert got["NORMAL"] < got["T"] / 100, (
+        f"the normal fraction did not take the matched-normal baseline: {got}")
+
+    # With no normal baseline configured the old behaviour must be preserved exactly.
+    rb2 = RnaBuilder(env, {}, {"T": 0.5, "NORMAL": 0.5}, min_tpm=0.01)
+    rb2.add_transcripts([t], {})
+    got2 = {}
+    for r in rb2.records:
+        got2[r["clone"]] = got2.get(r["clone"], 0.0) + r["abundance"]
+    assert abs(got2["NORMAL"] - got2["T"]) < 1e-9, got2
+
+
+def test_the_shipped_normal_baseline_actually_silences_cancer_testis_antigens():
+    """A resource-level guard on the two tables themselves. If either is ever rebuilt from the wrong
+    columns -- every column of a TPM matrix sums to a million, so the totals cannot tell -- the CTA
+    separation collapses and this is what notices. The off-by-one that did exactly that on
+    2026-11-20 produced MKI67 at 1.04x tumour and a CTA set at 1.09x."""
+    import csv as _csv
+    import gzip as _gzip
+
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    res = os.path.join(here, "resources")
+    tum = os.path.join(res, "tcga_brca_basal.transcript_tpm.tsv.gz")
+    nor = os.path.join(res, "tcga_brca_normal.transcript_tpm.tsv.gz")
+    if not os.path.exists(nor):
+        print("    (no normal baseline installed; skipping)")
+        return
+
+    def load(path):
+        out = {}
+        with _gzip.open(path, "rt") as fh:
+            for r in _csv.DictReader(fh, delimiter="\t"):
+                out[r["transcript_id"].split(".")[0]] = float(r["mean_tpm"])
+        return out
+
+    T, N = load(tum), load(nor)
+    assert abs(sum(T.values()) - 1e6) < 2000, "the tumour baseline is not a transcriptome"
+    assert abs(sum(N.values()) - 1e6) < 2000, "the normal baseline is not a transcriptome"
+    # MAGEA3's transcripts, by bare ENST id, from GENCODE v37.
+    from igi_catalog.annotation import load_or_build
+    cache = os.environ.get("IGI_ANNOTATION_CACHE")
+    gtf = os.environ.get("IGI_GTF")
+    if not (cache and gtf and os.path.exists(cache)):
+        print("    (no annotation available; checked the totals only)")
+        return
+    tx = load_or_build(gtf, cache)
+    bars = {t.tid.split(".")[0] for t in tx.values() if t.gene_name == "MAGEA3"}
+    t_sum = sum(T.get(b, 0.0) for b in bars)
+    n_sum = sum(N.get(b, 0.0) for b in bars)
+    assert t_sum > 20 * max(n_sum, 0.01), f"MAGEA3 tumour {t_sum:.2f} vs normal {n_sum:.2f}"
+
+
 if __name__ == "__main__":
     sys.exit(_run())

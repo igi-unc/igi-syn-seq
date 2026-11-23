@@ -68,7 +68,7 @@ def dosage(clones, clone, chrom, pos):
 
 class RnaBuilder:
     def __init__(self, env, ds_cfg, clone_weights, min_tpm=0.5, keep_genes=None,
-                 cta_genes=None, pan_normal=None):
+                 cta_genes=None, pan_normal=None, expr_normal=None):
         self.env = env
         self.cfg = ds_cfg
         self.weights = clone_weights
@@ -103,6 +103,7 @@ class RnaBuilder:
         # already applies to the designed CTAs, so the two cannot disagree.
         self.cta_genes = set(cta_genes or ())
         self.pan_normal = pan_normal or {}
+        self.expr_normal = expr_normal
         self.cta_capped = 0
         self.records = []          # (id, clone, hap, sequence, abundance)
         self.ase_by_gene = {}
@@ -134,18 +135,31 @@ class RnaBuilder:
         """Reference transcripts, rebuilt on both haplotypes of every clone."""
         for t in transcripts:
             base = self.env.expr.transcript(t.tid, t.gene_id)
-            if (base < self.min_tpm and t.gene_name not in self.events_by_gene
+            # A transcript the TUMOUR barely expresses can still be the thing a normal cell is made
+            # of -- that is what a cell-type marker IS -- so the floor has to consider both baselines
+            # or the normal records would be dropped before the normal baseline could speak.
+            floor_tpm = base if self.expr_normal is None else \
+                max(base, self.expr_normal.transcript(t.tid, t.gene_id))
+            if (floor_tpm < self.min_tpm and t.gene_name not in self.events_by_gene
                     and t.gene_name not in self.keep_genes
                     and not (self.keep_prefixes and t.gene_name.startswith(self.keep_prefixes))):
                 continue
             mid = (t.start + t.end) // 2
-            # What this transcript is allowed to reach in a non-tumour cell. Every non-tumour cell
-            # type draws NORMAL records, so one cap here covers the bulk normal library, the normal
-            # fraction of the tumour library and every non-tumour cell in the single-cell arms.
-            normal_base = base
+            # What this transcript reaches in a non-tumour cell, from the MATCHED-NORMAL cohort
+            # rather than the tumour one. Every non-tumour cell type draws NORMAL records, so this
+            # one line covers the normal fraction of the bulk libraries and every non-tumour cell of
+            # the single-cell arms. A tumour cohort's profile does not describe them: its signal
+            # includes the tumour cells of those bulk samples, which is how a cancer-testis antigen
+            # reached a fibroblast at a tumour cell's level. With no normal baseline configured this
+            # falls back to the tumour one -- the old behaviour, which the caller logs as such.
+            normal_base = base if self.expr_normal is None else \
+                self.expr_normal.transcript(t.tid, t.gene_id)
+            # The pan-normal ceiling stays on top of it. Adjacent-normal breast is not pristine --
+            # field effects and a little tumour in the block both push CTA signal into it -- so a
+            # transcript is still not allowed above what normal tissue anywhere actually shows.
             if t.gene_name in self.cta_genes:
-                capped = min(base, float(self.pan_normal.get(t.tid.split(".")[0], 0.0)))
-                if capped < base:
+                capped = min(normal_base, float(self.pan_normal.get(t.tid.split(".")[0], 0.0)))
+                if capped < normal_base:
                     self.cta_capped += 1
                 normal_base = capped
             ase, mut_hap, ase_clone = self.ase_by_gene.get(t.gene_name, (None, None, None))
