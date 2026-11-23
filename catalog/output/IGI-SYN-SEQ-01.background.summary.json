@@ -1,7 +1,7 @@
 {
   "dataset": "IGI-SYN-SEQ-01",
   "n": 2926,
-  "runtime_s": 68,
+  "runtime_s": 56,
   "mut_per_mb": 1.0,
   "signatures": {
     "SBS3": 0.6,
@@ -20,11 +20,12 @@
     "A1": 169
   },
   "by_clonality_tier": {
-    "T_het": 1505,
+    "T_het": 1403,
     "B": 381,
     "A": 636,
     "A1": 169,
-    "T_LOH": 235
+    "T_LOH": 235,
+    "T_hem": 102
   },
   "by_consequence": {
     "non_coding": 2871,

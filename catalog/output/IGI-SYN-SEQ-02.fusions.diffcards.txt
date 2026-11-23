@@ -1,36 +1,50 @@
 # IGI-SYN-SEQ-02 designed gene fusions: junction cards (design v0.1, seed 20260925)
 
-## IGI-SYN-SEQ-02-FUS-0001  KIF5B-RET in_frame
-  fusion    KIF5B(ex1-14) :: RET(ex11-end)  INV  in-frame
-  DNA       chr10:32031065(-) -> chr10:43114472(+)
-  5' parent  ...GATGAATTGAATCAGAAATCG | GCAACTTTAGCGAGTATAGAT...   (KIF5B continues)
-  3' parent  ...GCGAGCCCGAAGACATCCAGG | ATCCACTGTGCGACGAGCTGT...   (RET continues)
-  fusion     ...GATGAATTGAATCAGAAATCG | ATCCACTGTGCGACGAGCTGT...
+## IGI-SYN-SEQ-02-FUS-0001  EWSR1-FLI1 in_frame
+  fusion    EWSR1(ex1-11) :: FLI1(ex5-end)  TRA  in-frame
+  DNA       chr22:29292643(+) -> chr11:128781954(+)
+  5' parent  ...AAGCAGTGTGGGGTTGTTAAG | ATGAACAAGAGAACTGGGCAA...   (EWSR1 continues)
+  3' parent  ...ACCTCAGTTACCTCAGGGAAA | GTTCACTGCTGGCCTATAATA...   (FLI1 continues)
+  fusion     ...AAGCAGTGTGGGGTTGTTAAG | GTTCACTGCTGGCCTATAATA...
                                      ^ junction
-  protein   fusion length 537 aa, junction at aa 528
-  junction  LLSDELNQKSIHCATSCAAR
+  protein   fusion length 405 aa, junction at aa 389
+  junction  DFFKQCGVVKVHCWPIIQPPT
                       ^
-  peptide   ELNQKSIHC HLA-B*08:01 rank 0.839
+  peptide   VVKVHCWPI HLA-B*08:01 rank 2.417
   VAF       0.3103
   clone     T (T_het)
 
-## IGI-SYN-SEQ-02-FUS-0002  MYB-NFIB in_frame
-  fusion    MYB(ex1-8) :: NFIB(ex6-end)  TRA  in-frame
-  DNA       chr6:135194500(+) -> chr9:14146831(-)
+## IGI-SYN-SEQ-02-FUS-0002  PAX3-FOXO1 in_frame
+  fusion    PAX3(ex1-5) :: FOXO1(ex2-end)  TRA  in-frame
+  DNA       chr2:222232058(-) -> chr13:40560893(-)
+  5' parent  ...CTCACCGAGGCCCGAGTACAG | GTCTGGTTTAGCAACCGCCGT...   (PAX3 continues)
+  3' parent  ...AACAGCTCGGCGGGCTGGAAG | AATTCAATTCGTCATAATCTG...   (FOXO1 continues)
+  fusion     ...CTCACCGAGGCCCGAGTACAG | AATTCAATTCGTCATAATCTG...
+                                     ^ junction
+  protein   fusion length 709 aa, junction at aa 265
+  junction  RAKLTEARVQNSIRHNLSLHS
+                      ^
+  peptide   ARVQNSIRH HLA-B*27:05 rank 0.388
+  VAF       0.3103
+  clone     T (T_het)
+
+## IGI-SYN-SEQ-02-FUS-0003  MYB-NFIB in_frame
+  fusion    MYB(ex1-8) :: NFIB(ex7-end)  TRA  in-frame
+  DNA       chr6:135195270(+) -> chr9:14139407(-)
   5' parent  ...AAAGGACAGCAGGTGCTACCA | ACACAGAACCACACATGCAGC...   (MYB continues)
-  3' parent  ...TCTGTCTTCTCCACCAAGCAG | CAAAAGACCCAAAACTATATC...   (NFIB continues)
-  fusion     ...AAAGGACAGCAGGTGCTACCA | CAAAAGACCCAAAACTATATC...
+  3' parent  ...CATGGCACGAAAGAGATCAAG | ATATGTCTTCTCCGACTACTA...   (NFIB continues)
+  fusion     ...AAAGGACAGCAGGTGCTACCA | ATATGTCTTCTCCGACTACTA...
                                      ^ junction
-  protein   fusion length 325 aa, junction at aa 317
-  junction  NELKGQQVLPQKTQNYIHR
+  protein   fusion length 323 aa, junction at aa 317
+  junction  NELKGQQVLPICLLRLL
                       ^
-  peptide   VLPQKTQNY HLA-C*01:02 rank 0.402
+  peptide   VLPICLLRL HLA-C*01:02 rank 0.367
   VAF       0.3103
   clone     T (T_het)
 
-## IGI-SYN-SEQ-02-FUS-0003  MAGI3-AKT3 in_frame
+## IGI-SYN-SEQ-02-FUS-0004  MAGI3-AKT3 in_frame
   fusion    MAGI3(ex1-11) :: AKT3(ex6-end)  INV  in-frame
-  DNA       chr1:113644277(+) -> chr1:243615605(-)
+  DNA       chr1:113645304(+) -> chr1:243624542(-)
   5' parent  ...CCAACCAAAACTGCCAAAATG | AAAACAGATAAAAAGGAAAAT...   (MAGI3 continues)
   3' parent  ...AAAGAAGTCATTATTGCAAAG | GATGAAGTGGCACACACTCTA...   (AKT3 continues)
   fusion     ...CCAACCAAAACTGCCAAAATG | GATGAAGTGGCACACACTCTA...
@@ -42,145 +56,131 @@
   VAF       0.3103
   clone     T (T_het)
 
-## IGI-SYN-SEQ-02-FUS-0004  NAB2-STAT6 in_frame
-  fusion    NAB2(ex1-4) :: STAT6(ex11-end)  INV  in-frame
-  DNA       chr12:57093007(+) -> chr12:57103096(-)
-  5' parent  ...CTGAAGAAGCTGAAACAAGAG | GTTGGAGAACAGAGTCACCCT...   (NAB2 continues)
-  3' parent  ...AAACTCCCCATCCAGCTCCAG | GCCCTGTCTCTGCCCCTGGTG...   (STAT6 continues)
-  fusion     ...CTGAAGAAGCTGAAACAAGAG | GCCCTGTCTCTGCCCCTGGTG...
+## IGI-SYN-SEQ-02-FUS-0005  KIF5B-RET in_frame
+  fusion    KIF5B(ex1-14) :: RET(ex11-end)  INV  in-frame
+  DNA       chr10:32030939(-) -> chr10:43114437(+)
+  5' parent  ...GATGAATTGAATCAGAAATCG | GCAACTTTAGCGAGTATAGAT...   (KIF5B continues)
+  3' parent  ...GCGAGCCCGAAGACATCCAGG | ATCCACTGTGCGACGAGCTGT...   (RET continues)
+  fusion     ...GATGAATTGAATCAGAAATCG | ATCCACTGTGCGACGAGCTGT...
                                      ^ junction
-  protein   fusion length 824 aa, junction at aa 382
-  junction  GPPLKKLKQEALSLPLVVIVH
+  protein   fusion length 537 aa, junction at aa 528
+  junction  LLSDELNQKSIHCATSCAAR
                       ^
-  peptide   LKKLKQEAL HLA-B*08:01 rank 0.09
+  peptide   ELNQKSIHC HLA-B*08:01 rank 0.839
   VAF       0.3103
   clone     T (T_het)
 
-## IGI-SYN-SEQ-02-FUS-0005  SEC16A-NOTCH1 in_frame
-  fusion    SEC16A(ex1-15) :: NOTCH1(ex19-end)  DUP  in-frame
-  DNA       chr9:136458031(-) -> chr9:136509583(-)
-  5' parent  ...TGCCCCCTGCCTAGTTTCCAG | GTGTTTAAGTTCATCTACTCC...   (SEC16A continues)
-  3' parent  ...CACGCCTGACTGCACAGAGAG | CTCCTGCTTCAACGGTGGCAC...   (NOTCH1 continues)
-  fusion     ...TGCCCCCTGCCTAGTTTCCAG | CTCCTGCTTCAACGGTGGCAC...
+## IGI-SYN-SEQ-02-FUS-0006  FGFR3-TACC3 in_frame
+  fusion    FGFR3(ex1-8) :: TACC3(ex10-end)  DUP  in-frame
+  DNA       chr4:1804559(+) -> chr4:1739690(+)
+  5' parent  ...CGCTTCCCGCTCAAGCGACAG | GTGTCCCTGGAGTCCAACGCG...   (FGFR3 continues)
+  3' parent  ...CAGAAGGACCTGGATGCAGTG | GTAAAGGCGACACAGGAGGAG...   (TACC3 continues)
+  fusion     ...CGCTTCCCGCTCAAGCGACAG | GTAAAGGCGACACAGGAGGAG...
                                      ^ junction
-  protein   fusion length 1836 aa, junction at aa 1804
-  junction  AETCPLPSFQLLLQRWHLRGR
+  protein   fusion length 613 aa, junction at aa 423
+  junction  KISRFPLKRQVKATQEENREL
                       ^
-  peptide   TCPLPSFQL HLA-C*01:02 rank 0.077
+  peptide   FPLKRQVKA HLA-B*08:01 rank 0.114
   VAF       0.3103
   clone     T (T_het)
 
-## IGI-SYN-SEQ-02-FUS-0006  EML4-ALK in_frame
-  fusion    EML4(ex1-12) :: ALK(ex15-end)  INV  in-frame
-  DNA       chr2:42295291(+) -> chr2:29232476(-)
-  5' parent  ...AGAAAACAGGGAATTTTTGGG | AAATATGAAAAGCCAAAATTT...   (EML4 continues)
-  3' parent  ...GGAGCCACCTACGTATTTAAG | ATGAAGGATGGAGTGCCGGTG...   (ALK continues)
-  fusion     ...AGAAAACAGGGAATTTTTGGG | ATGAAGGATGGAGTGCCGGTG...
+## IGI-SYN-SEQ-02-FUS-0007  FGFR2-BICC1 in_frame
+  fusion    FGFR2(ex1-8) :: BICC1(ex11-end)  INV  in-frame
+  DNA       chr10:121515097(-) -> chr10:58798379(+)
+  5' parent  ...CCCCTGCGGAGACAGGTAACA | GTTTCGGCTGAGTCCAGCTCC...   (FGFR2 continues)
+  3' parent  ...GCCTTGGACTCACTGGACTAG | GTCTTTTGGGACCCACCACCT...   (BICC1 continues)
+  fusion     ...CCCCTGCGGAGACAGGTAACA | GTCTTTTGGGACCCACCACCT...
                                      ^ junction
-  protein   fusion length 1242 aa, junction at aa 452
-  junction  SLTRKQGIFGMKDGVPVPLII
+  protein   fusion length 438 aa, junction at aa 430
+  junction  KRIPLRRQVTVFWDPPPYL
                       ^
-  peptide   TRKQGIFGM HLA-B*27:05 rank 0.071
-  VAF       0.3103
-  clone     T (T_het)
-
-## IGI-SYN-SEQ-02-FUS-0007  BCR-ABL1 in_frame
-  fusion    BCR(ex1-10) :: ABL1(ex7-end)  TRA  in-frame
-  DNA       chr22:23285237(+) -> chr9:130874853(+)
-  5' parent  ...AATGACATCCAGAGAGAGAAG | AGGGCGAACAAGGGCAGCAAG...   (BCR continues)
-  3' parent  ...GAAGAAAAACTTCATCCACAG | AGATCTTGCTGCCCGAAACTG...   (ABL1 continues)
-  fusion     ...AATGACATCCAGAGAGAGAAG | AGATCTTGCTGCCCGAAACTG...
-                                     ^ junction
-  protein   fusion length 820 aa, junction at aa 803
-  junction  QIKNDIQREKRSCCPKLPGRG
-                      ^
-  peptide   KRSCCPKLPGR HLA-B*27:05 rank 0.878
-  VAF       0.3103
-  clone     T (T_het)
-
-## IGI-SYN-SEQ-02-FUS-0008  EWSR1-FLI1 in_frame
-  fusion    EWSR1(ex1-11) :: FLI1(ex4-end)  TRA  in-frame
-  DNA       chr22:29293588(+) -> chr11:128772719(+)
-  5' parent  ...AAGCAGTGTGGGGTTGTTAAG | ATGAACAAGAGAACTGGGCAA...   (EWSR1 continues)
-  3' parent  ...GGAGAGTCATCGTCCCCGCAG | ACCCCACACTGTGGACACAGG...   (FLI1 continues)
-  fusion     ...AAGCAGTGTGGGGTTGTTAAG | ACCCCACACTGTGGACACAGG...
-                                     ^ junction
-  protein   fusion length 397 aa, junction at aa 389
-  junction  DFFKQCGVVKTPHCGHRSM
-                      ^
-  peptide   TPHCGHRSM HLA-B*08:01 rank 0.472
-  VAF       0.0466
-  clone     B (B)
-
-## IGI-SYN-SEQ-02-FUS-0009  PAX3-FOXO1 in_frame
-  fusion    PAX3(ex1-5) :: FOXO1(ex2-end)  TRA  in-frame
-  DNA       chr2:222230163(-) -> chr13:40664554(-)
-  5' parent  ...CTCACCGAGGCCCGAGTACAG | GTCTGGTTTAGCAACCGCCGT...   (PAX3 continues)
-  3' parent  ...AACAGCTCGGCGGGCTGGAAG | AATTCAATTCGTCATAATCTG...   (FOXO1 continues)
-  fusion     ...CTCACCGAGGCCCGAGTACAG | AATTCAATTCGTCATAATCTG...
-                                     ^ junction
-  protein   fusion length 709 aa, junction at aa 265
-  junction  RAKLTEARVQNSIRHNLSLHS
-                      ^
-  peptide   ARVQNSIRH HLA-B*27:05 rank 0.388
-  VAF       0.0543
-  clone     A (A)
-
-## IGI-SYN-SEQ-02-FUS-0010  FGFR3-TACC3 out_of_frame
-  fusion    FGFR3(ex1-9) :: TACC3(ex9-end)  DUP  out-of-frame
-  DNA       chr4:1805140(+) -> chr4:1737520(+)
-  5' parent  ...ATGGGAGCTGTCTCGGGCCCG | GCTGACCCTGGGCAAGCCCCT...   (FGFR3 continues)
-  3' parent  ...TTGGGAGCACTGGACATTCCT | GTGCCAGGCCCACCCCCAGGT...   (TACC3 continues)
-  fusion     ...ATGGGAGCTGTCTCGGGCCCG | GTGCCAGGCCCACCCCCAGGT...
-                                     ^ junction
-  protein   fusion length 491 aa, junction at aa 471
-  junction  ADPKWELSRARCQAHPQVFPR
-                      ^
-  peptide   ARCQAHPQVF HLA-B*27:05 rank 0.398
-  VAF       0.0543
-  clone     A (A)
-
-## IGI-SYN-SEQ-02-FUS-0011  ETV6-NTRK3 out_of_frame
-  fusion    ETV6(ex1-4) :: NTRK3(ex12-end)  TRA  out-of-frame
-  DNA       chr12:11853596(+) -> chr15:88033073(-)
-  5' parent  ...TGCATCAGAACCATGAAGAAG | ATAACTGTGTCCAGAGGACCC...   (ETV6 continues)
-  3' parent  ...GGTCCAAATTTGGAATGAAGG | GTCCCGTGGCTGTCATCAGTG...   (NTRK3 continues)
-  fusion     ...TGCATCAGAACCATGAAGAAG | GTCCCGTGGCTGTCATCAGTG...
-                                     ^ junction
-  protein   fusion length 553 aa, junction at aa 155
-  junction  EVILHQNHEEGPVAVISGEED
-                      ^
-  peptide   NHEEGPVAV HLA-C*07:01 rank 2.699
-  VAF       0.0466
-  clone     B (B)
-
-## IGI-SYN-SEQ-02-FUS-0012  FGFR2-BICC1 out_of_frame
-  fusion    FGFR2(ex1-9) :: BICC1(ex12-end)  INV  out-of-frame
-  DNA       chr10:121503779(-) -> chr10:58799045(+)
-  5' parent  ...ATGGGAGTTTCCAAGAGATAA | GCTGACACTGGGCAAGCCCCT...   (FGFR2 continues)
-  3' parent  ...CTAATACTTCAAGTGCCACAG | GTTTTTCTGCTATACCACACC...   (BICC1 continues)
-  fusion     ...ATGGGAGTTTCCAAGAGATAA | GTTTTTCTGCTATACCACACC...
-                                     ^ junction
-  protein   fusion length 498 aa, junction at aa 480
-  junction  EDPKWEFPRDKFFCYTTPYDS
-                      ^
-  peptide   FPRDKFFCY HLA-B*08:01 rank 0.481
+  peptide   VFWDPPPYL HLA-C*07:01 rank 0.087
   VAF       0.0788
   clone     A (A)
 
-## IGI-SYN-SEQ-02-FUS-0013  CD74-ROS1 out_of_frame
-  fusion    CD74(ex1-6) :: ROS1(ex25-end)  TRA  out-of-frame
-  DNA       chr5:150403549(-) -> chr6:117358965(-)
-  5' parent  ...CCACTGACGCTCCACCGAAAG | TACTGACCAAGTGCCAGGAAG...   (CD74 continues)
-  3' parent  ...CACAATCGCTCTAGCTCTGAG | CTTTTCCAAGATTCACTGGTT...   (ROS1 continues)
-  fusion     ...CCACTGACGCTCCACCGAAAG | CTTTTCCAAGATTCACTGGTT...
+## IGI-SYN-SEQ-02-FUS-0008  BCR-ABL1 in_frame
+  fusion    BCR(ex1-10) :: ABL1(ex6-end)  TRA  in-frame
+  DNA       chr22:23286913(+) -> chr9:130872657(+)
+  5' parent  ...AATGACATCCAGAGAGAGAAG | AGGGCGAACAAGGGCAGCAAG...   (BCR continues)
+  3' parent  ...CTAACCTGGTGCAGCTCCTTG | GGGTCTGCACCCGGGAGCCCC...   (ABL1 continues)
+  fusion     ...AATGACATCCAGAGAGAGAAG | GGGTCTGCACCCGGGAGCCCC...
                                      ^ junction
-  protein   fusion length 216 aa, junction at aa 209
-  junction  EQKPTDAPPKAFPRFTGF
+  protein   fusion length 817 aa, junction at aa 803
+  junction  QIKNDIQREKGSAPGSPRSIS
                       ^
-  peptide   KAFPRFTGF HLA-C*07:01 rank 0.163
+  peptide   KGSAPGSPRSI HLA-C*01:02 rank 0.914
+  VAF       0.0466
+  clone     B (B)
+
+## IGI-SYN-SEQ-02-FUS-0009  CD74-ROS1 in_frame
+  fusion    CD74(ex1-4) :: ROS1(ex24-end)  TRA  in-frame
+  DNA       chr5:150406184(-) -> chr6:117360277(-)
+  5' parent  ...CATGTGATGCACCTGCTCCAG | AATGCTGACCCCCTGAAGGTG...   (CD74 continues)
+  3' parent  ...TTGTAAAGTCTACAACATCAG | AAATCAACCCATTTCCTCACC...   (ROS1 continues)
+  fusion     ...CATGTGATGCACCTGCTCCAG | AAATCAACCCATTTCCTCACC...
+                                     ^ junction
+  protein   fusion length 155 aa, junction at aa 148
+  junction  TEDHVMHLLQKSTHFLTS
+                      ^
+  peptide   HLLQKSTHF HLA-B*08:01 rank 0.064
   VAF       0.1837
   clone     T (T_het)
+
+## IGI-SYN-SEQ-02-FUS-0010  NAB2-STAT6 out_of_frame
+  fusion    NAB2(ex1-3) :: STAT6(ex13-end)  INV  out-of-frame
+  DNA       chr12:57092697(+) -> chr12:57100875(-)
+  5' parent  ...GTCCTCCTTGAAGGGCTCCAG | GCTTCACCCTGAAGAACTGGG...   (NAB2 continues)
+  3' parent  ...TCCTGGTCGCAGTTCAACAAG | GAGATCCTGCTGGGCCGTGGC...   (STAT6 continues)
+  fusion     ...GTCCTCCTTGAAGGGCTCCAG | GAGATCCTGCTGGGCCGTGGC...
+                                     ^ junction
+  protein   fusion length 396 aa, junction at aa 364
+  junction  STYLSSLKGSRRSCWAVASPF
+                      ^
+  peptide   RRSCWAVASPF HLA-B*27:05 rank 0.452
+  VAF       0.0466
+  clone     B (B)
+
+## IGI-SYN-SEQ-02-FUS-0011  ETV6-NTRK3 out_of_frame
+  fusion    ETV6(ex1-4) :: NTRK3(ex11-end)  TRA  out-of-frame
+  DNA       chr12:11853593(+) -> chr15:88126404(-)
+  5' parent  ...TGCATCAGAACCATGAAGAAG | ATAACTGTGTCCAGAGGACCC...   (ETV6 continues)
+  3' parent  ...CCAGAAGAAGACACTTTTGGG | GTATCCATAGCAGTTGGACTT...   (NTRK3 continues)
+  fusion     ...TGCATCAGAACCATGAAGAAG | GTATCCATAGCAGTTGGACTT...
+                                     ^ junction
+  protein   fusion length 196 aa, junction at aa 155
+  junction  EVILHQNHEEGIHSSWTCCFC
+                      ^
+  peptide   HEEGIHSSW HLA-A*01:01 rank 3.234
+  VAF       0.0543
+  clone     A (A)
+
+## IGI-SYN-SEQ-02-FUS-0012  SEC16A-NOTCH1 out_of_frame
+  fusion    SEC16A(ex1-14) :: NOTCH1(ex18-end)  DUP  out-of-frame
+  DNA       chr9:136459440(-) -> chr9:136510005(-)
+  5' parent  ...CTTAATCGGATCCAATCACAG | TTTGCCATTCTTAAAGTTCGC...   (SEC16A continues)
+  3' parent  ...ACATCGACGACTGCCGGCCCA | ACCCGTGTCACAACGGGGGCT...   (NOTCH1 continues)
+  fusion     ...CTTAATCGGATCCAATCACAG | ACCCGTGTCACAACGGGGGCT...
+                                     ^ junction
+  protein   fusion length 1796 aa, junction at aa 1768
+  junction  TKLVLIGSNHRPVSQRGLLHR
+                      ^
+  peptide   HRPVSQRGL HLA-C*07:01 rank 0.212
+  VAF       0.0155
+  clone     A1 (A1)
+
+## IGI-SYN-SEQ-02-FUS-0013  TMPRSS2-ERG out_of_frame
+  fusion    TMPRSS2(ex1-7) :: ERG(ex6-end)  DEL  out-of-frame
+  DNA       chr21:41474402(-) -> chr21:38402339(-)
+  5' parent  ...TGGTTTCTTTACGCTGTATAG | CCTGCGGGGTCAACTTGAACT...   (TMPRSS2 continues)
+  3' parent  ...TAATGCATGCTAGAAACACAG | GGGGTGCAGCTTTTATTTTCC...   (ERG continues)
+  fusion     ...TGGTTTCTTTACGCTGTATAG | GGGGTGCAGCTTTTATTTTCC...
+                                     ^ junction
+  protein   fusion length 497 aa, junction at aa 243
+  junction  SKAVVSLRCIGGAAFIFPNTS
+                      ^
+  peptide   LRCIGGAAF HLA-B*27:05 rank 0.944
+  VAF       0.0543
+  clone     A (A)
 
 ## IGI-SYN-SEQ-02-FUS-0014  SLC45A3-ELK4 readthrough
   fusion    SLC45A3(ex1-3) :: ELK4(ex3-end)  none  in-frame
@@ -196,72 +196,86 @@
   VAF       n/a (no DNA breakpoint)
   clone     T (T_het)
 
-## IGI-SYN-SEQ-02-FUS-0015  TSNAX-DISC1 readthrough
-  fusion    TSNAX(ex1-5) :: DISC1(ex6-end)  none  in-frame
+## IGI-SYN-SEQ-02-FUS-0015  CTBS-GNG5 readthrough
+  fusion    CTBS(ex1-3) :: GNG5(ex2-end)  none  in-frame
   DNA       none (read-through transcript; tumor-associated)
-  5' parent  ...AATGGGAAAGAAAATAAAACT | CCCTCCTCTGATGCACAGGAT...   (TSNAX continues)
-  3' parent  ...CAGGAAAAGCAGCAGCTACAG | AAAGAAATCGAAGCTCTCCAA...   (DISC1 continues)
-  fusion     ...AATGGGAAAGAAAATAAAACT | AAAGAAATCGAAGCTCTCCAA...
+  5' parent  ...CGTGAAATTGAGGGATCACAG | GTAACCTTTGATGTAGCTTGG...   (CTBS continues)
+  3' parent  ...GCCGGACTCAACCGCGTAAAA | GTTTCCCAGGCAGCTGCAGAC...   (GNG5 continues)
+  fusion     ...CGTGAAATTGAGGGATCACAG | GTTTCCCAGGCAGCTGCAGAC...
                                      ^ junction
-  protein   fusion length 553 aa, junction at aa 166
-  junction  TEDNGKENKTKEIEALQARMF
+  protein   fusion length 216 aa, junction at aa 176
+  junction  SFHREIEGSQVSQAAADLKQF
                       ^
-  peptide   ENKTKEIEAL HLA-B*08:01 rank 0.731
+  peptide   QVSQAAADL HLA-C*01:02 rank 3.803
   VAF       n/a (no DNA breakpoint)
-  clone     A1 (A1)
-
-## IGI-SYN-SEQ-02-FUS-0016  FAM120A-ARF3 in_frame_novel
-  fusion    FAM120A(ex1-12) :: ARF3(ex3-end)  TRA  in-frame
-  DNA       chr9:93550732(+) -> chr12:48939800(-)
-  5' parent  ...GATCAGCTCCAGGAGCTCAAG | ATTGAGAACCTAGATCCCCGA...   (FAM120A continues)
-  3' parent  ...ACTACTTCCAGAACACCCAAG | GGTTGATATTTGTGGTCGACA...   (ARF3 continues)
-  fusion     ...GATCAGCTCCAGGAGCTCAAG | GGTTGATATTTGTGGTCGACA...
-                                     ^ junction
-  protein   fusion length 759 aa, junction at aa 759
-  junction  YEPDQLQELKG
-                      ^
-  peptide   YEPDQLQELKG HLA-A*01:01 rank 33.619
-  VAF       0.0466
   clone     B (B)
 
-## IGI-SYN-SEQ-02-FUS-0017  TRPM4-DDX23 in_frame_novel
-  fusion    TRPM4(ex1-12) :: DDX23(ex9-end)  TRA  in-frame
-  DNA       chr19:49183255(+) -> chr12:48836838(-)
-  5' parent  ...GCCATGTACTTCTGGGAGATG | GGTTCCAATGCAGTTTCCTCA...   (TRPM4 continues)
-  3' parent  ...GGAAGAAAAGGAGCAGGAGGA | GGCAAGACTCCGCAAACTTCG...   (DDX23 continues)
-  fusion     ...GCCATGTACTTCTGGGAGATG | GGCAAGACTCCGCAAACTTCG...
+## IGI-SYN-SEQ-02-FUS-0016  FBRS-SLC39A8 in_frame_novel
+  fusion    FBRS(ex1-9) :: SLC39A8(ex5-end)  TRA  in-frame
+  DNA       chr16:30665105(+) -> chr4:102304508(-)
+  5' parent  ...GAAGGCCTTTTCCGACATAAT | CCGTACACGGCCTTCCCTCCC...   (FBRS continues)
+  3' parent  ...TTATTAAAGACATATGGTCAG | AATGGTCATACCCACTTTGGA...   (SLC39A8 continues)
+  fusion     ...GAAGGCCTTTTCCGACATAAT | AATGGTCATACCCACTTTGGA...
                                      ^ junction
-  protein   fusion length 588 aa, junction at aa 582
-  junction  AQMAMYFWEMGKTPQTS
+  protein   fusion length 771 aa, junction at aa 537
+  junction  GKMEGLFRHNNGHTHFGNDNF
                       ^
-  peptide   AMYFWEMGK HLA-B*27:05 rank 4.974
-  VAF       0.0543
-  clone     A (A)
-
-## IGI-SYN-SEQ-02-FUS-0018  YIPF1-VCL in_frame_novel
-  fusion    YIPF1(ex1-3) :: VCL(ex10-end)  TRA  in-frame
-  DNA       chr1:53878563(-) -> chr10:74089933(+)
-  5' parent  ...TTTGATGTGGACACCTACCAG | GTCTTTGACAGAATTAAAGGA...   (YIPF1 continues)
-  3' parent  ...AAGAAGATCGATGCTGCTCAG | AACTGGCTTGCAGATCCAAAT...   (VCL continues)
-  fusion     ...TTTGATGTGGACACCTACCAG | AACTGGCTTGCAGATCCAAAT...
-                                     ^ junction
-  protein   fusion length 834 aa, junction at aa 93
-  junction  QTFFDVDTYQNWLADPNGGPE
-                      ^
-  peptide   FFDVDTYQNW HLA-A*01:01 rank 2.779
+  peptide   FRHNNGHTHF HLA-C*07:01 rank 0.15
   VAF       0.0155
   clone     A1 (A1)
 
-## IGI-SYN-SEQ-02-FUS-0019  DDX18-CMTM3 in_frame_novel
-  fusion    DDX18(ex1-8) :: CMTM3(ex4-end)  TRA  in-frame
-  DNA       chr2:117824767(+) -> chr16:66609667(+)
-  5' parent  ...ACAGTGGATGGTCTTGAACAG | GGATATGTTGTTTGTCCTTCT...   (DDX18 continues)
-  3' parent  ...GGGGCTTCCAAAGCCGCTGGG | GTGTTTGGCTTCTTTGCTACC...   (CMTM3 continues)
-  fusion     ...ACAGTGGATGGTCTTGAACAG | GTGTTTGGCTTCTTTGCTACC...
+## IGI-SYN-SEQ-02-FUS-0017  MPPE1-CBX3 in_frame_novel
+  fusion    MPPE1(ex1-5) :: CBX3(ex4-end)  TRA  in-frame
+  DNA       chr18:11886896(-) -> chr7:26211651(+)
+  5' parent  ...AGACTGAACTGCTCCCGAGAG | GCACGTGGCTCCAGCCGGTGT...   (MPPE1 continues)
+  3' parent  ...TCAAAGAAGAAAAGAGATGCT | GCTGACAAACCAAGAGGATTT...   (CBX3 continues)
+  fusion     ...AGACTGAACTGCTCCCGAGAG | GCTGACAAACCAAGAGGATTT...
                                      ^ junction
-  protein   fusion length 451 aa, junction at aa 403
-  junction  ANATVDGLEQVFGFFATIVFA
+  protein   fusion length 299 aa, junction at aa 227
+  junction  VSHRLNCSREADKPRGFARGL
                       ^
-  peptide   TVDGLEQVF HLA-A*01:01 rank 0.605
+  peptide   SREADKPRGF HLA-C*07:01 rank 0.338
+  VAF       0.3103
+  clone     T (T_het)
+
+## IGI-SYN-SEQ-02-FUS-0018  SPAG16-IP6K2 in_frame_novel
+  fusion    SPAG16(ex1-9) :: IP6K2(ex3-end)  TRA  in-frame
+  DNA       chr2:213406781(+) -> chr3:48692357(-)
+  5' parent  ...AAGATGAAAGGCAATACAAAG | GATTCAGAATTTCCCATAGAT...   (SPAG16 continues)
+  3' parent  ...TAAAGAGGAGAAAATGAAGAG | CCATAAGTTAGAAGAAGAATT...   (IP6K2 continues)
+  fusion     ...AAGATGAAAGGCAATACAAAG | CCATAAGTTAGAAGAAGAATT...
+                                     ^ junction
+  protein   fusion length 315 aa, junction at aa 315
+  junction  CKTKMKGNTKP
+                      ^
+  peptide   TKMKGNTKP HLA-B*27:05 rank 25.381
+  VAF       0.3103
+  clone     T (T_het)
+
+## IGI-SYN-SEQ-02-FUS-0019  AMDHD1-HAGH in_frame_novel
+  fusion    AMDHD1(ex1-5) :: HAGH(ex7-end)  TRA  in-frame
+  DNA       chr12:95962280(+) -> chr16:1817105(-)
+  5' parent  ...CACCCGATGAAGGCTGCTGAG | CTTGGGGCTGAACTGGGAGCG...   (AMDHD1 continues)
+  3' parent  ...GGCCGGCTCCCCCCGGACACA | AGAGTCTACTGTGGCCACGAG...   (HAGH continues)
+  fusion     ...CACCCGATGAAGGCTGCTGAG | AGAGTCTACTGTGGCCACGAG...
+                                     ^ junction
+  protein   fusion length 364 aa, junction at aa 272
+  junction  DELHPMKAAERVYCGHEYTIN
+                      ^
+  peptide   AAERVYCGHEY HLA-A*01:01 rank 0.361
   VAF       0.0466
   clone     B (B)
+
+## IGI-SYN-SEQ-02-FUS-0020  NIBAN1-MRPL28 in_frame_novel
+  fusion    NIBAN1(ex1-6) :: MRPL28(ex3-end)  TRA  in-frame
+  DNA       chr1:184830871(-) -> chr16:368876(-)
+  5' parent  ...ATCACTGGGGATGAAATCCAG | ATCCTGAGTAACCTGGTGATG...   (NIBAN1 continues)
+  3' parent  ...CTCGACTTTTACATCCTCAAG | ACCCCGAAGGAGGACCTGTGC...   (MRPL28 continues)
+  fusion     ...ATCACTGGGGATGAAATCCAG | ACCCCGAAGGAGGACCTGTGC...
+                                     ^ junction
+  protein   fusion length 348 aa, junction at aa 240
+  junction  WEMITGDEIQTPKEDLCSKFG
+                      ^
+  peptide   ITGDEIQTPK HLA-A*01:01 rank 1.908
+  VAF       0.0134
+  clone     A1 (A1)

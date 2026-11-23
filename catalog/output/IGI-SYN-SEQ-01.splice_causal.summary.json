@@ -3,15 +3,14 @@
   "n": 15,
   "skipped": [],
   "reference_dinucleotides": {
-    "GT": 6,
-    "AC": 9
+    "AC": 7,
+    "GT": 8
   },
   "non_canonical": 0,
   "by_clone": {
-    "A1": 2,
-    "T": 10,
-    "B": 1,
-    "A": 2
+    "A": 2,
+    "T": 11,
+    "A1": 2
   },
   "by_mechanism": {
     "exon_skip": 3,
