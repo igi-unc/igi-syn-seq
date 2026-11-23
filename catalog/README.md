@@ -38,9 +38,13 @@ size; expected VAF is a probability; median VAF decreases down the clonality lad
 a peptide and `na` implies none; the recorded tier matches the recorded %rank; and a wild-type counterpart
 is a same-length, different peptide.
 
-`resources/tcga_brca_basal.transcript_tpm.tsv.gz` is the tumor expression baseline: per-transcript median TPM
+`resources/tcga_brca_basal.transcript_tpm.tsv.gz` is the tumor expression baseline: per-transcript TPM
 across 191 TCGA-BRCA basal-like tumors (PanCanAtlas `Subtype_mRNA = Basal`) from the UCSC Xena Toil kallisto
-table; `resources/tcga_brca_basal.samples.txt` lists the samples. The baseline reads the cohort MEAN
+table; `resources/tcga_brca_basal.samples.txt` lists the samples.
+`resources/tcga_brca_normal.transcript_tpm.tsv.gz` is the matched-normal baseline, the 113 solid-tissue
+normals (barcode `-11`) of the same matrix by the same recipe. TUMOR records read the first, NORMAL records
+the second, so the tumor cohort describes the tumor and nothing else. `make_expression_baseline.py` builds
+both. The baseline reads the cohort MEAN
 (`expression_statistic` in design.yaml): a TPM profile sums to 1e6 and only the mean preserves that
 through a summary over samples, where the per-transcript medians sum to 743,417. See
 `igi_catalog/expression.py`.

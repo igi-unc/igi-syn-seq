@@ -3,12 +3,33 @@
 Reference material the catalog designer and read builders depend on. Provenance and licensing for each
 is recorded here and in `docs/catalog-design-notes.md`.
 
-## Expression baseline
+## Expression baselines
 
-`tcga_brca_basal.transcript_tpm.tsv.gz`, `tcga_brca_basal.samples.txt`
+`tcga_brca_basal.transcript_tpm.tsv.gz`, `tcga_brca_basal.samples.txt` -- the TUMOUR baseline.
+`tcga_brca_normal.transcript_tpm.tsv.gz`, `tcga_brca_normal.samples.txt` -- the MATCHED-NORMAL one.
 
-Per-transcript median TPM across 191 TCGA-BRCA basal-like tumours, from the UCSC Xena Toil recompute,
-plus the contributing sample barcodes. Medians only, never per-sample values.
+Per-transcript summary TPM over a TCGA-BRCA cohort from the UCSC Xena Toil recompute, plus the
+contributing sample barcodes. Cohort summaries only, never per-sample values. The tumour table is 191
+basal-like tumours (PanCanAtlas `Subtype_mRNA = Basal`); the normal table is the 113 solid-tissue
+normals (barcode `-11`) of the same matrix, built by the same recipe so the two are comparable.
+
+**Which one a record reads is a property of the record, not of the library.** `TUMOR` records take the
+tumour table, `NORMAL` records the normal one, so one switch covers the `(1 - purity)` fraction of
+every bulk library and every non-tumour cell of the single-cell arms. Until 2026-11-20 there was only
+the tumour table and every cell type read it, which put cancer-testis antigens in fibroblasts at a
+tumour cell's level. `expression_tsv_normal` unset falls back to the old behaviour and says so in the
+log.
+
+Both are built by `catalog/make_expression_baseline.py`, which takes one pass over the Xena matrix and
+writes both. It reproduces the shipped tumour table exactly -- 197,044 of 197,044 transcripts on all
+four columns -- so the recipe here is the recipe that table came from, not a reconstruction of it.
+
+One trap is worth naming, because it cost a day and produced a confidently wrong result. Xena's matrix
+is transcripts x samples with the transcript id in column 1, so a sample's 1-based `cut` column is its
+0-based position among the samples PLUS TWO. Off by one, every column is a different patient -- and
+**the obvious sanity check cannot see it**, because every column of a TPM matrix sums to 1,000,000
+whichever patient it belongs to. The builder reads the header back after cutting and compares it field
+by field; that is the check that catches this, and a totals check is not.
 
 **The generator reads the MEAN column**, set by `expression_statistic` in design.yaml. A TPM profile
 sums to 1,000,000 and only a linear summary preserves that across samples -- the mean of a sum is the
@@ -21,7 +42,9 @@ the extreme (HLA-C 3.0 against a mean of 222.9). See `igi_catalog/expression.py`
 
 `cell_type_profiles.json`
 
-Per-cell-type multipliers over the expression baseline above, for the four single-cell assays. 14 gene
+Per-cell-type multipliers over whichever baseline the record reads, for the four single-cell assays.
+A non-tumour cell type multiplies the NORMAL baseline, so the profile shapes a normal transcriptome
+rather than re-shaping a tumour one. 14 gene
 programs and about 180 genes covering all eleven truth cell types.
 
 **These are curated marker panels, not a profile fitted from measured single-cell data.** Design

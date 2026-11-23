@@ -7,6 +7,10 @@ rmsk_bed: /path/to/hg38.rmsk.bed.gz
 segdups_bed: /path/to/hg38.segdups.bed
 arms_bed: /path/to/hg38.arms.bed
 expression_tsv: catalog/resources/tcga_brca_basal.transcript_tpm.tsv.gz
+# The matched-normal baseline, read by NORMAL records: the (1 - purity) fraction of every bulk library
+# and every non-tumour cell of the single-cell arms. Omit it and they fall back to the tumour table
+# above, which is what expressed cancer-testis antigens in fibroblasts before 2026-11-20.
+expression_tsv_normal: catalog/resources/tcga_brca_normal.transcript_tpm.tsv.gz
 germline_vcf:
   HG002: /path/to/HG002.Q100v1.1.germline_smvar.vcf.gz
   IPISRC044: /path/to/IPISRC044.germline.phased.final.vcf.gz

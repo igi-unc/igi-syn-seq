@@ -36,7 +36,10 @@ SOURCES = {
     "germline_vcf.HG002": ("derived", "alias of germline_vcf.IGI-SYN-SEQ-01, the spiked VCF"),
     "germline_vcf.IPISRC044": ("derived", "alias of germline_vcf.IGI-SYN-SEQ-02, the spiked VCF"),
     "germline_vcf.IGI-SYN-SEQ-02": ("derived", "baseline plus designed alleles; run_germline_spikein.py"),
-    "expression_tsv": ("in-repo", "TCGA-BRCA basal medians via UCSC Xena Toil; catalog/resources"),
+    "expression_tsv": ("in-repo", "TCGA-BRCA basal TUMOUR cohort via UCSC Xena Toil; catalog/resources"),
+    "expression_tsv_normal": ("in-repo", "TCGA-BRCA solid-tissue NORMAL cohort, same matrix and "
+                                         "recipe as expression_tsv; read by NORMAL records; "
+                                         "catalog/resources"),
     "art_profile_r1": ("in-repo", "fitted from IPISRC044 NovaSeq X; catalog/resources"),
     "art_profile_r2": ("in-repo", "fitted from IPISRC044 NovaSeq X; catalog/resources"),
     "gc_bias_curve": ("in-repo", "measured from IPISRC044 WES; catalog/resources"),
@@ -61,8 +64,11 @@ SOURCES = {
     "resources/cell_type_profiles.json": ("in-repo", "per-cell-type expression multipliers for the "
                                                      "single-cell assays; CURATED marker panels, not "
                                                      "fitted from measured data (design section 9.1)"),
-    "resources/tcga_brca_basal.samples.txt": ("in-repo", "the TCGA-BRCA basal sample list the medians "
-                                                         "were taken over"),
+    "resources/tcga_brca_basal.samples.txt": ("in-repo", "the 191 TCGA-BRCA basal tumour barcodes the "
+                                                         "tumour baseline was summarised over"),
+    "resources/tcga_brca_normal.samples.txt": ("in-repo", "the 113 TCGA-BRCA solid-tissue normal "
+                                                          "barcodes the normal baseline was "
+                                                          "summarised over"),
 }
 
 

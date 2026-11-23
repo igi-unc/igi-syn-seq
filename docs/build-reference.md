@@ -74,13 +74,13 @@ Keys read by each driver, extracted from the code rather than from memory:
 
 | Driver | `design.yaml` keys | `paths.yaml` keys |
 |---|---|---|
-| `igi_catalog.designer` | `baseline` `clones` `hla` `sex` `seed` `tiers` `counts` `hotspots` | `gtf` `annotation_cache` `reference_fasta` `expression_tsv` `germline_vcf` `exome_bed` `rmsk_bed` `segdups_bed` `netmhcpan_cmd` `netmhcpan_threads` `erv_loci` `erv_all_loci` `cta_gene_list` `pan_normal_quant` `arms_bed` |
+| `igi_catalog.designer` | `baseline` `clones` `hla` `sex` `seed` `tiers` `counts` `hotspots` | `gtf` `annotation_cache` `reference_fasta` `expression_tsv` `expression_tsv_normal` `germline_vcf` `exome_bed` `rmsk_bed` `segdups_bed` `netmhcpan_cmd` `netmhcpan_threads` `erv_loci` `erv_all_loci` `cta_gene_list` `pan_normal_quant` `arms_bed` |
 | `run_background.py` | `background_mut_per_mb` `signatures` `clones` `sex` | as designer, plus the COSMIC subset |
 | `run_germline_spikein.py` | `baseline` `sex` `cna` | `germline_vcf` `germline_vcf_baseline` |
 | `run_splice_causal.py` | — | `reference_fasta` |
 | `run_wes.py` | `purity` `clones` | `art_cmd` `exome_bed` `gc_bias_curve` `art_profile_r1` `art_profile_r2` `viral_fasta` `reference_fasta` |
 | `run_wgs.py` | `purity` `clones` | `art_cmd` `art_profile_r1` `art_profile_r2` `viral_fasta` `reference_fasta` |
-| `run_rna.py` | `purity` `clones` | `art_cmd` `viral_fasta` `reference_fasta` `expression_tsv` |
+| `run_rna.py` | `purity` `clones` | `art_cmd` `viral_fasta` `reference_fasta` `expression_tsv` `expression_tsv_normal` |
 | `run_pacbio_wgs.py` | `purity` `clones` | `badread_cmd` `samtools_cmd` `pacbio_length_mean` `pacbio_length_sd` `pacbio_identity` `pacbio_error_model` `pacbio_qscore_model` `pacbio_chunk_bp` `pacbio_chunk_timeout_s` |
 
 ## 3. Stage 1 — the catalog
@@ -3531,3 +3531,101 @@ rather than printing a pass.
 Nothing new. §36.6 already required stage 1 and every arm, and all six of these land inside that. The
 one addition to the run order is that the **annotation cache is rebuilt**, which `01_catalog` does by
 itself the first time it runs; it costs a few minutes and prints that it is doing so.
+
+## 38. A tumour cohort was describing the tumour microenvironment
+
+Reported from the delivered single-cell data: cancer-testis antigens are expressed in normal cells.
+They were, and the cause is larger than the symptom.
+
+### 38.1 One baseline for two kinds of cell
+
+Every RNA builder read one expression table -- `resources/tcga_brca_basal.transcript_tpm.tsv.gz`, 191
+TCGA-BRCA basal-like **tumours** -- and handed it to every clone and every cell type. A `NORMAL`
+record is the `(1 - purity)` fraction of a bulk library and every non-tumour cell of the single-cell
+arms, so a fibroblast, a T cell and a tumour cell were all drawn from a tumour cohort's
+transcriptome. There was never a decision to do that; there was one table, and one table is what
+every caller got.
+
+CTAs are where it surfaces first because their tumour-to-normal ratio is the largest in the
+transcriptome -- MAGEA3 is 475x. But nothing about the defect is specific to them. Every gene with a
+tumour-normal difference was wrong in a non-tumour cell by that gene's ratio, including the markers
+that define what the cell is: the baseline said a fibroblast expressed FABP4 at 1/50 of what adipose
+tissue shows, and ESR1 at 1/10.
+
+The requirement, stated by the owner: **TCGA tumour expression applies only to the tumour samples
+being generated.**
+
+### 38.2 The fix: a second table, chosen by the record
+
+`expression_tsv_normal` adds a matched-normal baseline. `TUMOR` records read the tumour table,
+`NORMAL` records read the normal one. One switch covers all three places non-tumour expression
+appears -- the normal fraction of the bulk tumour libraries, the normal fraction of each single-cell
+library, and the cell-type profiles of §37, which now multiply a normal transcriptome for a normal
+cell instead of re-shaping a tumour one.
+
+The normal table is the **113 solid-tissue normals (barcode `-11`)** of the same UCSC Xena Toil
+matrix, built by the same recipe, so the two cohorts are comparable rather than merely adjacent.
+Sample-type code matters here and is easy to get wrong twice over: `-01` is primary tumour, `-06`
+metastatic, `-11` solid tissue normal, and PAM50's `Subtype_mRNA = "Normal"` means normal-**like**
+tumours, which are tumours.
+
+Measured through the real loader, tumour over normal:
+
+```
+MAGEA3  475x    MKI67   14.6x        ESR1    0.10x
+MAGEA4  185x    TOP2A   15.5x        ADIPOQ  0.01x
+CTAG1B  125x                         FABP4   0.02x
+PRAME  47.5x
+```
+
+Over the 265-gene CTA list: 312.4 TPM against 61.6, and 49 genes above 1 TPM against 8.
+
+Two parts of the change are not obvious from the requirement:
+
+**The expression floor considers both baselines.** A transcript the tumour barely expresses can be
+the thing a normal cell is made of -- that is what a marker is. Keeping the old floor would have
+dropped those records before the normal baseline could speak.
+
+**The pan-normal p95 ceiling stays on top of the CTA genes.** Adjacent normal breast is not pristine
+tissue: field effects and a little tumour in the block both leak CTA signal into it. The cap and the
+baseline answer different questions and neither subsumes the other.
+
+`expression_tsv_normal` left unset falls back to the tumour table, which is the old behaviour, and
+the builder logs that it did so.
+
+### 38.3 The provenance gap, and the check that could not close it
+
+The recipe that produced the shipped tumour table lived in a scratch directory, not in the repo.
+`catalog/make_expression_baseline.py` now builds both tables in one pass over the Xena matrix.
+
+It reproduces the shipped table **exactly** -- 197,044 of 197,044 transcripts matching to the
+published precision on `median_tpm`, `mean_tpm`, `q90_tpm` and `frac_expressed_gt1` -- so the tumour
+table is unchanged by this work and stage 1 does not re-run.
+
+Getting there went badly in a way worth recording. The Xena matrix is transcripts x samples with the
+transcript id in column 1, so a sample's 1-based `cut` column is its 0-based position among the
+samples **plus two**. The first builder used plus one and cut the column immediately to the left of
+every sample it meant to select. Column 1771 is `TCGA-A7-A0CE-11`; it cut 1772, `TCGA-AB-2820-03` --
+a different patient, a different cancer, a different tissue.
+
+That produced a confident, documented, entirely false conclusion: that the shipped baseline could not
+be reproduced from its stated source (r = 0.934, 37.6 % agreement). It was reported as a provenance
+failure and a decision was taken on it.
+
+**The sanity check that was running could not have caught it.** Every column of a TPM matrix sums to
+1,000,000 whichever patient it belongs to, so "the mean column sums to 1e6" passes just as happily on
+the wrong 191 samples. The totals check was not weak evidence, it was *no* evidence, and it was being
+read as reassurance. The correlation checks ran through the same shifted mapping and inherited the
+error.
+
+What catches it is reading the header back after cutting and comparing it field by field against the
+barcodes that were asked for, which the builder now does and refuses to continue without. The general
+form: **a check that passes on both the right and the wrong answer is not a check**, and an
+invariant that holds by construction of the file format -- as summing to 1e6 does -- is usually one
+of those.
+
+### 38.4 What this forces
+
+**The seven RNA arms only.** Stage 1 is untouched: the designer reads `expr` for what the tumour does
+with a gene, and `rna_assembly` reads `{dataset}.expressed.tsv` out of the finished catalog, so the
+whole change sits downstream of the catalog. The DNA arms carry no expression at all.
