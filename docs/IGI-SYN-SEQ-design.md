@@ -16,6 +16,8 @@ Decisions marked **[default]** were delegated and can be overridden before gener
 | 2026-11-19 | **Cell-type expression profiles are curated marker panels**, not fitted from the IPISRC044 SCG1 data as section 9 previously claimed. See section 9. |
 | 2026-11-19 | **The MHC genes take the cohort MEAN TPM**, not the per-transcript median, which collapses for polymorphic loci (HLA-C 3.0 against 222.9). |
 | 2026-11-19 | **Below-detection events are labelled rather than removed.** `detection_class` in the truth bundle; IGI-SYN-SEQ-02's `A1` tier is a designed negative control at ~1.5 expected ALT reads. |
+| 2026-11-23 | **A non-tumour cell takes a matched-normal expression baseline**, the 113 TCGA-BRCA solid-tissue normals of the same UCSC Xena Toil matrix as the tumour cohort. The tumour baseline above applies only to the tumour samples being generated. See build-reference section 38. |
+| 2026-11-24 | **The normal cohort's tissue heterogeneity is left in.** TCGA solid-tissue normals are adjacent tissue, so the baseline carries 0.177 % skeletal/cardiac muscle (breast adjacent tissue reaches the chest wall) and 0.030 % liver in the normal fraction. Not filtered: a normal fraction cleaner than any measured tissue would teach a consumer the wrong thing about their own data. A pure cell-type reference would be a separate resource, not a filtered version of this one. |
 | 2026-09-24 | Germline SVs are part of both baselines: Q100 `stvar` calls >= 50 bp for HG002 (~46,500, TRF-annotated by GIAB); for IPISRC044 a short-read caller on the normal WGS (Manta proposed, pending), since the IPISRC044 "ONT" data turned out to be single-cell cDNA, not genomic; both annotated for gene overlap and predicted consequence. |
 
 ## 1. Goals

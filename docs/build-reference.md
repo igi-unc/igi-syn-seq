@@ -3662,6 +3662,9 @@ cohort carries skeletal and cardiac muscle -- MYL2, MYL1, MYH2, CSRP3, CACNA1S a
 fraction where they were absent before. It is 0.177 % of the normal library, small but not invisible
 to a consumer deconvoluting cell types out of the normal fraction. Liver adds another 0.030 %.
 
+**Ratified by the owner 2026-11-24** and recorded in the design decisions log, so it is a decision
+about the dataset rather than a builder's preference.
+
 This is a real trade and the cleaner-looking option is the dishonest one. Filtering those genes out
 would publish a baseline purer than any measured normal tissue, and a synthetic dataset whose normal
 fraction is unnaturally clean teaches a consumer the wrong thing about their own data. A tumour
