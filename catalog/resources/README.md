@@ -20,6 +20,15 @@ the tumour table and every cell type read it, which put cancer-testis antigens i
 tumour cell's level. `expression_tsv_normal` unset falls back to the old behaviour and says so in the
 log.
 
+**What the normal cohort is, including the awkward part.** TCGA solid-tissue normals are tissue
+adjacent to the tumour, not a sorted or purified reference. Breast adjacent tissue reaches the chest
+wall, so this cohort carries skeletal and cardiac muscle: in the assembled normal fraction a muscle
+panel is 0.177 % of the library and a liver panel 0.030 %, where against the tumour table they were
+0.010 % and 0.013 %. That is left in deliberately. Filtering it would publish a baseline purer than
+any measured normal tissue, and a synthetic normal fraction that is unnaturally clean teaches a
+consumer the wrong thing about their own data. A pure cell-type reference is a different resource,
+not a filtered version of this one.
+
 Both are built by `catalog/make_expression_baseline.py`, which takes one pass over the Xena matrix and
 writes both. It reproduces the shipped tumour table exactly -- 197,044 of 197,044 transcripts on all
 four columns -- so the recipe here is the recipe that table came from, not a reconstruction of it.

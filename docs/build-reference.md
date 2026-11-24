@@ -3624,7 +3624,53 @@ form: **a check that passes on both the right and the wrong answer is not a chec
 invariant that holds by construction of the file format -- as summing to 1e6 does -- is usually one
 of those.
 
-### 38.4 What this forces
+### 38.4 What it actually changed, and what the CTA number hides
+
+Measured on the assembled records of ds-01, the same `assemble()` the arms run, with and without
+`expression_tsv_normal` and nothing else different:
+
+```
+                         NORMAL CTA share   tumour/normal ratio
+without the normal table      0.0071 %            37.8x
+with it                       0.0049 %            54.6x
+```
+
+So on CTAs specifically the baseline is worth **1.45x**, not the 55x the second column invites you to
+read. The pan-normal p95 cap of §38.2 was already in the counterfactual and does the heavy lifting on
+those 265 genes. Quoting the ratio as the gain would be crediting this change with the cap's work.
+
+The CTA aggregate is simply the wrong place to look. The cap covers a gene list; the baseline covers
+the transcriptome. Of the 19,276 genes above one part per million of the normal library, **6,101 --
+31.7 % -- move by more than 2x**, and the record count rises by about 40,000 as the floor admits
+transcripts a normal cell needs and a tumour cohort does not express. By panel, in parts per million
+of the normal fraction:
+
+```
+skeletal/cardiac muscle     95.2 -> 1766.0    18.55x
+adipose                    191.2 -> 6877.4    35.97x
+liver                      126.2 ->  304.1     2.41x
+breast epithelium         3296.4 -> 3013.2     0.91x
+proliferation              522.1 ->   48.7     0.09x
+```
+
+Adipose up 36x and proliferation down 11x is the fix doing exactly its job: a non-tumour cell in a
+breast sample should look like breast, not like a dividing tumour cell.
+
+**The muscle row is not the fix doing its job, and it is a property of the resource.** TCGA
+solid-tissue normals are adjacent tissue, and breast adjacent tissue reaches the chest wall, so the
+cohort carries skeletal and cardiac muscle -- MYL2, MYL1, MYH2, CSRP3, CACNA1S appear in the normal
+fraction where they were absent before. It is 0.177 % of the normal library, small but not invisible
+to a consumer deconvoluting cell types out of the normal fraction. Liver adds another 0.030 %.
+
+This is a real trade and the cleaner-looking option is the dishonest one. Filtering those genes out
+would publish a baseline purer than any measured normal tissue, and a synthetic dataset whose normal
+fraction is unnaturally clean teaches a consumer the wrong thing about their own data. A tumour
+cohort describing a fibroblast is wrong by 10x to 100x on the genes that define the cell; adjacent
+normal carrying 0.2 % muscle is right about breast and honest about where the tissue came from. If a
+future consumer needs a pure cell-type reference, that is a different resource -- a sorted or
+single-cell normal atlas -- not a filtered version of this one.
+
+### 38.5 What this forces
 
 **The seven RNA arms only.** Stage 1 is untouched: the designer reads `expr` for what the tumour does
 with a gene, and `rna_assembly` reads `{dataset}.expressed.tsv` out of the finished catalog, so the
