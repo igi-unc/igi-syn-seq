@@ -444,3 +444,51 @@ def test_rna_counts_tolerate_a_missing_transcript():
     out = realised_counts.rna_counts(path, sites)
     os.unlink(path)
     assert out.get("chr1:1", [0.0, 0.0])[1] == 0.0
+
+
+# --------------------------------------------------------------------------- NMD in the RNA reads
+from igi_catalog.rna import (NMD_RETAINED_FRACTION, _apply_ase,                # noqa: E402
+                             _apply_nmd, haplotype_split)
+
+
+def test_nmd_degrades_the_mutant_haplotype_without_renormalising():
+    """Decay destroys transcripts; it does not hand them to the other allele.
+
+    If the split were renormalised the gene's total output would be unchanged and an NMD target
+    would be indistinguishable from an NMD escape in the reads -- which is the state this fixes.
+    """
+    frac = _apply_nmd((0.5, 0.5), 0, 0.25)
+    assert frac == (0.125, 0.5)
+    assert sum(frac) < 1.0, "renormalising would hide the decay"
+    assert _apply_nmd((0.5, 0.5), 1, 0.25) == (0.5, 0.125)
+
+
+def test_nmd_is_a_no_op_without_a_sensitive_haplotype():
+    for hap in (None, "", 2, -1):
+        assert _apply_nmd((0.5, 0.5), hap, 0.25) == (0.5, 0.5)
+
+
+def test_nmd_cannot_resurrect_a_lost_haplotype():
+    """A haplotype with no copies stays at zero rather than becoming a small positive number."""
+    assert _apply_nmd((0.0, 1.0), 0, 0.25) == (0.0, 1.0)
+
+
+def test_nmd_retained_fraction_is_a_fraction():
+    assert 0.0 < NMD_RETAINED_FRACTION < 1.0
+    # clamped, so a mis-set design value cannot invert the effect
+    assert _apply_nmd((0.5, 0.5), 0, 5.0) == (0.5, 0.5)
+    assert _apply_nmd((0.5, 0.5), 0, -1.0) == (0.0, 0.5)
+
+
+def test_ase_and_nmd_compose_in_that_order():
+    """ASE is a declared design override; NMD is a biological consequence applied to the result."""
+    after_ase = _apply_ase((0.5, 0.5), "dominant", 0)
+    assert abs(after_ase[0] - 0.9) < 1e-9 and abs(after_ase[1] - 0.1) < 1e-9
+    after_nmd = _apply_nmd(after_ase, 0, 0.25)
+    assert abs(after_nmd[0] - 0.225) < 1e-9 and abs(after_nmd[1] - 0.1) < 1e-9
+
+
+def test_design_yaml_declares_the_nmd_fraction():
+    import yaml
+    doc = yaml.safe_load(open(os.path.join(CATALOG, "design.yaml")))
+    assert 0.0 < float(doc["rna"]["nmd_retained_fraction"]) < 1.0

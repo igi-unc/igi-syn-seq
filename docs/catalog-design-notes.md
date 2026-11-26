@@ -369,3 +369,30 @@ checks and another the RNA ones, which means a mistyped path, or a `--chrom` wit
 an empty report — and in a log a human skims, "all 0 checks passed" is indistinguishable from a real pass. It
 now prints "no checks ran" and exits 2, and the acceptance jobs additionally scan their reports for an empty
 `checks` list, because the per-chromosome loop uses `|| true` and would swallow the exit code.
+
+## 10. Nonsense-mediated decay reaches the reads (2026-11-26)
+
+The designer has labelled every nonsense and frameshift `nmd: sensitive` or `nmd: escape` since the
+catalog was first written — escape meaning the premature stop falls in the last coding exon, where
+the decay machinery does not reach. **Nothing read the label.** `nmd` appeared in `snv_indel.py` and
+in no read builder, so a truncating variant produced mutant RNA at exactly the abundance of a
+wild-type transcript.
+
+Two consequences, both of which made the RNA arm easier than reality:
+
+- An RNA pipeline recovered a frameshift's mutant allele at full dose in a transcript a real sample
+  would have largely degraded.
+- NMD **escape** — the class that matters for neoantigens, because those transcripts survive to be
+  translated — was indistinguishable in the reads from the targets. The label existed; the biology
+  it described did not.
+
+`rna.haplotype_split` now scales the share on a haplotype carrying an NMD-sensitive truncation by
+`rna.nmd_retained_fraction` (0.25). The result is deliberately **not** renormalised: decay destroys
+transcripts, it does not hand them to the other allele. Since abundance is `base * dose * share`, a
+split summing to less than one lowers the gene's total output, which is the observable that
+separates a target from an escape. A haplotype with no copies stays at zero, so a variant on a lost
+haplotype cannot be degraded into existence.
+
+Allele-specific expression needed no work: it was already modelled, with `ASE_FRACTION` applied in
+the same function and a designed event able to override its own gene. The two compose in that order
+— ASE is a declared design override, NMD a biological consequence applied to the result.

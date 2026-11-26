@@ -177,6 +177,27 @@ expression_statistic: mean
 binding:
   binder_aff_nM: 500.0
 
+# RNA realism knobs.
+#
+# `nmd_retained_fraction` is the share of an NMD-SENSITIVE transcript's molecules that survive
+# nonsense-mediated decay. The designer has labelled every nonsense and frameshift `nmd: sensitive`
+# or `nmd: escape` -- escape meaning the premature stop is in the last coding exon, where the decay
+# machinery does not reach -- since the catalog was first written, and until 2026-11-26 NOTHING READ
+# THE LABEL. A truncating variant therefore produced mutant RNA at exactly a wild-type transcript's
+# abundance, so an RNA pipeline recovered a frameshift's mutant allele at full dose in a transcript
+# that a real sample would have largely degraded, and NMD escape -- the class that matters for
+# neoantigens, because those transcripts survive to be translated -- was indistinguishable in the
+# reads from the targets.
+#
+# 0.25 sits inside the reported range for endogenous targets, which is wide: decay efficiency varies
+# several-fold between transcripts and the literature spans roughly 0.1 to 0.5 of wild-type. One
+# declared number is used rather than a per-gene draw so the effect stays legible in the truth table.
+#
+# Allele-specific expression is NOT here: it was already modelled (`tiers.allelic_expression`, with
+# the split applied in rna.haplotype_split), and a designed event can override its own gene.
+rna:
+  nmd_retained_fraction: 0.25
+
 hotspots:                    # flagpost SNVs (gene, protein change); positions resolved from the annotation
   - [TP53, R248Q]
   - [TP53, R273H]

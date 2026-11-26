@@ -67,7 +67,7 @@ def main():
     events = read_events(os.path.join(a.catalog_dir, f"{a.dataset}.snv_indel.tsv"))
     weights = clone_weights(env.clones, ds_cfg["purity"])
     rb = assemble(env, ds_cfg, paths, a.catalog_dir, a.dataset, chroms, weights, events,
-                  min_tpm=a.min_tpm, max_genes=a.max_genes,
+                  min_tpm=a.min_tpm, max_genes=a.max_genes, design_doc=design,
                   log=lambda m: print(m, flush=True))
     print(f"  records assembled in {time.time() - t0:.0f}s", flush=True)
 

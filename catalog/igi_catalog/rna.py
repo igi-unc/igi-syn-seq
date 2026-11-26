@@ -18,24 +18,52 @@ from .transcriptome import exon_sequence
 
 ASE_FRACTION = {"balanced": 0.5, "silenced": 0.1, "dominant": 0.9}
 
+# What fraction of an NMD-sensitive transcript's molecules survive nonsense-mediated decay.
+#
+# The designer has labelled every nonsense and frameshift `nmd: sensitive` or `nmd: escape` -- escape
+# meaning the premature stop falls in the last coding exon, where the decay machinery does not reach
+# -- since the catalog was first written, and until 2026-11-26 NOTHING READ THE LABEL. A truncating
+# variant produced mutant RNA at exactly the abundance of a wild-type one, so an RNA pipeline could
+# recover a frameshift's mutant allele at full dose in a transcript that in a real sample would be
+# largely degraded, and the NMD-escape class -- the one that matters for neoantigens, because those
+# transcripts survive to be translated -- was indistinguishable from the targets in the reads.
+#
+# 0.25 is within the range reported for endogenous NMD targets, which is wide: decay efficiency
+# varies several-fold between transcripts and the literature spans roughly 0.1 to 0.5 of wild-type.
+# A single declared number is used rather than a per-gene draw so the effect stays legible in the
+# truth table; it is in design.yaml so it can be moved without touching this module.
+NMD_RETAINED_FRACTION = 0.25
+
 # The most of a gene's expression budget that `redistribute` designed records may take. Below 1 so the
 # wild-type isoform always survives: a gene expressed ONLY as its novel isoform is not an isoform
 # switch, it is a gene replacement, and no splice event in the design asks for one.
 MAX_REDISTRIBUTE_SHARE = 0.95
 
 
-def haplotype_split(clones, clone, chrom, pos, ase=None, mutant_hap=None):
+def haplotype_split(clones, clone, chrom, pos, ase=None, mutant_hap=None, nmd_hap=None,
+                    nmd_retained=NMD_RETAINED_FRACTION):
     """Fraction of a gene's expression coming from each haplotype in one clone.
 
     Copy number sets the default split, so loss of heterozygosity silences a haplotype and a gain raises
     it. An allelic-expression setting on a designed event overrides the split for that gene, with the
     stated fraction going to the haplotype carrying the mutation.
+
+    `nmd_hap` names a haplotype carrying an NMD-SENSITIVE truncating variant. Its share is scaled by
+    `nmd_retained` and the result is deliberately NOT renormalised: nonsense-mediated decay destroys
+    transcripts, it does not hand them to the other allele. The returned pair therefore sums to less
+    than one, and since abundance is `base * dose * share`, the gene's total output falls -- which is
+    the observable that makes an NMD target look different from an NMD escape in the reads.
     """
     a, b, _ = clones.cn(clone, chrom, pos)
     total = a + b
     if total == 0:
         return (0.0, 0.0)
     frac = (a / total, b / total)
+    frac = _apply_nmd(_apply_ase(frac, ase, mutant_hap), nmd_hap, nmd_retained)
+    return frac
+
+
+def _apply_ase(frac, ase, mutant_hap):
     # An allelic-expression setting redistributes between haplotypes that exist. It can never give
     # expression to a haplotype with no copies, and "balanced" means "no override" rather than "50/50",
     # so a gene in a one-haplotype region keeps the copy-number split.
@@ -47,6 +75,18 @@ def haplotype_split(clones, clone, chrom, pos, ase=None, mutant_hap=None):
     if m is None:
         return frac
     return (m, 1 - m) if mutant_hap == 0 else (1 - m, m)
+
+
+def _apply_nmd(frac, nmd_hap, retained):
+    """Degrade the share on the haplotype carrying an NMD-sensitive truncating variant.
+
+    No renormalisation, on purpose: see `haplotype_split`. A haplotype with no copies stays at zero,
+    so a variant on a lost haplotype cannot be "degraded" into existence.
+    """
+    if nmd_hap not in (0, 1) or frac[nmd_hap] <= 0:
+        return frac
+    r = max(0.0, min(1.0, float(retained)))
+    return (frac[0] * r, frac[1]) if nmd_hap == 0 else (frac[0], frac[1] * r)
 
 
 def dosage(clones, clone, chrom, pos):
@@ -68,7 +108,8 @@ def dosage(clones, clone, chrom, pos):
 
 class RnaBuilder:
     def __init__(self, env, ds_cfg, clone_weights, min_tpm=0.5, keep_genes=None,
-                 cta_genes=None, pan_normal=None, expr_normal=None):
+                 cta_genes=None, pan_normal=None, expr_normal=None,
+                 nmd_retained=NMD_RETAINED_FRACTION):
         self.env = env
         self.cfg = ds_cfg
         self.weights = clone_weights
@@ -107,6 +148,8 @@ class RnaBuilder:
         self.cta_capped = 0
         self.records = []          # (id, clone, hap, sequence, abundance)
         self.ase_by_gene = {}
+        self.nmd_by_gene = {}
+        self.nmd_retained = nmd_retained
         self.events_by_gene = defaultdict(list)
 
     def index_events(self, events_rows):
@@ -130,6 +173,21 @@ class RnaBuilder:
             if key not in best or vaf > best[key][0]:
                 best[key] = (vaf, ase, int(r.get("haplotype", 0) or 0), r.get("clone", "T"))
         self.ase_by_gene = {g: (v[1], v[2], v[3]) for g, v in best.items()}
+        # Genes with an NMD-SENSITIVE truncating variant, and the haplotype and clone it is on. The
+        # designer has labelled these since the catalog existed and nothing consumed the label; see
+        # NMD_RETAINED_FRACTION. Highest expected VAF wins where a gene carries several, for the
+        # same reason it does for allelic expression: that is the allele most of the RNA comes from.
+        best_nmd = {}
+        for r in events_rows:
+            g = r.get("gene")
+            if not g or r.get("nmd") != "sensitive":
+                continue
+            if r.get("consequence") not in ("nonsense", "frameshift"):
+                continue
+            vaf = float(r.get("expected_vaf_tumor") or 0)
+            if g not in best_nmd or vaf > best_nmd[g][0]:
+                best_nmd[g] = (vaf, int(r.get("haplotype", 0) or 0), r.get("clone", "T"))
+        self.nmd_by_gene = {g: (v[1], v[2]) for g, v in best_nmd.items()}
 
     def add_transcripts(self, transcripts, events_by_chrom):
         """Reference transcripts, rebuilt on both haplotypes of every clone."""
@@ -163,14 +221,20 @@ class RnaBuilder:
                     self.cta_capped += 1
                 normal_base = capped
             ase, mut_hap, ase_clone = self.ase_by_gene.get(t.gene_name, (None, None, None))
+            nmd_hap, nmd_clone = self.nmd_by_gene.get(t.gene_name, (None, None))
             for src, w in self.weights.items():
                 clone = "T" if src == "NORMAL" else src
                 if src == "NORMAL":
+                    # A NORMAL cell carries no somatic truncation, so there is nothing to decay.
                     split, dose = (0.5, 0.5), 1.0
                 else:
                     carries = ase_clone is not None and self.env.clones.is_descendant(clone, ase_clone)
+                    nmd_here = (nmd_clone is not None
+                                and self.env.clones.is_descendant(clone, nmd_clone))
                     split = haplotype_split(self.env.clones, clone, t.chrom, mid,
-                                            ase if carries else None, mut_hap)
+                                            ase if carries else None, mut_hap,
+                                            nmd_hap=nmd_hap if nmd_here else None,
+                                            nmd_retained=self.nmd_retained)
                     dose = dosage(self.env.clones, clone, t.chrom, mid)
                 for hap in (0, 1):
                     share = split[hap]

@@ -14,7 +14,7 @@ import csv
 import os
 
 from .genome import normalize_bases
-from .rna import RnaBuilder
+from .rna import NMD_RETAINED_FRACTION, RnaBuilder
 from .transcriptome import TranscriptomeBuilder
 from . import fusion_core
 
@@ -188,7 +188,7 @@ def cta_records(expressed, env):
 
 
 def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
-             min_tpm=0.01, max_genes=None, log=print):
+             min_tpm=0.01, max_genes=None, log=print, design_doc=None):
     """Build the RnaBuilder for one dataset and return it with all records in place.
 
     `events` is the parsed somatic event table (from `genome_build.read_events`); `weights` the clone
@@ -240,8 +240,16 @@ def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
     else:
         log(f"  [expression] matched-normal baseline: {len(expr_normal.tx_tpm):,} transcripts, "
             f"{expr_normal.total_tpm:,.0f} TPM total")
+    # Nonsense-mediated decay, read from the design so the number is declared in one place. The
+    # designer has labelled every truncating variant `nmd: sensitive`/`escape` since the catalog
+    # existed; until 2026-11-26 nothing consumed the label and a frameshift's mutant RNA came out at
+    # the abundance of a wild-type transcript. See rna.NMD_RETAINED_FRACTION.
+    nmd_retained = float(((design_doc or {}).get("rna") or {}).get(
+        "nmd_retained_fraction", NMD_RETAINED_FRACTION))
+    log(f"  [nmd] NMD-sensitive truncations retain {nmd_retained:.2f} of their transcripts")
     rb = RnaBuilder(env, ds_cfg, weights, min_tpm=min_tpm, keep_genes=marker_genes,
-                    cta_genes=cta_genes, pan_normal=pan_normal, expr_normal=expr_normal)
+                    cta_genes=cta_genes, pan_normal=pan_normal, expr_normal=expr_normal,
+                    nmd_retained=nmd_retained)
     rb.index_events(snv_rows)
 
     # every transcript of an expressed gene, not just one per gene
