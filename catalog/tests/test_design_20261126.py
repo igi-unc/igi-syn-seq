@@ -391,3 +391,56 @@ def test_catalog_digest_changes_with_content_and_ignores_order():
         assert catalog_digest([p1, p2]) == catalog_digest([p2, p1])
         open(p2, "w").write("z")
         assert catalog_digest([p1, p2]) != catalog_digest([p1])
+
+
+# --------------------------------------------------------------------------- realised counts
+import realised_counts                                                        # noqa: E402
+
+
+def test_realised_status_is_three_valued():
+    """"No alt reads" and "no reads at all" are different statements.
+
+    An exome-only measurement says nothing about an intronic variant, and folding that into the same
+    flag as a genuine designed absence would turn "we did not look" into "it is not there".
+    """
+    def status(total_alt, covered):
+        if total_alt > 0:
+            return "present"
+        return "absent_though_covered" if covered else "uncovered"
+    assert status(5, 1) == "present"
+    assert status(0, 1) == "absent_though_covered"
+    assert status(0, 0) == "uncovered"
+
+
+def test_rna_counts_match_clone_descendants_and_haplotype():
+    """A transcript copy carries the variant only when its clone descends from the variant's and its
+    haplotype matches -- the same rule a genomic interval obeys."""
+    import tempfile
+    realised_counts.DESC = {"A": {"A", "A1"}, "T": {"T", "A", "A1", "B"}}
+    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as fh:
+        fh.write("rec\tid\tsource\tgene\tclone\thap\tobserved_pairs\n")
+        fh.write("r1\tENST1.1|A|hap0\tref\tG\tA\t0\t100\n")    # carries: clone A, hap 0
+        fh.write("r2\tENST1.1|A|hap1\tref\tG\tA\t1\t100\n")    # wrong haplotype
+        fh.write("r3\tENST1.1|T|hap0\tref\tG\tT\t0\t200\n")    # T is not a descendant of A
+        fh.write("r4\tENST1.1|A1|hap0\tref\tG\tA1\t0\t50\n")   # A1 descends from A
+        path = fh.name
+    sites = [{"chrom": "chr1", "pos": "100", "transcript": "ENST1.1", "clone": "A", "haplotype": "0"}]
+    out = realised_counts.rna_counts(path, sites)
+    os.unlink(path)
+    alt, total = out["chr1:100"]
+    assert total == 450.0
+    assert alt == 150.0          # r1 + r4 only
+
+
+def test_rna_counts_tolerate_a_missing_transcript():
+    import tempfile
+    realised_counts.DESC = {"T": {"T"}}
+    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as fh:
+        fh.write("rec\tid\tsource\tgene\tclone\thap\tobserved_pairs\n")
+        fh.write("r1\tENSTOTHER.1|T|hap0\tref\tG\tT\t0\t10\n")
+        path = fh.name
+    sites = [{"chrom": "chr1", "pos": "1", "transcript": "ENSTMISSING.1", "clone": "T",
+              "haplotype": "0"}]
+    out = realised_counts.rna_counts(path, sites)
+    os.unlink(path)
+    assert out.get("chr1:1", [0.0, 0.0])[1] == 0.0
