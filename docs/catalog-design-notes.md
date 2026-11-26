@@ -223,8 +223,19 @@ Throughput scales with the cores available to the job, so the design run is give
 
 ## 9. Known limitations
 
-- Binding is class I only and netMHCpan only. The mhcflurry models bundled with LENS are an older layout
-  that the 2.1.1 image does not load, so the planned second opinion is not yet wired in.
+- Binding is class I only. The **binding tiers** are still netMHCpan's and only netMHCpan's: a tier is
+  what the catalog asserts, and asserting it twice would mean asserting it inconsistently.
+  **MHCflurry now runs as a declared second opinion** (2026-11-26), recorded per event as
+  `mhcflurry_aff_nM` and `predictor_concordance` and never allowed to change a tier.
+
+  This was previously recorded here as unfixable -- "an older layout that the 2.1.1 image does not
+  load" -- and that was half right and wholly misleading. The cause is exact: MHCflurry 2.1.1 looks
+  for its downloads under release `2.2.0`, nothing is installed there, and the bundle that IS on the
+  filesystem is `2.0.0`, which has no `models_class1_pan` directory at all. It is nonetheless
+  loadable: `Class1AffinityPredictor.load()` wants the directory HOLDING `affinity_predictor/`, which
+  in that bundle sits one level below the download root. Naming that path is the entire fix. Nothing
+  is downloaded, the container is unchanged, and the keys are optional -- a site without them builds
+  the same catalog with those two fields empty.
 - Expression tiers are gene-level medians of a cohort, not the sample's own profile; the transcriptome
   step redistributes gene TPM over isoforms.
 - Randomly oriented germline sites (4.7 % of IPISRC044 hets) are not yet excluded from flagpost placement.

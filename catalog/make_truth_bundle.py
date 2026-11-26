@@ -82,15 +82,42 @@ def vcf_info(r):
         f"RANKEL={num('best_rank_el')}",
         f"ALLELE={num('best_allele')}",
         f"PEPTIDE={num('best_peptide')}",
+        # The retained-allele counterparts of BINDTIER/RANKEL/ALLELE/PEPTIDE. Without them the VCF's
+        # binding tier is the PRE-LOSS one -- scored over all six alleles because that is how LENS
+        # ranks -- and overstates what any pipeline could recover from a tumour that has lost an HLA
+        # haplotype. The designed tables and passenger_background.tsv have carried both numbers since
+        # owner decision D4; only the VCF, which is the file a scorer actually reads, did not.
+        f"BINDTIER_RET={num('binding_tier_retained')}",
+        f"RANKEL_RET={num('best_rank_el_retained')}",
+        f"ALLELE_RET={num('best_allele_retained')}",
+        f"PEPTIDE_RET={num('best_peptide_retained')}",
+        f"PRESENT={num('presentation_class')}",
         f"CONTEXT={num('context')}",
         f"DETECT={num('detection_class')}",
         f"EXPALT={num('expected_alt_reads_at_reference_depth')}",
+    ]
+    # Declared sets added 2026-11-26; empty on every row that is not one of them, and dropped below.
+    bits += [
+        f"MNVCODON={num('mnv_codon')}",
+        f"MNVPARTS={num('mnv_components')}",
+        f"MNVSPLITAA={num('mnv_split_aa_changes')}",
+        f"EPIPHASE={num('epitope_phase')}",
+        f"EPIGERM={num('epitope_germline_variant')}",
+        f"EPIGERMHAP={num('epitope_germline_hap')}",
+        f"EPITRUE={num('epitope_true_peptide')}",
+        f"EPIPHANTOM={num('epitope_phantom_peptide')}",
+        f"MHCFLURRY={num('mhcflurry_aff_nM')}",
+        f"PREDAGREE={num('predictor_concordance')}",
     ]
     if (r.get("subclass") or "") == "splice_causal":
         bits.append(f"MECHANISM={num('mechanism')}")
         bits.append(f"EXONINDEX={num('exon_index')}")
     if (r.get("subclass") or "") == "splice_causal":
         bits.append("SPLICE_CAUSAL")
+    if (r.get("best_allele_is_lost") or "").lower() in ("1", "true", "yes"):
+        bits.append("ALLELE_LOST")
+    if (r.get("mnv_split_mistranslates") or "").lower() in ("1", "true", "yes"):
+        bits.append("MNV_SPLIT_MISTRANSLATES")
     if (r.get("flagpost") or "").lower() in ("1", "true", "yes"):
         bits.append("FLAGPOST")
     if (r.get("chr1to6") or "").lower() in ("1", "true", "yes"):
@@ -129,6 +156,36 @@ VCF_HEADER_LINES = [
     ('EXPALT', '1', 'Float', 'expected ALT reads at the design\'s reference depth'),
     ('MECHANISM', '1', 'String', 'splice mechanism this variant causes'),
     ('EXONINDEX', '1', 'String', 'exon the splice mechanism acts on'),
+    ('BINDTIER_RET', '1', 'String',
+     'binding tier over the alleles the tumour RETAINS after HLA loss; BINDTIER is scored over all '
+     'six alleles and is therefore pre-loss'),
+    ('RANKEL_RET', '1', 'Float', 'best netMHCpan %rank_EL over the retained alleles'),
+    ('ALLELE_RET', '1', 'String', 'best-binding allele among those retained'),
+    ('PEPTIDE_RET', '1', 'String', 'best-binding neopeptide over the retained alleles'),
+    ('PRESENT', '1', 'String',
+     'presented | lost_to_hla_loh | not_presented. The presentation counterpart of DETECT: '
+     'lost_to_hla_loh events have a binder over all six alleles but none over the retained ones, are '
+     'absent by design, and belong outside a presentation-recall denominator'),
+    ('ALLELE_LOST', '0', 'Flag', 'the best-binding allele is one the tumour lost to HLA LOH'),
+    ('MNVCODON', '1', 'Integer', 'codon number carrying a multi-nucleotide variant'),
+    ('MNVPARTS', '.', 'String', 'the component single-base changes of an MNV, as chrom:pos:ref>alt'),
+    ('MNVSPLITAA', '.', 'String',
+     'the amino-acid change each MNV component would give ALONE; neither equals the real change'),
+    ('MNV_SPLIT_MISTRANSLATES', '0', 'Flag',
+     'splitting this MNV into its component SNVs yields a different residue from the real one'),
+    ('EPIPHASE', '1', 'String',
+     'cis | trans: whether a germline het inside the designed epitope is on the same haplotype as '
+     'the somatic change'),
+    ('EPIGERM', '1', 'String', 'the germline het inside the epitope, as chrom:pos:ref>alt'),
+    ('EPIGERMHAP', '1', 'Integer', 'haplotype carrying that germline ALT'),
+    ('EPITRUE', '1', 'String', 'the neopeptide the somatic haplotype really produces'),
+    ('EPIPHANTOM', '1', 'String',
+     'the neopeptide a pipeline that mishandles this phase emits instead; it exists on neither '
+     'haplotype and is a designed false positive'),
+    ('MHCFLURRY', '1', 'Float', 'MHCflurry affinity (nM) for the same peptide and allele as PEPTIDE'),
+    ('PREDAGREE', '1', 'String',
+     'agree_binder | agree_nonbinder | netmhcpan_only | mhcflurry_only | unscored, across the '
+     'design\'s binder_aff_nM boundary'),
 ]
 
 
@@ -210,6 +267,10 @@ def write_somatic_vcf(dataset, catalog_dir, out, notes, design=None, arms_bed=No
             fh.write(f'##INFO=<ID={k},Number={n},Type={t},Description="{d}">\n')
         fh.write('##INFO=<ID=FLAGPOST,Number=0,Type=Flag,Description="designed positive control">\n')
         fh.write('##INFO=<ID=CHR1TO6,Number=0,Type=Flag,Description="present in the chr1to6 subset">\n')
+        # Emitted by vcf_info since the splice-causal SNVs were folded in, but never declared, so a
+        # strict reader saw an undefined INFO key on 889 records.
+        fh.write('##INFO=<ID=SPLICE_CAUSAL,Number=0,Type=Flag,'
+                 'Description="designed somatic change at a canonical splice dinucleotide">\n')
         # The sample name is the SYNTHETIC dataset, never the upstream donor the baseline came from.
         fh.write("#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t" + dataset + "\n")
         for chrom, pos, r in recs:

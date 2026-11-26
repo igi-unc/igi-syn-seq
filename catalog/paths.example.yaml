@@ -17,6 +17,15 @@ germline_vcf:
 netmhcpan_cmd: "singularity exec -B /data /path/netmhcpan-4.1b.img /netMHCpan-4.1/Linux_x86_64/bin/netMHCpan -BA -a {alleles} -f {fasta}"
 workdir: /scratch/igi/catalog_work
 netmhcpan_threads: 24
+# Second binding predictor (OPTIONAL). Omit both keys and the catalog builds exactly as before, with
+# `predictor_concordance` empty and `counts.predictor_discordant` skipped.
+#
+# `mhcflurry_models` must name the directory that HOLDS `affinity_predictor/`, which in the 2.0.0
+# bundle is one level deeper than the download root: `.../models_class1_presentation/models`. That
+# extra level, plus MHCflurry 2.1.1 looking for its downloads under release 2.2.0, is the whole of
+# the "older layout the image does not load" that kept the second predictor unwired until 2026-11-26.
+mhcflurry_cmd: "singularity exec -B /datastore /path/mhcflurry-2.1.1.img python3 {script} --models {models} --input {infile} --output {outfile}"
+mhcflurry_models: /path/to/mhcflurry/4/2.0.0/models_class1_presentation/models
 cta_gene_list: /path/to/cta.gene_list
 erv_loci: /path/to/curated_erv_loci.tsv
 erv_all_loci: /path/to/Hsap38.txt

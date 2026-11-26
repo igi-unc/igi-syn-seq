@@ -282,8 +282,12 @@ clean context, exon center. ~40 flagposts across all classes.
 | ERVs | 30 | split by the measured pan-normal reference rather than a fixed quota: tumor-specific at or below 0.05 TPM in normals, tumor-associated 0.05-5 TPM, the rest unexpressed negatives. Tier sizes are whatever the reference yields for the loci sampled, so these are targets not guarantees and each run records its achieved counts. Observed: 10/4/16 in -01, 10/5/15 in -02. A locus with no measurement is skipped rather than assigned |
 | Splice variants | 30 | tumor-specific 15 = somatic splice-site/cryptic variants causing exon skip 5, intron retention 3, cryptic 5' 3, cryptic 3' 2, novel exon 2; tumor-associated 15 = annotated isoform switch 10 + novel junction with no DNA cause 5 |
 | Negative controls | ~110 | 30 low-depth germline hets that mimic somatic; 30 A>I RNA-editing sites (RNA-only); 20 processed-pseudogene parent mismatches; 10 germline variants in CTA/ERV; 20 somatic SNVs in unexpressed genes |
+| MNV, same codon | 25 | added 2026-11-26; two bases of one codon as a single record, every one mistranslating if split into SNVs (§6.5) |
+| Germline het in epitope | 30 | added 2026-11-26; 15 cis + 15 trans, each naming the phantom peptide the opposite pipeline emits (§6.5) |
+| HLA-loss escape | 20 | added 2026-11-26; strong binder only on a lost allele, `presentation_class: lost_to_hla_loh` (§6.5) |
+| Predictor-discordant | 25 | added 2026-11-26; netMHCpan and MHCflurry on opposite sides of 500 nM. Skipped where no second predictor is configured (§6.5) |
 
-Totals per dataset: ~620 designed coding SNVs, ~250 designed indels, 20 fusions,
+Totals per dataset: ~620 designed coding SNVs, ~250 designed indels, 25 MNVs, 20 fusions,
 ~260 SVs, 3 viruses, 15 CTAs, 30 ERVs, 30 splice events, plus signature-driven background.
 Coding burden is ~10x a real TNBC by design.
 
@@ -294,8 +298,10 @@ Coding burden is ~10x a real TNBC by design.
 - Fusion partners chosen from LENS's fusion reference where possible plus novel pairs.
 - CTA and ERV loci drawn from `references/homo_sapiens/cta_self` and the HERV annotation in
   `gencode.v37.annotation.with.hervs.gtf`.
-- Peptide binding evaluated against each patient's HLA with netMHCpan (and mhcflurry as
-  a second opinion) at design time; the truth bundle records both.
+- Peptide binding evaluated against each patient's HLA with netMHCpan at design time. MHCflurry runs
+  as a second opinion on each event's best peptide and allele; the truth bundle records both, and
+  `predictor_concordance` says whether they agree across the 500 nM binder boundary. The binding
+  TIERS remain netMHCpan's alone (§6.5).
 
 ### 6.4 HLA loss and the two binding tiers (owner decision D4)
 
@@ -332,6 +338,82 @@ haplotype is maternal is still unverified.
 Because the lost alleles account for a large share of best hits -- about 50 % of events in dataset 01 and
 36 % in dataset 02 -- the two tiers differ for a substantial fraction of the catalog, which is the point
 of carrying both.
+
+### 6.5 Four cases the catalog could not test (added 2026-11-26)
+
+Each of these existed in the datasets only by accident of the draw, or not at all. The common thread
+is that a benchmark which does not *declare* a case cannot measure it: the failure gets discovered by
+whoever runs the pipeline, after the fact, with nothing to check the discovery against.
+
+**A true multi-nucleotide variant** — `counts.mnv_same_codon`, class `mnv`, ids `MNV-`.
+
+Two bases of one codon changed together and emitted as a single record. The failure under test is a
+caller that splits a dinucleotide variant into two SNVs: applied one at a time each half yields a
+*different* residue from the one the pair really produces, so the annotator downstream reports two
+missense changes the protein never contains and any neoantigen built on them is fictional. The
+catalog could not test it — the closest designed SNV pair in either dataset is 3 bp apart, far enough
+that no caller would merge them.
+
+Every one is required to mistranslate (the real residue differs from **both** single-base residues),
+and each half is required to read as ordinary missense on its own — neither synonymous, neither a
+stop. A split caller therefore produces two plausible wrong answers rather than one obviously broken
+one, which is the version that survives review. Only pairs adjacent in the *genome* are taken, so a
+codon broken across an intron is skipped rather than written as a record spanning a splice site.
+`mnv_components` gives the two single-base changes and `mnv_split_aa_changes` what each would say
+alone.
+
+Fixing this exposed a representation bug: `mutate_protein` reached `d % 3 == 0` with `d == 0` and
+called every same-length multi-base substitution an `inframe_deletion` of zero bases. Nothing had
+ever sampled one, so it had never surfaced.
+
+**A germline het inside the designed epitope** — `counts.germline_in_epitope`, both arms.
+
+A phased germline het inside the 9-mer but in a *different codon* from the somatic change. Which
+peptide is real depends on phase, and the two naive pipelines fail on opposite arms:
+
+| Arm | True peptide carries | Fails a pipeline that |
+|---|---|---|
+| `cis` | both the germline and somatic change | predicts from the reference proteome |
+| `trans` | the somatic change only | personalises the proteome but ignores phase |
+
+Both arms are designed so the comparison is a measurement rather than an anecdote; the ALPL and ITM2C
+cases in earlier releases were accidents nobody declared. Each row carries the peptide on all three
+backgrounds — `epitope_true_peptide`, `epitope_refbg_peptide`, `epitope_phaseblind_peptide` — plus
+`epitope_phantom_peptide`, the peptide the pipeline that gets *this* arm wrong emits. It exists on
+neither haplotype, so it is a designed false positive and is named outright rather than left to be
+rediscovered.
+
+Two conditions keep the set from being vacuous, both found by measuring real candidates rather than
+by reasoning: the germline het must be **missense** (a synonymous het leaves all three backgrounds
+identical — 3 of the first 6 eligible candidates were synonymous), and the phantom must actually
+differ from the true peptide (a het inside the 8-residue window need not fall inside the *best*
+peptide). Every het in the window contributes to the backgrounds, not just the one the row is named
+for, so `epitope_germline_n_in_window` says when more than one does.
+
+**An epitope lost to HLA LOH** — `counts.hla_loss_escape`, and `presentation_class` on every row.
+
+`detection_class` says whether a variant can be *seen* in the reads. `presentation_class` says
+whether, having been seen, it can be *presented*, and the two failures are not the same failure:
+
+- `presented` — a binder survives on a retained allele
+- `lost_to_hla_loh` — a binder exists over all six alleles but none over the retained ones
+- `not_presented` — no binder either way; nothing was lost because nothing was there
+
+An event whose only strong binder sits on an allele the designed LOH removes is **absent by
+construction**, exactly as a `below_detection` event is, and a presentation-recall denominator
+containing it is measuring the copy-number design rather than the pipeline. The grid is filled on the
+all-allele tier (§6.4), so before this these existed only by chance.
+
+**Predictor disagreement** — `counts.predictor_discordant`, `design.binding.binder_aff_nM`.
+
+netMHCpan and MHCflurry on opposite sides of the 500 nM binder boundary for the same peptide and
+allele. Affinity is compared, not %rank: netMHCpan runs with `-BA`, so both emit nM and the
+comparison is like for like. The tiers stay netMHCpan's; this is recorded alongside them as
+`predictor_concordance`, so a pipeline running the other predictor is scored against truth that says
+where the two disagree instead of truth that never mentions it.
+
+Optional by construction: without `mhcflurry_cmd` in `paths.yaml` the set is skipped, the field is
+empty, and the rest of the catalog is byte-identical.
 
 ## 7. Cross-assay reflection matrix
 

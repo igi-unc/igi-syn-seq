@@ -49,6 +49,28 @@ counts:                      # designed events per dataset
   negatives: {germline_lookalike: 30, rna_editing: 30, pseudogene: 20, cta_erv_germline: 10, unexpressed_somatic: 20}
   chr1to6_min_fraction: 0.5           # at least this fraction of every class/tier lands on chr1-6
   flagposts: 40
+  # --- added 2026-11-26. Four cases the catalog could not test, each previously left to the draw.
+  # A true multi-nucleotide variant: two bases of ONE codon changed together and emitted as one
+  # record. The closest designed SNV pair in either dataset is 3 bp apart, so no caller would ever
+  # merge them and "splits an MNV into two SNVs" went untested. Every one is required to mistranslate
+  # when split -- the real residue differs from BOTH single-base residues -- and each half is required
+  # to read as ordinary missense on its own, so a split caller emits two plausible wrong answers.
+  mnv_same_codon: 25
+  # A phased germline het inside the designed 9-mer but in a different codon from the somatic change.
+  # Both arms, because the two naive pipelines fail on opposite ones: `cis` catches a tool predicting
+  # from the reference proteome, `trans` catches one that personalises but ignores phase. The ALPL and
+  # ITM2C cases in earlier releases were accidents nobody declared.
+  germline_in_epitope: {cis: 15, trans: 15}
+  # Events whose only binder sits on an allele the designed HLA LOH removes. The evidence grid is
+  # filled on the all-allele tier because that is how LENS ranks, so these existed only by chance and
+  # a scorer counted them as missed calls -- measuring the copy-number design, not the pipeline. They
+  # carry `presentation_class: lost_to_hla_loh` and belong outside a presentation-recall denominator.
+  hla_loss_escape: 20
+  # Events where netMHCpan and MHCflurry fall on opposite sides of the 500 nM binder boundary, so
+  # predictor disagreement is a declared quantity rather than something a user discovers. Needs
+  # `mhcflurry_cmd` in paths.yaml; without it these are skipped and the rest of the catalog is
+  # unchanged.
+  predictor_discordant: 25
 
 # Windows where READ MAPPABILITY, not the designed biology, decides whether an event can be recovered,
 # capped as a share of any one clonality tier.
@@ -97,6 +119,16 @@ detection:
 # somebody had looked at and left the same bias on all the others. Changing the statistic fixes the
 # cause. 86 % of genes do not change expression tier; the 14 % that do all move up by one.
 expression_statistic: mean
+
+# The boundary the two predictors are compared on. netMHCpan runs with -BA here, so both emit an
+# affinity in nM for the same (peptide, allele) pair and the comparison is like for like -- a %rank
+# against an affinity would not be. 500 nM is the conventional class I binder cut-off.
+#
+# This does NOT set the binding TIERS, which stay netMHCpan %rank_EL (<=0.5 strong, <=2 weak) as
+# `tiers.binding` declares. A tier is what the catalog asserts; this is what a second predictor says
+# about the same peptide, recorded per event as `predictor_concordance`.
+binding:
+  binder_aff_nM: 500.0
 
 hotspots:                    # flagpost SNVs (gene, protein change); positions resolved from the annotation
   - [TP53, R248Q]

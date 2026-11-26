@@ -2,17 +2,35 @@
 import random
 from collections import defaultdict
 
-from .annotation import CodingModel
+from .annotation import CodingModel, translate
 from .clones import detection_class
 from .binding import NetMHCpan, spanning_peptides
-from .genome import left_align
+from .genome import left_align, revcomp
 from .expression import Expression
 from .context import ContextAnnotator
+from .mhcflurry_pred import DEFAULT_BINDER_NM, concordance
 from . import diffcards
 
 PRIMARY = [f"chr{i}" for i in range(1, 23)] + ["chrX"]
 CHR1TO6 = {f"chr{i}" for i in range(1, 7)}
 AA3 = {}  # not needed; single-letter codes used throughout
+
+# Fields a specialised designer attaches to a candidate, carried into the event row by `place`.
+# Keeping the list here rather than in each designer is what makes them appear in the TSV, the diff
+# card and the VCF without three separate edits per new field.
+DECLARED_FIELDS = (
+    # --- multi-nucleotide variants (`mnv_same_codon`)
+    "mnv_codon", "mnv_components", "mnv_split_aa_changes", "mnv_split_mistranslates",
+    # --- a germline het inside the designed epitope (`germline_in_epitope`)
+    "epitope_phase", "epitope_germline_variant", "epitope_germline_hap", "epitope_germline_aa",
+    "epitope_germline_n_in_window",
+    "epitope_true_peptide", "epitope_true_rank_el",
+    "epitope_refbg_peptide", "epitope_refbg_rank_el",
+    "epitope_phaseblind_peptide", "epitope_phaseblind_rank_el",
+    "epitope_phantom_peptide",
+    # --- the two predictors compared across the 500 nM boundary (`predictor_discordant`)
+    "mhcflurry_aff_nM", "mhcflurry_allele", "predictor_concordance",
+)
 
 
 class Candidate(dict):
@@ -278,7 +296,32 @@ class SnvIndelDesigner:
             c.pop("_mut_peps", None)
             c.pop("_wt_peps", None)
         self._score_wt_counterparts(cands)
+        self._score_second_predictor(cands)
         return cands
+
+    def _score_second_predictor(self, cands):
+        """MHCflurry's affinity for the same best peptide and allele, and whether the two agree.
+
+        Only the best (peptide, allele) pair of each candidate is submitted, not the whole spanning
+        set: the question is whether the call the catalog publishes would survive a different
+        predictor, and that call is about one pair. Doing it for every peptide would multiply the work
+        by roughly thirty for a number nothing reads.
+        """
+        mf = getattr(self.env, "mhcflurry", None)
+        if mf is None:
+            return
+        pairs = [(c["best_peptide"], c["best_allele"]) for c in cands
+                 if c.get("best_peptide") and c.get("best_allele")]
+        if not pairs:
+            return
+        got = mf.predict(pairs)
+        thr = float(((self.cfg.get("binding") or {}).get("binder_aff_nM")) or DEFAULT_BINDER_NM)
+        for c in cands:
+            pep, allele = c.get("best_peptide"), c.get("best_allele")
+            aff = got.get((pep, allele)) if pep and allele else None
+            c["mhcflurry_aff_nM"] = round(aff, 1) if aff is not None else None
+            c["mhcflurry_allele"] = allele if aff is not None else None
+            c["predictor_concordance"] = concordance(c.get("best_aff_nM"), aff, binder_nM=thr)
 
     def _retained_fields(self, c, res, neo):
         """Binding over the retained alleles only, and whether the best allele is one the tumour lost."""
@@ -288,6 +331,75 @@ class SnvIndelDesigner:
         c["best_peptide_retained"] = rpep
         c["binding_tier_retained"] = NetMHCpan.tier(rr)
         c["best_allele_is_lost"] = bool(c.get("best_allele") and c["best_allele"] in self.env.hla_lost)
+
+    @staticmethod
+    def presentation_class(c):
+        """Whether the designed epitope can be presented at all once HLA loss is accounted for.
+
+        `detection_class` says whether a variant can be SEEN in the reads. This says whether, having
+        been seen, it can be PRESENTED -- and the two failures are not the same failure. An event whose
+        only binder sits on an allele the designed LOH removes is absent by construction, exactly as a
+        below-detection event is, and a presentation-recall denominator that contains it is measuring
+        the copy-number design rather than the pipeline. Audit follow-up (c), 2026-11-26.
+
+          presented         a binder (strong or weak) survives on an allele the tumour retains
+          lost_to_hla_loh   a binder exists over all six alleles but not over the retained ones
+          not_presented     no binder either way; nothing was lost, there was nothing there
+        """
+        binds = ("strong", "weak")
+        bt, btr = c.get("binding_tier", "na"), c.get("binding_tier_retained", "na")
+        if bt not in binds:
+            return "not_presented"
+        return "presented" if btr in binds else "lost_to_hla_loh"
+
+    # ------------------------------------------------------------------ haplotype-aware epitopes
+    def _hap_protein(self, cm, edits):
+        """The transcript's protein with single-base substitutions applied to its CDS.
+
+        SNVs only, and every edit must land inside the CDS. An insertion or deletion would move every
+        downstream base and `cm.map` -- the genomic/CDS coordinate map this whole module is expressed
+        against -- would no longer describe the sequence. Returns None rather than a wrong protein when
+        an edit does not match, because a silently skipped edit is a truth row describing a peptide the
+        reads do not contain.
+        """
+        cds = list(cm.cds)
+        for pos, ref, alt in edits:
+            i = cm.pos_index.get(pos)
+            if i is None:
+                return None
+            r, a = (ref, alt) if cm.t.strand == "+" else (revcomp(ref), revcomp(alt))
+            if len(r) != 1 or len(a) != 1 or cds[i] != r:
+                return None
+            cds[i] = a
+        prot = translate("".join(cds))
+        stop = prot.find("*")
+        return prot[:stop] if stop >= 0 else prot
+
+    def _best_neopeptide(self, mut_prot, wt_prot, k, among=None):
+        """Best (rank, allele, peptide) over the peptides that span residue `k` and are not in `wt_prot`."""
+        if not mut_prot or k is None or k >= len(mut_prot):
+            return None, None, None
+        mp = spanning_peptides(mut_prot, k, 1)
+        wp = spanning_peptides(wt_prot, k, 1) if wt_prot else set()
+        neo = sorted(mp - wp)
+        if not neo:
+            return None, None, None
+        res = self.env.netmhc.predict(neo, self.env.hla)
+        r, allele, _aff, pep = NetMHCpan.best_over(res, neo, among=among)
+        return (round(r, 3) if r is not None else None), allele, pep
+
+    def _epitope_on_background(self, cm, bg_edits, pos, ref, alt):
+        """(rank, allele, peptide) for the somatic change read on a given germline background."""
+        wt = self._hap_protein(cm, bg_edits)
+        mut = self._hap_protein(cm, list(bg_edits) + [(pos, ref, alt)])
+        if wt is None or mut is None:
+            return None, None, None
+        k = 0
+        while k < min(len(wt), len(mut)) and wt[k] == mut[k]:
+            k += 1
+        if k >= len(mut):
+            return None, None, None
+        return self._best_neopeptide(mut, wt, k)
 
     def _wt_counterpart(self, c):
         """The wild-type peptide occupying the same window as the best mutant peptide.
@@ -348,9 +460,13 @@ class SnvIndelDesigner:
         # representation has to be leftmost or it will not match a caller's normalised output. Both
         # describe the same edit and the builder reproduces the same sequence from either.
         npos, nref, nalt = left_align(self.env.genome, c["chrom"], c["pos"], c["ref"], c["alt"])
+        # A same-length allele longer than one base is a multi-nucleotide variant, not an indel. It was
+        # reaching the "indel" class and an IND- id purely because the test was "is it one base".
+        klass, prefix = (("snv", "SNV") if len(c["ref"]) == len(c["alt"]) == 1 else
+                         ("mnv", "MNV") if len(c["ref"]) == len(c["alt"]) else ("indel", "IND"))
         ev = {
-            "event_id": self.next_id("SNV" if len(c["ref"]) == 1 and len(c["alt"]) == 1 else "IND"),
-            "dataset": self.ds, "class": "snv" if len(c["ref"]) == 1 and len(c["alt"]) == 1 else "indel", "subclass": subclass,
+            "event_id": self.next_id(prefix),
+            "dataset": self.ds, "class": klass, "subclass": subclass,
             "chrom": c["chrom"], "pos": npos, "ref": nref, "alt": nalt, "gene": c["gene"], "transcript": c["transcript"],
             "consequence": c["consequence"], "aa_change": c["aa_change"], "nmd": c["nmd"],
             "haplotype": hap, "clone": clone, "ccf": cm.ccf(clone), "timing": "pre_cna" if pre_cna else "post_cna",
@@ -371,6 +487,16 @@ class SnvIndelDesigner:
         # What the deepest DNA library can actually show for this event, so a scorer can keep a
         # below-detection tier out of its recall denominator instead of counting it as a miss.
         ev["detection_class"], ev["expected_alt_reads_at_reference_depth"] = detection_class(vaf, self.cfg)
+        # The presentation counterpart of `detection_class`: whether the designed epitope can be
+        # presented AT ALL after HLA loss. An event whose only binder sits on a lost allele is a
+        # designed absence, and counting it as a missed call measures the loss, not the pipeline.
+        ev["presentation_class"] = self.presentation_class(c)
+        # Declared fields the specialised designers attach to a candidate. They are carried through
+        # here rather than set by each caller so that every table, VCF and diff card sees them the
+        # same way, and so an event that is not of that kind simply has them empty.
+        for k in DECLARED_FIELDS:
+            if k in c:
+                ev[k] = c[k]
         ev.update({f"ctx_{k}": v for k, v in c["context_features"].items()})
         self._card(ev, c)
         self.events.append(ev)
@@ -544,6 +670,49 @@ class SnvIndelDesigner:
                 e1["paired_event"] = self.events[-1]["event_id"]
                 made += 1
         log(f"  phased pairs: {made}/{n_pairs}")
+        # 5b. events whose only binder sits on an allele the designed HLA LOH removes. The grid is
+        # filled on the all-allele tier because that is how LENS ranks, so without a declared set of
+        # these the dataset's escape events are whatever the draw happened to produce -- and a scorer
+        # counting them as missed calls is measuring the copy-number design. See `presentation_class`.
+        n_escape = cfg.get("hla_loss_escape", 0)
+        if n_escape and self.env.hla_lost:
+            picks = take(lambda c: c.get("binding_tier") == "strong"
+                         and self.presentation_class(c) == "lost_to_hla_loh", n_escape)
+            for c in picks:
+                self.place(c, "T", "hla_loss_escape", pre_cna=True)
+            log(f"  hla-loss escape: {len(picks)}/{n_escape}")
+        elif n_escape:
+            log(f"  hla-loss escape: 0/{n_escape} (no allele is lost in this dataset)")
+        # 5c. a phased germline het inside the designed epitope, both arms
+        gie = cfg.get("germline_in_epitope") or {}
+        for phase in ("cis", "trans"):
+            want = gie.get(phase, 0)
+            if not want:
+                continue
+            got = self.germline_in_epitope(pool, want, phase, clones, used=used)
+            log(f"  germline in epitope ({phase}): {len(got)}/{want}")
+        # 5d. true multi-nucleotide variants
+        n_mnv = cfg.get("mnv_same_codon", 0)
+        if n_mnv:
+            mnvs = self.mnv_candidates(n_mnv)
+            self.score(mnvs)
+            placed = 0
+            for c in mnvs:
+                if self.place(c, self.rng.choice(clones), "mnv_same_codon"):
+                    placed += 1
+            log(f"  same-codon MNVs: {placed}/{n_mnv}")
+        # 5e. events the two predictors disagree about across the binder boundary. Without a declared
+        # set, whether the dataset contains any is an accident of the draw, and a pipeline running the
+        # other predictor finds the disagreement for itself with nothing to check it against.
+        n_disc = cfg.get("predictor_discordant", 0)
+        if n_disc and getattr(self.env, "mhcflurry", None) is not None:
+            picks = take(lambda c: c.get("predictor_concordance") in
+                         ("netmhcpan_only", "mhcflurry_only"), n_disc)
+            for c in picks:
+                self.place(c, self.rng.choice(clones), "predictor_discordant")
+            log(f"  predictor-discordant: {len(picks)}/{n_disc}")
+        elif n_disc:
+            log(f"  predictor-discordant: 0/{n_disc} (no second predictor configured)")
         # 6. other SNV consequences
         other = self.sample_sites(P(6000), 2, ("snv",))
         for cons, key in (("nonsense", "snv_nonsense"), ("synonymous", "snv_synonymous")):
@@ -633,6 +802,224 @@ class SnvIndelDesigner:
                     self.score([p])
                     return p
         return None
+
+    def mnv_candidates(self, n, per_gene=6):
+        """True multi-nucleotide variants: two adjacent bases of ONE codon, both changed, as one record.
+
+        The failure this exists to test is a caller that splits a dinucleotide variant into two SNVs.
+        Applied one at a time each half yields a DIFFERENT amino acid from the one the pair really
+        produces, so a consequence annotator downstream of such a caller reports two missense changes
+        that the protein never contains, and a neoantigen pipeline built on it predicts epitopes that
+        do not exist. The catalog could not test it: the closest designed SNV pair in either dataset is
+        3 bp apart, which is far enough that no caller merges them.
+
+        Every candidate is required to mistranslate -- the true residue must differ from BOTH single-base
+        residues -- and both halves are required to look like ordinary missense on their own (neither is
+        synonymous, neither introduces a stop). A split caller therefore produces two plausible wrong
+        answers rather than one obviously broken one, which is the case that gets through review.
+
+        Only pairs that are adjacent in the GENOME are taken, so a codon broken across an intron is
+        skipped rather than written as a record spanning the splice site.
+        """
+        genes = [t for t in self.env.rep.values()
+                 if t.chrom in PRIMARY and t.gene_name not in self.driver_genes]
+        self.rng.shuffle(genes)
+        out = []
+        for t in genes:
+            if len(out) >= n:
+                break
+            cm = self.model(t)
+            if len(cm.protein) < 60 or "*" in cm.protein:
+                continue
+            for _ in range(per_gene):
+                if len(out) >= n:
+                    break
+                c = self._try_mnv(t, cm)
+                if c:
+                    out.append(c)
+        return out
+
+    def _try_mnv(self, t, cm):
+        i = self.rng.randrange(0, len(cm.map))
+        c0 = (i // 3) * 3
+        if c0 + 2 >= len(cm.map):
+            return None
+        codon = cm.cds[c0:c0 + 3]
+        if len(codon) != 3 or any(b not in "ACGT" for b in codon):
+            return None
+        wt_aa = translate(codon)
+        if wt_aa in ("*", "X"):
+            return None
+        codon_no = c0 // 3 + 1
+        offsets = [0, 1]
+        self.rng.shuffle(offsets)
+        for o in offsets:
+            ga, gb = cm.map[c0 + o], cm.map[c0 + o + 1]
+            if abs(ga - gb) != 1:
+                continue                      # the codon is split across an intron
+            pairs = [(x, y) for x in "ACGT" for y in "ACGT"
+                     if x != codon[o] and y != codon[o + 1]]
+            self.rng.shuffle(pairs)
+            for x, y in pairs:
+                mut_aa = translate(codon[:o] + x + y + codon[o + 2:])
+                aa_x = translate(codon[:o] + x + codon[o + 1:])
+                aa_y = translate(codon[:o + 1] + y + codon[o + 2:])
+                if mut_aa in ("*", "X") or mut_aa == wt_aa:
+                    continue
+                if any(a in ("*", "X") or a == wt_aa for a in (aa_x, aa_y)):
+                    continue                  # a split half must still read as ordinary missense
+                if mut_aa in (aa_x, aa_y):
+                    continue                  # no mistranslation: splitting it would get the right answer
+                # Genomic representation. On the minus strand the transcript's two bases are the
+                # reverse complement of the reference pair, and the leftmost genomic position is the
+                # SECOND of them.
+                if t.strand == "+":
+                    pos, ref, alt = ga, codon[o:o + 2], x + y
+                    split = [(ga, aa_x), (gb, aa_y)]
+                else:
+                    pos, ref, alt = gb, revcomp(codon[o:o + 2]), revcomp(x + y)
+                    split = [(gb, aa_y), (ga, aa_x)]
+                if self.env.genome.seq(t.chrom, pos - 1, pos + 1).upper() != ref:
+                    continue
+                if self._excluded(t.chrom, pos):
+                    continue
+                if self.env.germline.overlaps_variant(t.chrom, pos, 2):
+                    continue
+                if any(p in self.claimed[t.chrom] for p in (pos, pos + 1)):
+                    continue
+                mprot, k, cons = cm.mutate_protein(pos, ref, alt)
+                if mprot is None or cons != "missense" or k != codon_no - 1:
+                    continue
+                c = self._annotate(t, cm, pos, ref, alt, mprot, k, cons)
+                c["mnv_codon"] = codon_no
+                c["mnv_components"] = ",".join(
+                    f"{t.chrom}:{p}:{ref[j]}>{alt[j]}" for j, (p, _aa) in enumerate(split))
+                c["mnv_split_aa_changes"] = ",".join(
+                    f"{wt_aa}{codon_no}{aa}" for _p, aa in split)
+                c["mnv_split_mistranslates"] = True
+                return c
+        return None
+
+    def coding_hets(self, t, cm, gpos, window_aa=8):
+        """Phased germline het SNVs in this CDS near `gpos` but in a different codon.
+
+        `window_aa` is 8 because a 9-mer spanning the somatic residue reaches 8 residues either side of
+        it; a het further away than that cannot share a class I peptide with the somatic change.
+        """
+        i = cm.cds_index(gpos)
+        if i is None:
+            return []
+        k = i // 3
+        out = []
+        # Scan a generous genomic window: 8 residues is 24 coding bases, but an intron can put them
+        # thousands of bases apart, so the CDS index is what filters, not the genomic distance.
+        for pos, ref, alts, gt, phased in self.env.germline.variants(
+                t.chrom, gpos - 1 - 20_000, gpos + 20_000):
+            if not phased or len(gt) != 2 or len(ref) != 1:
+                continue
+            # exactly one haplotype non-reference: a site carrying two different ALTs has no reference
+            # haplotype, so "the somatic change is on the other one" has nothing to mean
+            if sorted(gt)[0] != 0 or sorted(gt)[1] == 0:
+                continue
+            alt_hap = 0 if gt[0] > 0 else 1
+            alt = alts[gt[alt_hap] - 1]
+            if len(alt) != 1:
+                continue
+            j = cm.cds_index(pos)
+            if j is None or j // 3 == k or abs(j // 3 - k) > window_aa:
+                continue
+            # The het has to CHANGE A RESIDUE, or the whole case is vacuous: a synonymous germline
+            # het leaves all three backgrounds with the same peptide, there is no phantom, and the
+            # row teaches nothing while claiming to test phasing. Measured on the first pass, 3 of 6
+            # otherwise-eligible candidates were synonymous. A nonsense het is excluded too -- it
+            # truncates the protein and destroys the epitope rather than altering it.
+            _mp, _mk, cons = cm.mutate_protein(pos, ref, alt)
+            if cons != "missense":
+                continue
+            out.append({"pos": pos, "ref": ref, "alt": alt, "alt_hap": alt_hap, "aa_index": j // 3})
+        return out
+
+    def germline_in_epitope(self, pool, n, phase, clones, used=None):
+        """Somatic missense whose designed epitope also contains a phased germline het.
+
+        Which peptide is real depends on PHASE, and the two naive pipelines fail on opposite arms:
+
+          cis    the het is on the somatic haplotype, so the true peptide carries both changes. A tool
+                 that predicts from the reference proteome emits a peptide the patient cannot make.
+          trans  the het is on the other haplotype, so the true peptide carries only the somatic change.
+                 A tool that personalises the proteome but ignores phase adds the germline residue and
+                 emits a peptide that exists on neither haplotype.
+
+        Both arms are designed so the comparison is a measurement rather than an anecdote: the ALPL and
+        ITM2C cases in earlier releases were accidents of sampling, found after the fact, and nothing
+        declared how many there were or which way they were phased. Every row carries the peptide on all
+        three backgrounds, so a scorer can say which of the two mistakes a pipeline made.
+        """
+        made = []
+        for orig in list(pool):
+            if len(made) >= n:
+                break
+            c = orig
+            if used is not None and id(orig) in used:
+                continue
+            if c.get("consequence") != "missense" or len(c["ref"]) != 1 or len(c["alt"]) != 1:
+                continue
+            t = self.env.tx.get(c["transcript"])
+            if t is None:
+                continue
+            cm = self.model(t)
+            hets = self.coding_hets(t, cm, c["pos"])
+            if not hets:
+                continue
+            # Nearest in RESIDUE space first. Being inside the 8-residue window only means the het
+            # could share a peptide with the somatic change; whether it shares the BEST one is
+            # another matter, and the closer it is the likelier that is. Measured on real candidates,
+            # a het 3 residues away sat outside the best peptide and the row would have been vacuous.
+            k_som = cm.cds_index(c["pos"]) // 3
+            hets.sort(key=lambda h: abs(h["aa_index"] - k_som))
+            h = hets[0]
+            hap = h["alt_hap"] if phase == "cis" else 1 - h["alt_hap"]
+            clone = self.rng.choice(clones)
+            # The event must sit on a haplotype the clone still has, or it is designed to zero copies.
+            if hap not in self.env.clones.retained_haplotypes(clone, c["chrom"], c["pos"]):
+                continue
+            # EVERY het in the window matters, not just the one the row is named for. The true peptide
+            # is read on the somatic haplotype's own background, so it carries whichever of them are
+            # on that haplotype; a phase-blind pipeline applies all of them regardless. Modelling only
+            # the named het would publish a true peptide the haplotype does not actually produce
+            # whenever a second het sits in the same window.
+            bg = [(x["pos"], x["ref"], x["alt"]) for x in hets]
+            true_bg = [(x["pos"], x["ref"], x["alt"]) for x in hets if x["alt_hap"] == hap]
+            tr, _ta, tp = self._epitope_on_background(cm, true_bg, c["pos"], c["ref"], c["alt"])
+            rr, _ra, rp = self._epitope_on_background(cm, [], c["pos"], c["ref"], c["alt"])
+            pr, _pa, pp = self._epitope_on_background(cm, bg, c["pos"], c["ref"], c["alt"])
+            # The arm must actually be wrong for the pipeline it targets, or the row is a phasing test
+            # that nothing can fail. In cis the reference-background peptide has to differ from the
+            # true one; in trans the phase-blind peptide does.
+            phantom = rp if phase == "cis" else pp
+            if not tp or not phantom or phantom == tp:
+                continue
+            c = dict(c)
+            c["epitope_phase"] = phase
+            c["epitope_germline_variant"] = f"{c['chrom']}:{h['pos']}:{h['ref']}>{h['alt']}"
+            c["epitope_germline_hap"] = h["alt_hap"]
+            c["epitope_germline_aa"] = h["aa_index"] + 1
+            # More than one het in the window means the peptides are not explained by the named
+            # variant alone, which a reader comparing the row to the VCF would otherwise have to
+            # work out for themselves.
+            c["epitope_germline_n_in_window"] = len(hets)
+            c["epitope_true_peptide"], c["epitope_true_rank_el"] = tp, tr
+            c["epitope_refbg_peptide"], c["epitope_refbg_rank_el"] = rp, rr
+            c["epitope_phaseblind_peptide"], c["epitope_phaseblind_rank_el"] = pp, pr
+            # The peptide the pipeline that gets THIS arm wrong would emit, named outright so a scorer
+            # can count it as a false positive instead of rediscovering it.
+            c["epitope_phantom_peptide"] = phantom
+            ev = self.place(c, clone, f"germline_in_epitope_{phase}", hap=hap)
+            if ev:
+                made.append(ev)
+                if used is not None:
+                    used.add(id(orig))
+        return made
 
     def deep_intronic(self, n):
         """Non-coding SNVs > 50 bp inside introns of expressed genes and outside the capture BED (WGS-only sites)."""

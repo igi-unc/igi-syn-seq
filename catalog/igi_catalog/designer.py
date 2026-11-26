@@ -17,6 +17,7 @@ from .clones import CloneModel
 from .hla_loss import HlaLoss
 from .hla_phase_check import verify_or_die
 from .binding import NetMHCpan
+from .mhcflurry_pred import MhcFlurry
 from .snv_indel import SnvIndelDesigner
 from .fusions import FusionDesigner
 from .structural import StructuralDesigner
@@ -45,6 +46,14 @@ def build_env(paths, design, ds_name, verify_hla=True):
     work = os.path.join(paths["workdir"], ds_name)
     os.makedirs(work, exist_ok=True)
     netmhc = NetMHCpan(paths["netmhcpan_cmd"], os.path.join(work, "netmhcpan"), os.path.join(work, "netmhcpan_cache.json"), threads=int(paths.get("netmhcpan_threads", 6)))
+    # A second predictor, when the site has one. Optional on purpose: it adds declared fields to the
+    # tables and cannot change a binding tier, so a site without the container builds the same catalog
+    # minus `predictor_concordance`. See mhcflurry_pred.py for why the model path is named explicitly.
+    mhcflurry = None
+    if paths.get("mhcflurry_cmd") and paths.get("mhcflurry_models"):
+        mhcflurry = MhcFlurry(paths["mhcflurry_cmd"], paths["mhcflurry_models"],
+                              os.path.join(work, "mhcflurry"),
+                              os.path.join(work, "mhcflurry_cache.json"))
     hla = sorted(set(dcfg["hla"]))
     # owner decision D4: every event is scored twice, once over all alleles and once over the alleles the
     # tumour still has after HLA loss, and carries a flag when its best allele is one that was lost
@@ -68,7 +77,7 @@ def build_env(paths, design, ds_name, verify_hla=True):
               flush=True)
     return SimpleNamespace(tx=tx, rep=rep, genome=genome, expr=expr, expr_normal=expr_normal,
                            germline=germline, ctx=ctx,
-                           clones=clones, netmhc=netmhc, hla=hla, hla_loss=hla_loss,
+                           clones=clones, netmhc=netmhc, mhcflurry=mhcflurry, hla=hla, hla_loss=hla_loss,
                            hla_retained=hla_retained, hla_lost=hla_lost, work=work)
 
 

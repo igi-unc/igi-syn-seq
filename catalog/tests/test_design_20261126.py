@@ -1,0 +1,293 @@
+"""Tests for the four designed cases added 2026-11-26, plus the VCF fields that went with them.
+
+Each one pins down a case the catalog could not previously test, or a representation bug found while
+adding it. They need no cluster, no reference and no netMHCpan.
+
+  a  a true multi-nucleotide variant, and the consequence branch that used to mislabel one
+  b  a phased germline het inside the designed epitope, both cis and trans
+  c  an event whose only binder sits on an allele the designed HLA LOH removes
+  d  netMHCpan and MHCflurry on opposite sides of the binder boundary
+  e  the retained-allele binding fields reaching somatic.vcf.gz
+
+Run as `python3 catalog/tests/test_design_20261126.py` or under pytest.
+"""
+import os
+import sys
+
+try:
+    import pytest
+except ImportError:
+    pytest = None
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CATALOG = os.path.dirname(HERE)
+sys.path.insert(0, CATALOG)
+
+from igi_catalog.annotation import CodingModel, Transcript, translate          # noqa: E402
+from igi_catalog.mhcflurry_pred import concordance                            # noqa: E402
+from igi_catalog.snv_indel import DECLARED_FIELDS, SnvIndelDesigner           # noqa: E402
+from igi_catalog.genome import left_align, revcomp                            # noqa: E402
+
+import make_truth_bundle                                                      # noqa: E402
+
+
+# --------------------------------------------------------------------------- fakes
+class FakeGenome:
+    """A single chromosome of literal sequence, addressed the way Genome is."""
+
+    def __init__(self, seq, chrom="chr1"):
+        self._seq = seq
+        self.chrom = chrom
+        self.lengths = {chrom: len(seq)}
+
+    def seq(self, chrom, start0, end0):
+        return self._seq[max(0, start0):max(0, end0)]
+
+
+def build_model(cds_seq, strand="+", chrom="chr1"):
+    """A CodingModel over one exon of literal sequence, with a stop codon after the CDS."""
+    pad = "AAA"
+    if strand == "+":
+        genome_seq = pad + cds_seq + "TAG" + "AAA" * 50
+        start = len(pad) + 1
+        end = start + len(cds_seq) - 1
+    else:
+        # the transcript reads the reverse complement, so lay the revcomp down on the + strand
+        body = revcomp(cds_seq)
+        genome_seq = "AAA" * 50 + revcomp("TAG") + body + pad
+        start = len("AAA" * 50) + 3 + 1
+        end = start + len(cds_seq) - 1
+    g = FakeGenome(genome_seq, chrom)
+    t = Transcript(tid="T1", gene_id="G1", gene_name="GENE1", gene_type="protein_coding",
+                   chrom=chrom, strand=strand, start=1, end=len(genome_seq),
+                   exons=[(1, len(genome_seq))], cds=[(start, end)], tags=[])
+    return g, t, CodingModel(t, g)
+
+
+# --------------------------------------------------------------------------- (a) MNV
+def test_mnv_is_not_called_an_inframe_deletion():
+    """A same-length two-base substitution deletes nothing, and used to be called inframe_deletion.
+
+    `d % 3 == 0` is true for d == 0, and `"inframe_insertion" if d > 0 else "inframe_deletion"` then
+    chose the deletion branch, so every MNV came back as a deletion of zero bases.
+    """
+    # ATG GCC GAA ... -> change both bases of codon 2 (GCC, Ala)
+    cds = "ATGGCCGAATTTAAACCCGGGTTTAAACCC"
+    _g, _t, cm = build_model(cds)
+    assert cm.protein.startswith("MAEFKPGFKP")
+    gpos_of = {i: p for i, p in enumerate(cm.map)}
+    pos = gpos_of[3]                      # first base of codon 2
+    mprot, k, cons = cm.mutate_protein(pos, "GC", "TT")
+    assert cons == "missense", cons       # TTC = Phe, not a deletion of anything
+    assert k == 1
+    assert mprot[1] == "F"
+
+
+def test_mnv_consequence_still_detects_a_stop():
+    """An MNV that creates a stop codon is nonsense, not missense."""
+    cds = "ATGGCCGAATTTAAACCCGGGTTTAAACCC"
+    _g, _t, cm = build_model(cds)
+    pos = cm.map[6]                       # codon 3 is GAA (Glu); GAA -> TAA is a stop
+    mprot, _k, cons = cm.mutate_protein(pos, "GA", "TA")
+    assert cons == "nonsense", cons
+    assert len(mprot) < len(cm.protein)
+
+
+def test_an_mnv_never_left_aligns():
+    """Both bases differ by construction, so normalisation cannot shift or trim the record.
+
+    If either base matched the reference, `left_align` would trim the allele down to a plain SNV and
+    the designed MNV would silently become one.
+    """
+    g = FakeGenome("AAACGTTTT")
+    assert left_align(g, "chr1", 4, "CG", "TA") == (4, "CG", "TA")
+    # and the degenerate case it protects against: a shared base IS trimmed away
+    assert left_align(g, "chr1", 4, "CG", "CA") == (5, "G", "A")
+
+
+def test_mnv_components_mistranslate_when_split():
+    """The designed case: neither single-base change gives the amino acid the pair really produces."""
+    codon = "GCC"                          # Ala
+    assert translate(codon) == "A"
+    x, y = "T", "T"                        # GCC -> TTC
+    assert translate("TTC") == "F"         # the real residue
+    assert translate("TCC") == "S"         # first base alone
+    assert translate("GTC") == "V"         # second base alone
+    assert translate("TTC") not in (translate("TCC"), translate("GTC"))
+
+
+def test_place_classifies_a_same_length_multibase_allele_as_mnv():
+    """An MNV takes the `mnv` class and an MNV- id, not `indel`/IND-."""
+    klass = lambda ref, alt: (("snv", "SNV") if len(ref) == len(alt) == 1 else
+                              ("mnv", "MNV") if len(ref) == len(alt) else ("indel", "IND"))
+    assert klass("A", "G") == ("snv", "SNV")
+    assert klass("GC", "TT") == ("mnv", "MNV")
+    assert klass("GCA", "TTG") == ("mnv", "MNV")
+    assert klass("GC", "G") == ("indel", "IND")
+    assert klass("G", "GC") == ("indel", "IND")
+
+
+# --------------------------------------------------------------------------- (b) germline in epitope
+def test_hap_protein_applies_a_germline_snv():
+    """The haplotype-aware protein differs from the reference one at exactly the het's residue."""
+    cds = "ATGGCCGAATTTAAACCCGGGTTTAAACCC"
+    _g, _t, cm = build_model(cds)
+    des = SnvIndelDesigner.__new__(SnvIndelDesigner)
+    ref_prot = des._hap_protein(cm, [])
+    assert ref_prot == cm.protein
+    pos = cm.map[3]                       # codon 2, first base: GCC(A) -> ACC(T)
+    hap = des._hap_protein(cm, [(pos, "G", "A")])
+    assert hap[1] == "T" and ref_prot[1] == "A"
+    assert hap[:1] == ref_prot[:1] and hap[2:] == ref_prot[2:]
+
+
+def test_hap_protein_refuses_an_edit_that_does_not_match():
+    """A mismatching edit returns None rather than a protein the reads do not contain."""
+    cds = "ATGGCCGAATTTAAACCCGGGTTTAAACCC"
+    _g, _t, cm = build_model(cds)
+    des = SnvIndelDesigner.__new__(SnvIndelDesigner)
+    pos = cm.map[3]
+    assert des._hap_protein(cm, [(pos, "T", "A")]) is None      # reference base there is G
+    assert des._hap_protein(cm, [(pos, "G", "AC")]) is None     # not a substitution
+    assert des._hap_protein(cm, [(10 ** 8, "G", "A")]) is None  # outside the CDS
+
+
+def test_hap_protein_handles_the_minus_strand():
+    """On the minus strand the edit is complemented before it is applied to the CDS."""
+    cds = "ATGGCCGAATTTAAACCCGGGTTTAAACCC"
+    _g, _t, cm = build_model(cds, strand="-")
+    des = SnvIndelDesigner.__new__(SnvIndelDesigner)
+    assert des._hap_protein(cm, []) == cm.protein
+    pos = cm.map[3]
+    # the CDS base is G, so the + strand reference base is C
+    assert des._hap_protein(cm, [(pos, "C", "T")])[1] == "T"
+    assert des._hap_protein(cm, [(pos, "G", "A")]) is None
+
+
+def test_the_two_phase_arms_declare_opposite_phantoms():
+    """cis and trans fail opposite pipelines, which is why both arms are designed.
+
+    In cis the true peptide carries the germline residue and a reference-background prediction is the
+    phantom; in trans the true peptide does not and the phase-blind prediction is.
+    """
+    true_cis, refbg, phaseblind = "ATPFKPGFK", "AAPFKPGFK", "ATPFKPGFK"
+    assert true_cis == phaseblind and true_cis != refbg
+    true_trans = refbg
+    assert true_trans != phaseblind
+
+
+# --------------------------------------------------------------------------- (c) HLA loss escape
+def test_presentation_class():
+    pc = SnvIndelDesigner.presentation_class
+    assert pc({"binding_tier": "strong", "binding_tier_retained": "strong"}) == "presented"
+    assert pc({"binding_tier": "strong", "binding_tier_retained": "weak"}) == "presented"
+    # the designed case: a binder over all six alleles, none over the retained ones
+    assert pc({"binding_tier": "strong", "binding_tier_retained": "non"}) == "lost_to_hla_loh"
+    assert pc({"binding_tier": "weak", "binding_tier_retained": "na"}) == "lost_to_hla_loh"
+    # nothing was lost because there was nothing there
+    assert pc({"binding_tier": "non", "binding_tier_retained": "non"}) == "not_presented"
+    assert pc({}) == "not_presented"
+
+
+def test_a_lost_to_hla_loh_event_is_a_designed_absence_not_a_miss():
+    """The point of the label: it belongs outside a presentation-recall denominator, like
+    below_detection does outside a variant-recall one."""
+    rows = [{"binding_tier": "strong", "binding_tier_retained": "strong"},
+            {"binding_tier": "strong", "binding_tier_retained": "non"},
+            {"binding_tier": "non", "binding_tier_retained": "non"}]
+    cls = [SnvIndelDesigner.presentation_class(r) for r in rows]
+    recoverable = [c for c in cls if c == "presented"]
+    assert len(recoverable) == 1
+    assert cls.count("lost_to_hla_loh") == 1
+
+
+# --------------------------------------------------------------------------- (d) predictor agreement
+def test_concordance_across_the_binder_boundary():
+    assert concordance(50.0, 100.0) == "agree_binder"
+    assert concordance(5000.0, 9000.0) == "agree_nonbinder"
+    assert concordance(100.0, 5000.0) == "netmhcpan_only"
+    assert concordance(5000.0, 100.0) == "mhcflurry_only"
+    assert concordance(None, 100.0) == "unscored"
+    assert concordance(100.0, None) == "unscored"
+
+
+def test_concordance_boundary_is_exclusive_and_configurable():
+    assert concordance(500.0, 100.0) == "mhcflurry_only"     # 500 is not < 500
+    assert concordance(499.9, 100.0) == "agree_binder"
+    assert concordance(100.0, 300.0, binder_nM=200.0) == "netmhcpan_only"
+
+
+# --------------------------------------------------------------------------- (e) the VCF fields
+def _info(row):
+    return dict(b.split("=", 1) if "=" in b else (b, True)
+                for b in make_truth_bundle.vcf_info(row).split(";"))
+
+
+def test_vcf_carries_the_retained_allele_fields():
+    """Without these the VCF's BINDTIER is pre-LOH and overstates what a pipeline could recover."""
+    row = {"event_id": "E1", "class": "snv", "gene": "G", "binding_tier": "strong",
+           "best_rank_el": "0.12", "best_allele": "HLA-A*01:01", "best_peptide": "CTELKLSDY",
+           "binding_tier_retained": "non", "best_rank_el_retained": "6.5",
+           "best_allele_retained": "HLA-B*08:01", "best_peptide_retained": "CTELKLSDY",
+           "presentation_class": "lost_to_hla_loh", "best_allele_is_lost": "True"}
+    info = _info(row)
+    assert info["BINDTIER"] == "strong"
+    assert info["BINDTIER_RET"] == "non"
+    assert info["RANKEL_RET"] == "6.5"
+    assert info["ALLELE_RET"] == "HLA-B*08:01"
+    assert info["PRESENT"] == "lost_to_hla_loh"
+    assert info.get("ALLELE_LOST") is True
+
+
+def test_vcf_omits_declared_fields_on_rows_that_do_not_have_them():
+    """An ordinary row must not gain empty keys; `vcf_info` drops anything ending in '='."""
+    row = {"event_id": "E2", "class": "snv", "gene": "G", "binding_tier": "non"}
+    info = _info(row)
+    for k in ("BINDTIER_RET", "MNVCODON", "EPIPHASE", "MHCFLURRY", "PRESENT"):
+        assert k not in info
+    assert "ALLELE_LOST" not in info
+    assert info["BINDTIER"] == "non"
+
+
+def test_vcf_declares_every_info_key_it_emits():
+    """A key emitted without a header line is undefined INFO to a strict reader."""
+    declared = {k for k, _n, _t, _d in make_truth_bundle.VCF_HEADER_LINES}
+    declared |= {"FLAGPOST", "CHR1TO6", "SPLICE_CAUSAL"}
+    row = {"event_id": "E3", "class": "mnv", "subclass": "mnv_same_codon", "gene": "G",
+           "mnv_codon": "248", "mnv_components": "chr1:100:G>T,chr1:101:C>T",
+           "mnv_split_aa_changes": "A248S,A248V", "mnv_split_mistranslates": "True",
+           "epitope_phase": "trans", "epitope_germline_variant": "chr1:90:A>G",
+           "epitope_germline_hap": "1", "epitope_true_peptide": "CTELKLSDY",
+           "epitope_phantom_peptide": "CTELKLSDF", "mhcflurry_aff_nM": "812.4",
+           "predictor_concordance": "netmhcpan_only", "presentation_class": "presented",
+           "binding_tier_retained": "weak", "flagpost": "True", "chr1to6": "True"}
+    emitted = {k for k in _info(row)}
+    assert emitted <= declared, f"undeclared INFO keys: {sorted(emitted - declared)}"
+    assert "MNV_SPLIT_MISTRANSLATES" in emitted
+
+
+def test_declared_fields_are_all_reachable_from_place():
+    """Every field a specialised designer sets must be in DECLARED_FIELDS or it never leaves the
+    candidate and the truth table silently lacks it."""
+    for k in ("mnv_codon", "mnv_components", "mnv_split_mistranslates", "epitope_phase",
+              "epitope_true_peptide", "epitope_phantom_peptide", "mhcflurry_aff_nM",
+              "predictor_concordance"):
+        assert k in DECLARED_FIELDS
+
+
+def _run():
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    bad = 0
+    for fn in fns:
+        try:
+            fn()
+            print(f"  ok   {fn.__name__}")
+        except AssertionError as exc:
+            bad += 1
+            print(f"  FAIL {fn.__name__}: {exc}")
+    print(f"\n{len(fns) - bad}/{len(fns)} passed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(_run())

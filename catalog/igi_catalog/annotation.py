@@ -201,6 +201,29 @@ class CodingModel:
                 # than mislabelled as missense
                 return None, None, "frame_unresolved"
             else: cons = "missense"
+        elif d == 0:
+            # A multi-nucleotide substitution (MNV). It is the same length as the reference, so the
+            # reading frame is intact and it is NOT an in-frame indel -- which is exactly what the
+            # `d % 3 == 0` branch below used to call it, because 0 % 3 == 0 and `d > 0` is false, so
+            # every MNV came back as "inframe_deletion" with no bases deleted. Nothing sampled one
+            # before, so the mislabelling never reached a catalog; the MNV designer samples them on
+            # purpose and needs the consequence to be the protein's, not the allele length's.
+            first, last = i // 3, (i + len(ref_t) - 1) // 3
+            if len(mprot) < len(wprot):
+                cons = "nonsense"
+            elif len(mprot) > len(wprot):
+                # only the stop codon can lengthen a protein under a same-length substitution; anything
+                # else means the transcript's frame does not close cleanly and the candidate is unusable
+                cons = ("stop_loss" if self.stop_index is not None and first <= self.stop_index <= last
+                        else None)
+                if cons is None:
+                    return None, None, "frame_unresolved"
+            elif k >= len(wprot):
+                cons = "synonymous"
+            elif first == 0 and mprot[:1] != "M":
+                cons = "start_loss"
+            else:
+                cons = "missense"
         elif d % 3 == 0: cons = "inframe_insertion" if d > 0 else "inframe_deletion"
         else: cons = "frameshift"
         return mprot, k, cons
