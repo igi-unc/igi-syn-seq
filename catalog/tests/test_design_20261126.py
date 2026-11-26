@@ -291,3 +291,103 @@ def _run():
 
 if __name__ == "__main__":
     sys.exit(_run())
+
+
+# --------------------------------------------------------------------------- the indel ladder
+from igi_catalog.indel_ladder import IndelLadder, bins_from_cfg, lengths_in   # noqa: E402
+from igi_catalog.release_id import (SCHEMA_VERSION, catalog_digest,           # noqa: E402
+                                    catalog_id, stamp)
+
+
+def test_inframe_indels_of_1_and_2_bp_cannot_exist():
+    """The ladder must report these cells as structurally empty, not as a shortfall of 0/10."""
+    assert lengths_in(1, 1, "inframe") == []
+    assert lengths_in(2, 2, "inframe") == []
+    assert lengths_in(3, 3, "inframe") == [3]
+    # and the mirror: no frameshift is a multiple of three
+    assert lengths_in(3, 3, "frameshift") == []
+    assert lengths_in(1, 1, "frameshift") == [1]
+
+
+def test_every_ladder_length_belongs_to_its_frame_class():
+    for lo, hi in ((4, 10), (11, 20), (21, 50), (51, 120)):
+        for L in lengths_in(lo, hi, "frameshift"):
+            assert lo <= L <= hi and L % 3 != 0, L
+        for L in lengths_in(lo, hi, "inframe"):
+            assert lo <= L <= hi and L % 3 == 0, L
+
+
+def test_wide_bins_are_thinned_not_enumerated_whole():
+    """A bin spanning 70 lengths must not demand 70 distinct designs."""
+    assert len(lengths_in(51, 120, "frameshift")) <= 24
+    assert len(lengths_in(51, 120, "inframe")) <= 24
+
+
+def test_vaf_tolerance_separates_the_rungs():
+    """Adjacent rungs must not overlap, or two rungs silently become one."""
+    steps = [0.02, 0.05, 0.10, 0.20, 0.40]
+    windows = [(s - IndelLadder.tolerance(s), s + IndelLadder.tolerance(s)) for s in steps]
+    for (lo1, hi1), (lo2, hi2) in zip(windows, windows[1:]):
+        assert hi1 <= lo2 + 1e-9, f"rungs overlap: {hi1} > {lo2}"
+
+
+def test_the_measured_ds01_floor_is_refused_for_the_2_percent_rung():
+    """0.042 is subclone A1 at a diploid locus in IGI-SYN-SEQ-01. Accepting it as the 2 % rung is
+    the collapse the tolerance exists to prevent; it is a fine 5 % rung."""
+    assert abs(0.042 - 0.02) > IndelLadder.tolerance(0.02)
+    assert abs(0.042 - 0.05) <= IndelLadder.tolerance(0.05)
+
+
+def test_bins_from_cfg_skips_malformed_entries():
+    cfg = {"size_bins": [{"label": "1", "min": 1, "max": 1}, {"label": "bad"}, {"nope": 1}]}
+    assert bins_from_cfg(cfg) == [("1", 1, 1)]
+
+
+def test_design_yaml_ladder_is_self_consistent():
+    """Every bin in the shipped design must be non-empty for at least one frame class."""
+    import yaml
+    doc = yaml.safe_load(open(os.path.join(CATALOG, "design.yaml")))
+    bins = bins_from_cfg(doc["indel_ladder"])
+    assert bins, "no size bins configured"
+    for label, lo, hi in bins:
+        reachable = lengths_in(lo, hi, "frameshift") or lengths_in(lo, hi, "inframe")
+        assert reachable, f"bin {label} admits no indel at all"
+    steps = doc["indel_ladder"]["vaf_steps"]
+    assert steps == sorted(steps) and len(set(steps)) == len(steps)
+
+
+# --------------------------------------------------------------------------- catalog identity
+def test_catalog_id_is_stable_and_moves_with_the_design():
+    design = {"version": 1, "counts": {"a": 1}}
+    paths = {}
+    a = catalog_id(design, paths, dataset="DS1")
+    assert a == catalog_id(design, paths, dataset="DS1")
+    assert a != catalog_id(design, paths, dataset="DS2")
+    assert a != catalog_id({"version": 1, "counts": {"a": 2}}, paths, dataset="DS1")
+
+
+def test_catalog_id_covers_shared_design_blocks_not_just_one_dataset():
+    """A change to a shared block changes every dataset's catalog, so it must change every id."""
+    base = {"counts": {"snv_nonsense": 60}, "datasets": {"DS1": {}, "DS2": {}}}
+    moved = {"counts": {"snv_nonsense": 61}, "datasets": {"DS1": {}, "DS2": {}}}
+    assert catalog_id(base, {}, dataset="DS1") != catalog_id(moved, {}, dataset="DS1")
+
+
+def test_stamp_round_trips_the_fields_a_scorer_reads():
+    s = stamp("IGI-SYN-SEQ-01", "abc123", "def456")
+    fields = dict(kv.split("=", 1) for kv in s.split())
+    assert fields["dataset"] == "IGI-SYN-SEQ-01"
+    assert fields["catalog_id"] == "abc123"
+    assert fields["catalog_digest"] == "def456"
+    assert int(fields["schema"]) == SCHEMA_VERSION
+
+
+def test_catalog_digest_changes_with_content_and_ignores_order():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p1, p2 = os.path.join(d, "a.tsv"), os.path.join(d, "b.tsv")
+        open(p1, "w").write("x")
+        open(p2, "w").write("y")
+        assert catalog_digest([p1, p2]) == catalog_digest([p2, p1])
+        open(p2, "w").write("z")
+        assert catalog_digest([p1, p2]) != catalog_digest([p1])

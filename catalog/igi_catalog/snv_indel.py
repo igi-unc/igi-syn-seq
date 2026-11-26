@@ -30,6 +30,12 @@ DECLARED_FIELDS = (
     "epitope_phantom_peptide",
     # --- the two predictors compared across the 500 nM boundary (`predictor_discordant`)
     "mhcflurry_aff_nM", "mhcflurry_allele", "predictor_concordance",
+    # --- the indel size/VAF ladder and the compound and negative indel classes
+    "designed_test", "indel_length", "size_bin", "vaf_target", "vaf_abs_error",
+    "transcript_position_class", "novel_9mers", "novel_9mers_total",
+    "delins_deleted", "delins_inserted",
+    # --- the haplotype-aware expected peptide, for indels as well as substitutions
+    "expected_peptide", "expected_peptide_rank_el", "expected_protein_tail",
 )
 
 
@@ -189,6 +195,44 @@ class SnvIndelDesigner:
                 continue
             return self._annotate(t, cm, gpos, r, a, mprot, k, cons)
         return None
+
+    def indel_candidate(self, t, cm, gpos, length, kind):
+        """One indel of an EXACT length at a given coding position, or None.
+
+        `_make_candidate` draws its length from a fixed list, so nothing could ask for a 23 bp
+        deletion and the catalog's size distribution was whatever that list produced -- which is how
+        both datasets ended up with 9 deletions of 21 bp or more in total. The ladder asks by length.
+
+        Carries the same guards as `_make_candidate`, including the left-aligned germline check: an
+        indel inside a repeat normalises leftwards, and a germline variant in the span it lands on
+        makes the somatic REF unmatchable on that haplotype.
+        """
+        g = self.env.genome
+        if kind == "del":
+            ref = g.seq(t.chrom, gpos - 1, gpos + length).upper()
+            if len(ref) != length + 1 or any(b not in "ACGT" for b in ref):
+                return None
+            alt = ref[0]
+        else:
+            anchor = g.seq(t.chrom, gpos - 1, gpos).upper()
+            if len(anchor) != 1 or anchor not in "ACGT":
+                return None
+            ref = anchor
+            alt = anchor + "".join(self.rng.choice("ACGT") for _ in range(length))
+        if self._excluded(t.chrom, gpos):
+            return None
+        if self.env.germline.overlaps_variant(t.chrom, gpos, len(ref)):
+            return None
+        npos, nref, _nalt = left_align(self.env.genome, t.chrom, gpos, ref, alt)
+        if (npos, len(nref)) != (gpos, len(ref)) and \
+                self.env.germline.overlaps_variant(t.chrom, npos, len(nref)):
+            return None
+        if any(p in self.claimed[t.chrom] for p in range(gpos, gpos + len(ref))):
+            return None
+        mprot, k, cons = cm.mutate_protein(gpos, ref, alt)
+        if mprot is None or cons not in ("frameshift", "inframe_insertion", "inframe_deletion"):
+            return None
+        return self._annotate(t, cm, gpos, ref, alt, mprot, k, cons)
 
     def _annotate(self, t, cm, gpos, ref, alt, mprot, k, cons):
         f = self.env.ctx.features(t.chrom, gpos, cm)
@@ -746,7 +790,110 @@ class SnvIndelDesigner:
         for c in sel:
             self.place(c, self.rng.choice(clones), "homopolymer_indel")
         log(f"  homopolymer indels: {len(sel)}/{cfg['indel_homopolymer']}")
+        # 8. the declared indel ladder, the compound classes and the indel negatives
+        self.ladder = None
+        if self.cfg.get("indel_ladder"):
+            from .indel_ladder import IndelLadder
+            self.ladder = IndelLadder(self, self.cfg["indel_ladder"], log=log)
+            self.ladder.design()
+            self.ladder.design_compound(self.cfg.get("indel_compound") or {})
+            self.ladder.design_negatives(self.cfg.get("indel_negatives") or {})
+        # 9. the expected peptide, read on the event's own haplotype background. Done last so every
+        # event is present; see `expected_peptide_fields`.
+        self.expected_peptides(log=log)
         return self.events
+
+    def expected_peptides(self, log=print):
+        """The peptide each event really produces, read on its own haplotype with germline in phase.
+
+        The published `best_peptide` is computed on the REFERENCE protein. For a substitution that is
+        usually the same thing, but for a frameshift it need not be: the neo-ORF runs from the break
+        to the new stop through whatever germline variation the haplotype carries, and an in-phase
+        germline SNV anywhere in that tail changes the peptides it contains. Nothing recorded the
+        difference, so a consumer could not tell the two apart.
+
+        `expected_protein_tail` is the novel residues themselves, capped, so the whole neo-ORF does
+        not have to be reconstructed to use the row.
+
+        Subject to D12: the tail and the peptide are read off a real individual's haplotype, so they
+        are withheld for a baseline whose reconstructed sequence may not be redistributed, exactly as
+        the haplotype windows are. The RANK is still published -- it discloses nothing on its own --
+        so the column is informative even where the sequence is not.
+        """
+        n_done = n_diff = 0
+        for ev in self.events:
+            t = self.env.tx.get(ev.get("transcript"))
+            if t is None or ev.get("consequence") in ("intronic", "synonymous", None):
+                continue
+            try:
+                cm = self.model(t)
+            except (KeyError, ValueError):
+                continue
+            hap = int(ev.get("haplotype", 0))
+            # Germline SNVs inside this transcript's CDS that are on the event's haplotype. Indels
+            # are excluded: they would move `cm.map`, which every coordinate here is expressed
+            # against. That limit is recorded rather than worked around.
+            bg = []
+            for pos, ref, alts, gt, phased in self.env.germline.variants(
+                    t.chrom, min(t.cds[0][0], ev["pos"]) - 1, max(t.cds[-1][1], ev["pos"]) + 1):
+                if not phased or len(ref) != 1 or cm.cds_index(pos) is None:
+                    continue
+                allele = gt[hap] if len(gt) == 2 else gt[0]
+                if allele > 0 and len(alts[allele - 1]) == 1:
+                    bg.append((pos, ref, alts[allele - 1]))
+            wt = self._hap_protein(cm, bg)
+            mut = self._mutant_on_background(cm, bg, ev["pos"], ev["ref"], ev["alt"])
+            if wt is None or mut is None:
+                continue
+            k = 0
+            while k < min(len(wt), len(mut)) and wt[k] == mut[k]:
+                k += 1
+            if k >= len(mut):
+                continue
+            r, _a, pep = self._best_neopeptide(mut, wt, k)
+            n_done += 1
+            if pep and pep != ev.get("best_peptide"):
+                n_diff += 1
+            ev["expected_peptide_rank_el"] = r
+            tail = mut[k:k + 120]
+            if self.publish_windows:
+                ev["expected_peptide"] = pep or ""
+                ev["expected_protein_tail"] = tail
+            else:
+                ev["expected_peptide"] = "withheld" if pep else ""
+                ev["expected_protein_tail"] = "withheld"
+        log(f"  expected peptides: {n_done} events, {n_diff} differ from the reference-background call")
+
+    def _mutant_on_background(self, cm, bg, pos, ref, alt):
+        """The mutant protein for an arbitrary edit (including an indel) on a germline background.
+
+        `_hap_protein` takes substitutions only, because they keep `cm.map` valid. The somatic edit
+        is applied afterwards, to the already-substituted CDS, by transcript offset -- which is safe
+        because the background has not changed any length.
+        """
+        from .annotation import translate
+        cds = list(cm.cds)
+        for p, r, a in bg:
+            i = cm.pos_index.get(p)
+            if i is None:
+                return None
+            rr, aa = (r, a) if cm.t.strand == "+" else (revcomp(r), revcomp(a))
+            if len(rr) != 1 or len(aa) != 1 or cds[i] != rr:
+                return None
+            cds[i] = aa
+        seq = "".join(cds)
+        i = cm.pos_index.get(pos)
+        if i is None:
+            return None
+        ref_t, alt_t = (ref, alt) if cm.t.strand == "+" else (revcomp(ref), revcomp(alt))
+        if cm.t.strand == "-":
+            i = i - (len(ref_t) - 1)
+        if i < 0 or seq[i:i + len(ref_t)] != ref_t:
+            return None
+        mut = seq[:i] + alt_t + seq[i + len(ref_t):]
+        prot = translate(mut + cm._downstream(3000))
+        stop = prot.find("*")
+        return prot[:stop] if stop >= 0 else prot
 
     def hotspot(self, gene, change):
         """Resolve e.g. ('TP53','R248Q') to a genomic SNV in the representative transcript."""

@@ -415,6 +415,72 @@ where the two disagree instead of truth that never mentions it.
 Optional by construction: without `mhcflurry_cmd` in `paths.yaml` the set is skipped, the field is
 empty, and the rest of the catalog is byte-identical.
 
+### 6.6 The indel ladder, and why indels needed one (added 2026-11-26)
+
+Indels were sampled with a length drawn from a fixed list and a VAF that fell out of whichever clone
+the event landed in. Measured on release 20261102, that produced two problems that look like results
+and are not:
+
+- **Nine deletions of 21 bp or more existed across both datasets, and all nine were missed.** That
+  is not a measurement of long-deletion sensitivity. A caller could have been perfect or useless on
+  the class and the number would not have moved.
+- **VAF ran off into a tail of the undetectable**, so sensitivity could not be read as a curve: the
+  low end was dominated by events no depth could have shown.
+
+`indel_ladder` in `design.yaml` makes both axes declared rather than emergent.
+
+**Size.** Every reachable cell of (size bin × insertion/deletion × frame class) is filled to
+`per_cell`, over bins 1, 2, 3, 4–10, 11–20, 21–50 and >50 bp. Three cells **cannot exist** — an
+in-frame indel is a multiple of three, so there is no in-frame indel of 1 or 2 bp, and no frameshift
+of exactly 3 — and the summary names them under `structurally_empty` so a reader does not mistake an
+impossibility for a shortfall. `indel_length` is signed: negative deleted, positive inserted.
+
+**VAF.** Each event is given a target from `vaf_steps` and placed on the (clone, haplotype, timing)
+combination nearest it at that locus; `vaf_target` and the achieved `expected_vaf_tumor` are both
+recorded, so the ladder states its own accuracy. Two findings from building it:
+
+- A rung the dataset cannot reach is **refused, not approximated**. Filling it with the nearest
+  achievable value would label those events as a rung they do not belong to. The tolerance is 30 %
+  of target with a 0.01 floor, chosen so the rungs are provably disjoint — at 35 % the 5 % and 10 %
+  windows overlapped at 0.066 and an event's rung depended on which was tried first.
+- The low rungs need an **amplified** locus. A subclone at these purities bottoms out near 4 % on a
+  diploid locus (IGI-SYN-SEQ-01: A1 at CCF 0.12 behind purity 0.70 gives 0.042); only a larger
+  copy-number denominator goes below that. Rungs are therefore assigned least-filled-first rather
+  than by rotation, so every amplified candidate is spent where rungs are scarce.
+
+**Position, compounds and negatives.** `transcript_position_class` labels where in the transcript the
+indel falls and how its consequence resolves — `spans_splice_site`, `first_codon`, `exon_boundary`,
+`nmd_escape`, `nmd_target`, `tail_into_3utr`, `tail_crosses_exon_junction`, `inframe_creates_stop`,
+`inframe_removes_stop` — several of which can apply at once. `indel_compound` adds delins, an indel
+with an adjacent SNV in cis, and two frameshifts that restore frame in cis with the identical pair in
+trans, where the frame is never restored: the records are the same in both arms and only the
+haplotype differs, so a caller that ignores phase reports the same thing for two different proteins.
+`indel_negatives` adds in-frame deletions whose every junction 9-mer already occurs elsewhere in the
+proteome — `novel_9mers: 0` — which look like neoantigen sources to a pipeline that does not check.
+
+**`designed_test`** names what each event is for, so a fate table scores itself instead of requiring
+the reader to reconstruct the intent from the other columns.
+
+### 6.7 Expected peptides, and the catalog's identity
+
+**`expected_peptide`** is the peptide an event's own haplotype really produces, with in-phase
+germline applied, alongside `expected_protein_tail` (the novel residues) and
+`expected_peptide_rank_el`. The published `best_peptide` is computed on the **reference** protein;
+for a substitution that is usually the same thing, but a frameshift's neo-ORF runs from the break to
+the new stop through whatever germline variation the haplotype carries, and nothing recorded the
+difference. Germline **indels** inside the CDS are excluded from the background, because they would
+move the coordinate map every position in the designer is expressed against; that limit is recorded
+rather than worked around. Subject to D12: the sequence is withheld where a baseline's reconstructed
+haplotype may not be redistributed, while the rank, which discloses nothing on its own, is published.
+
+**`catalog_id`** identifies the recipe — design document, baselines, annotation and designer source —
+and is written to `<dataset>.catalog_id.txt` and into the summary. `catalog_digest` covers the output
+tables. The problem it exists for: the catalog regenerated on 2026-11-23 under the audit fixes does
+not describe the reads delivered as release 20261102, because every event id moved when the RNG
+stream was consumed differently, and **nothing in either artefact said so**. A truth table and a BAM
+look equally valid side by side, and scoring the wrong pair returns a number rather than an error —
+the worst failure mode available to a benchmark, because it is silent and it is plausible.
+
 ## 7. Cross-assay reflection matrix
 
 | Event class | WES T | WES N | bulk RNA | HiFi WGS T | HiFi WGS N | Kinnex bulk | Kinnex sc | 10x GEX | 10x TCR |

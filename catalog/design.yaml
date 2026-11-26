@@ -72,6 +72,53 @@ counts:                      # designed events per dataset
   # unchanged.
   predictor_discordant: 25
 
+# --- The indel ladder, added 2026-11-26. See igi_catalog/indel_ladder.py.
+#
+# Size and VAF were previously whatever the draw produced: lengths came from a fixed list and VAF
+# fell out of whichever clone an event landed in. Measured on release 20261102, that left NINE
+# deletions of 21 bp or more across both datasets, all nine missed -- nine anecdotes rather than a
+# measurement of long-deletion sensitivity -- and a VAF distribution that trailed off into events no
+# depth could have shown, so sensitivity could not be read as a curve.
+#
+# Both axes are now declared. Every reachable cell of (size bin x ins/del x frame class) is filled to
+# `per_cell`, and each event is given a target from `vaf_steps`, placed on the (clone, haplotype,
+# timing) combination that comes nearest it at that locus. Target and achieved value are both
+# recorded, so the ladder states its own accuracy.
+#
+# Cells that CANNOT exist are reported as structurally empty rather than as a shortfall: an in-frame
+# indel is a multiple of three, so the 1 bp and 2 bp in-frame cells are impossible, not missing.
+indel_ladder:
+  size_bins:
+    - {label: "1",     min: 1,  max: 1}
+    - {label: "2",     min: 2,  max: 2}
+    - {label: "3",     min: 3,  max: 3}
+    - {label: "4_10",  min: 4,  max: 10}
+    - {label: "11_20", min: 11, max: 20}
+    - {label: "21_50", min: 21, max: 50}
+    - {label: "gt50",  min: 51, max: 120}
+  per_cell: 10
+  # Fixed steps rather than a tail. 0.02 is deliberately near the floor of what the reference depth
+  # can show, so the bottom of the curve is a designed point and not an accident; `detection_class`
+  # still labels each one.
+  vaf_steps: [0.02, 0.05, 0.10, 0.20, 0.40]
+
+# Compound indel classes: one biological change written as several records, or several changes in one
+# place. These are representation problems, not detection problems -- the reads contain exactly what
+# the design says, and what varies is whether a caller writes it down as one thing or two.
+indel_compound:
+  delins: 15
+  indel_with_adjacent_snv: 15
+  # The same two records on one haplotype and on opposite ones. In cis the frame closes again; in
+  # trans it never does. A caller that ignores phase reports the same thing for two different
+  # proteins, which is the point.
+  frame_restoring_cis: 10
+  frame_restoring_trans: 10
+
+# Indels that look like neoantigen sources and are not: every 9-mer across the junction already
+# exists elsewhere in the human proteome, so there is no novel epitope however it is scored.
+indel_negatives:
+  no_novel_peptide: 15
+
 # Windows where READ MAPPABILITY, not the designed biology, decides whether an event can be recovered,
 # capped as a share of any one clonality tier.
 #

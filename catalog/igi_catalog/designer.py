@@ -18,6 +18,7 @@ from .hla_loss import HlaLoss
 from .hla_phase_check import verify_or_die
 from .binding import NetMHCpan
 from .mhcflurry_pred import MhcFlurry
+from .release_id import SCHEMA_VERSION, catalog_digest, catalog_id, stamp
 from .snv_indel import SnvIndelDesigner
 from .fusions import FusionDesigner
 from .structural import StructuralDesigner
@@ -102,7 +103,7 @@ def write_cards(cards, path, header):
 
 
 def write_outputs(events, cards, out_dir, ds_name, design, summary_extra=None, fusions=None, fusion_cards=None,
-                  extra_tables=None):
+                  extra_tables=None, paths=None):
     os.makedirs(out_dir, exist_ok=True)
     path = write_table(events, os.path.join(out_dir, f"{ds_name}.snv_indel.tsv"))
     write_cards(cards, os.path.join(out_dir, f"{ds_name}.snv_indel.diffcards.txt"),
@@ -159,6 +160,21 @@ def write_outputs(events, cards, out_dir, ds_name, design, summary_extra=None, f
         }
     if summary_extra:
         summ.update(summary_extra)
+    # The catalog's identity, written beside it and into the summary. Without it a truth table and a
+    # set of reads look equally valid side by side and scoring the wrong pair returns a number rather
+    # than an error -- which is how the 2026-11-23 regeneration came to silently not describe the
+    # 20261102 reads. See release_id.py.
+    if paths is not None:
+        cid = catalog_id(design, paths, dataset=ds_name)
+        written = [os.path.join(out_dir, f) for f in os.listdir(out_dir)
+                   if f.startswith(ds_name + ".") and f.endswith(".tsv")]
+        digest = catalog_digest(written)
+        summ["catalog_id"] = cid
+        summ["catalog_digest"] = digest
+        summ["catalog_schema"] = SCHEMA_VERSION
+        with open(os.path.join(out_dir, f"{ds_name}.catalog_id.txt"), "w") as fh:
+            fh.write(stamp(ds_name, cid, digest) + "\n")
+        print(f"[catalog] {ds_name}: catalog_id={cid} digest={digest}", flush=True)
     with open(os.path.join(out_dir, f"{ds_name}.snv_indel.summary.json"), "w") as fh:
         json.dump(summ, fh, indent=2)
     return path, summ
@@ -269,11 +285,18 @@ def main(argv=None):
     exc.design_ervs(design["counts"]["ervs"], clones, log=log)
     exc.design_splice(design["counts"]["splice"], clones, des, log=log)
     promote_flagposts(events + fusions + exc.events, design["counts"].get("flagposts", 0), log=log)
+    extra_summary = {"runtime_s": round(time.time() - t0), "scale": a.scale}
+    # The ladder reports its own shape: which cells filled, which cannot exist, and which VAF rungs
+    # this dataset's clone structure cannot reach. All three are things a reader would otherwise
+    # have to infer from a count that looks like a shortfall.
+    if getattr(des, "ladder", None) is not None:
+        extra_summary["indel_ladder"] = des.ladder.summary()
     path, summ = write_outputs(events, des.cards, a.out, a.dataset, design,
-                               {"runtime_s": round(time.time() - t0), "scale": a.scale},
+                               extra_summary,
                                fusions=fusions, fusion_cards=fus.cards,
                                extra_tables={"svs": svs, "viruses": sv.viral, "expressed": exc.events,
-                                             "hla_loh": env.hla_loss.rows()})
+                                             "hla_loh": env.hla_loss.rows()},
+                               paths=paths)
     print(json.dumps(summ, indent=2))
     print(f"[done] {len(events)} events -> {path}")
 

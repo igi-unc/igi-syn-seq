@@ -108,6 +108,16 @@ def vcf_info(r):
         f"EPIPHANTOM={num('epitope_phantom_peptide')}",
         f"MHCFLURRY={num('mhcflurry_aff_nM')}",
         f"PREDAGREE={num('predictor_concordance')}",
+        # What this event is FOR. Without it the fate table has to be scored by reconstructing the
+        # designer's intent from the other columns, which is guesswork for anything compound.
+        f"TEST={num('designed_test')}",
+        f"INDELLEN={num('indel_length')}",
+        f"SIZEBIN={num('size_bin')}",
+        f"VAFTARGET={num('vaf_target')}",
+        f"TPC={num('transcript_position_class')}",
+        f"EXPPEP={num('expected_peptide')}",
+        f"EXPPEPRANK={num('expected_peptide_rank_el')}",
+        f"NOVEL9={num('novel_9mers')}",
     ]
     if (r.get("subclass") or "") == "splice_causal":
         bits.append(f"MECHANISM={num('mechanism')}")
@@ -186,6 +196,27 @@ VCF_HEADER_LINES = [
     ('PREDAGREE', '1', 'String',
      'agree_binder | agree_nonbinder | netmhcpan_only | mhcflurry_only | unscored, across the '
      'design\'s binder_aff_nM boundary'),
+    ('TEST', '1', 'String',
+     'what this event is designed to test, as a slug; lets a fate table score itself instead of '
+     'reconstructing the intent from the other columns'),
+    ('INDELLEN', '1', 'Integer',
+     'signed indel length in bases: negative deleted, positive inserted'),
+    ('SIZEBIN', '1', 'String', 'size bin of the designed indel ladder'),
+    ('VAFTARGET', '1', 'Float',
+     'the ladder rung this event was placed for; EXPVAF is what the clone structure actually '
+     'achieved at this locus'),
+    ('TPC', '.', 'String',
+     'transcript position classes: spans_splice_site, first_codon, exon_boundary, nmd_escape, '
+     'nmd_target, tail_into_3utr, tail_crosses_exon_junction, inframe_creates_stop, '
+     'inframe_removes_stop'),
+    ('EXPPEP', '1', 'String',
+     'the neopeptide the event\'s own haplotype produces, with in-phase germline applied; PEPTIDE '
+     'is computed on the reference protein and the two can differ. "withheld" where the baseline\'s '
+     'reconstructed sequence may not be redistributed (D12)'),
+    ('EXPPEPRANK', '1', 'Float', 'netMHCpan %rank_EL of EXPPEP; published even where EXPPEP is not'),
+    ('NOVEL9', '1', 'Integer',
+     'how many of the mutant 9-mers across the junction do not already occur in the proteome; 0 '
+     'means the event yields no novel epitope however it is scored'),
 ]
 
 
