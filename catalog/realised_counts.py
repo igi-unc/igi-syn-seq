@@ -92,6 +92,14 @@ def rna_counts(transcripts, sites):
     its haplotype matches -- the same rule `carries` applies to a genomic interval. Copy timing does
     not enter: an RNA record is one transcript of one clone on one haplotype, with no pre/post-CNA
     duplication to disambiguate.
+
+    THE PAIR COUNTS ARE A FLOOR, THE RATIO IS NOT. Matching is through the variant's DECLARED
+    transcript alone, but the read builder emits every isoform of the gene and any whose exons
+    contain the position also carries the variant. So alt/total is right for this isoform while the
+    absolute counts understate the gene. Widening it would need the exon model, which this script
+    deliberately does not load; the declared counterpart is `isoform_exonic_tpm` in the truth table,
+    which says how much of the gene's expression could have contributed (see Expression.
+    isoform_inclusive and design doc 6.8).
     """
     per_tx = defaultdict(list)
     for r in rows(transcripts):

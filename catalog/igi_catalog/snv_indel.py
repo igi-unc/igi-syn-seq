@@ -240,6 +240,7 @@ class SnvIndelDesigner:
         c = Candidate(chrom=t.chrom, pos=gpos, ref=ref, alt=alt, gene=t.gene_name, gene_id=t.gene_id, transcript=t.tid,
                       consequence=cons, aa_index=k, wt_protein=cm.protein, mut_protein=mprot,
                       gene_tpm=round(tpm, 3), expression_tier=Expression.tier(tpm),
+                      isoform_tpm=self.env.expr.isoform_inclusive(t.gene_id, gpos, len(ref)),
                       context_features=f, context=ContextAnnotator.stratum(f),
                       nmd="escape" if (cons in ("nonsense", "frameshift") and cm.is_last_coding_exon(gpos)) else
                           ("sensitive" if cons in ("nonsense", "frameshift") else "na"))
@@ -506,6 +507,8 @@ class SnvIndelDesigner:
         npos, nref, nalt = left_align(self.env.genome, c["chrom"], c["pos"], c["ref"], c["alt"])
         # A same-length allele longer than one base is a multi-nucleotide variant, not an indel. It was
         # reaching the "indel" class and an IND- id purely because the test was "is it one base".
+        iso = c.get("isoform_tpm") or {"exonic_tpm": "", "coding_tpm": "", "fraction": "",
+                                       "n_isoforms_exonic": "", "n_isoforms": ""}
         klass, prefix = (("snv", "SNV") if len(c["ref"]) == len(c["alt"]) == 1 else
                          ("mnv", "MNV") if len(c["ref"]) == len(c["alt"]) else ("indel", "IND"))
         ev = {
@@ -517,6 +520,11 @@ class SnvIndelDesigner:
             "clonality_tier": cm.clonality_tier(clone, c["chrom"], c["pos"], hap),
             "expected_vaf_tumor": round(vaf, 4), "multiplicity": mults.get(clone, 0), "tumor_cn_at_locus": round(tcn, 2), "cn_segment": cn_label,
             "gene_tpm": c["gene_tpm"], "expression_tier": c["expression_tier"], "allelic_expression": ase,
+            # `gene_tpm` sums every isoform, including the ones that splice this position out. These
+            # four say what the RNA reads can actually carry; see Expression.isoform_inclusive.
+            "isoform_exonic_tpm": iso["exonic_tpm"], "isoform_coding_tpm": iso["coding_tpm"],
+            "isoform_tpm_fraction": iso["fraction"], "n_isoforms_carrying": iso["n_isoforms_exonic"],
+            "n_isoforms": iso["n_isoforms"],
             "binding_tier": c.get("binding_tier", "na"), "best_rank_el": c.get("best_rank"), "best_allele": c.get("best_allele"),
             "wt_peptide": c.get("wt_peptide"), "wt_peptide_rank_el": c.get("wt_peptide_rank"), "agretopicity": c.get("agretopicity"),
             "best_peptide": c.get("best_peptide"), "best_aff_nM": c.get("best_aff_nM"), "n_neopeptides_rank_lt2": c.get("n_neopeptides_rank_lt2", 0),
@@ -1191,6 +1199,8 @@ class SnvIndelDesigner:
             tpm = self.env.expr.gene(t.gene_id)
             c = Candidate(chrom=t.chrom, pos=gpos, ref=ref, alt=alt, gene=t.gene_name, gene_id=t.gene_id, transcript=t.tid,
                           consequence="intronic", aa_index=None, wt_protein=None, mut_protein=None, aa_change="", neo_window="",
-                          gene_tpm=round(tpm, 3), expression_tier=Expression.tier(tpm), context_features=f, context="deep_intronic", nmd="na")
+                          gene_tpm=round(tpm, 3), expression_tier=Expression.tier(tpm),
+                          isoform_tpm=self.env.expr.isoform_inclusive(t.gene_id, gpos, len(ref)),
+                          context_features=f, context="deep_intronic", nmd="na")
             out.append(c)
         return out

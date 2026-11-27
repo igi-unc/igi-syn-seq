@@ -60,6 +60,11 @@ class Expression:
             known = [v for v in vs if v is not None]
             self.gene_tpm[g] = sum(known) if known else 0.0
         self._per_gene = per_gene
+        # The transcripts themselves, for `isoform_inclusive`. `_per_gene` holds only the TPMs and
+        # cannot answer which isoforms contain a given base.
+        self._tx_by_gene = {}
+        for t in tx.values():
+            self._tx_by_gene.setdefault(t.gene_id, []).append(t)
     def transcript(self, tid, gene_id=None):
         v = self.tx_tpm.get(tid.split(".")[0])
         if v is not None: return v
@@ -68,6 +73,53 @@ class Expression:
             return (sum(known) / len(known)) if known else 0.0
         return 0.0
     def gene(self, gene_id): return self.gene_tpm.get(gene_id, 0.0)
+
+    @staticmethod
+    def _overlaps(segments, pos, span):
+        """True if the 1-based closed interval [pos, pos+span-1] touches any (start, end) segment."""
+        last = pos + max(1, span) - 1
+        return any(s <= last and pos <= e for s, e in segments)
+
+    def isoform_inclusive(self, gene_id, pos, span=1):
+        """TPM summed over the isoforms that would actually carry a variant at `pos`.
+
+        WHY `gene()` IS THE WRONG DENOMINATOR FOR A VARIANT. `gene()` sums every annotated isoform of
+        the gene, including the ones that splice the variant's exon out. The RNA reads do not work
+        that way: `rna_assembly` hands every transcript of the gene to `RnaBuilder.add_transcripts`,
+        each at its OWN cohort TPM from `transcript()`, and `transcriptome.exon_sequence` applies the
+        edit set per exon span with `strict=False` -- so an isoform whose exons do not contain the
+        position carries no variant and says nothing about it. A variant in a cassette exon of a
+        300 TPM gene can therefore be designed as highly expressed and delivered in almost no reads,
+        with the shortfall recorded nowhere. That is a truth artefact, and it is indistinguishable in
+        a scorecard from an RNA caller missing the variant.
+
+        Returns the sum over isoforms whose EXONS contain the span (`exonic_tpm`), the sum restricted
+        to those where it is also inside the CDS and so can change a peptide (`coding_tpm`), the
+        isoform counts, and `fraction` -- the exonic sum over the whole gene's, which is the number
+        that says how badly `gene_tpm` overstates this variant.
+
+        Per-isoform TPM comes from `transcript()`, the same call the read builder makes, so the
+        unquantified-isoform fallback (inherit the gene's mean) is inherited identically rather than
+        re-derived. Two read-builder filters are deliberately NOT modelled here, because both are
+        properties of a library rather than of the design: `RnaBuilder`'s `min_tpm` floor, which a
+        designed event on the gene lifts anyway, and the `len(seq) < 150` drop for short isoforms.
+        """
+        ts = self._tx_by_gene.get(gene_id) or []
+        exonic = coding = 0.0
+        n_exonic = n_coding = 0
+        for t in ts:
+            if not t.exons or not self._overlaps(t.exons, pos, span):
+                continue
+            v = self.transcript(t.tid, gene_id)
+            exonic += v
+            n_exonic += 1
+            if t.cds and self._overlaps(t.cds, pos, span):
+                coding += v
+                n_coding += 1
+        total = self.gene(gene_id)
+        return {"exonic_tpm": round(exonic, 3), "coding_tpm": round(coding, 3),
+                "n_isoforms": len(ts), "n_isoforms_exonic": n_exonic, "n_isoforms_coding": n_coding,
+                "fraction": round(exonic / total, 4) if total > 0 else 0.0}
     @staticmethod
     def tier(tpm):
         """Expression tiers used by the design: 0 (<0.5), 1 (~1), 10, 100, 1000 TPM."""

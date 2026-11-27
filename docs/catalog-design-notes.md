@@ -396,3 +396,38 @@ haplotype cannot be degraded into existence.
 Allele-specific expression needed no work: it was already modelled, with `ASE_FRACTION` applied in
 the same function and a designed event able to override its own gene. The two compose in that order
 — ASE is a declared design override, NMD a biological consequence applied to the result.
+
+## 11. `gene_tpm` is not the expression a variant gets (2026-11-26)
+
+Asked how the simulator assigns RNA reads to isoforms for a gene with a designed TPM, the answer is
+that **it does not assign them at all**. `rna_assembly.py` passes every annotated transcript of the
+gene to `RnaBuilder.add_transcripts`, and each one draws its abundance from its own ENST in the
+per-transcript cohort table:
+
+```python
+base = self.env.expr.transcript(t.tid, t.gene_id)          # rna.py
+"abundance": (normal_base if src == "NORMAL" else base) * dose * share * w
+```
+
+There is no EM, no gene-TPM split, no isoform model. The split is the TCGA-BRCA basal cohort's own,
+inherited per transcript. (`TranscriptomeBuilder.add_reference_transcripts`, the one path that uses
+`env.rep` — one representative isoform per gene — is **dead code**; nothing calls it. Reasoning from
+it gives the wrong answer.)
+
+The consequence is that the designer and the read builder were using different denominators.
+`snv_indel._annotate` declared `gene_tpm = expr.gene(gene_id)`, the sum over every isoform, while a
+variant's reads come only from the isoforms whose exons contain it — `exon_sequence` applies the edit
+set per exon span with `strict=False`, so an isoform that splices the position out drops the edit
+with no record anywhere. A variant in a cassette exon of a 300 TPM gene could be designed as highly
+expressed and delivered in almost no reads, and in a scorecard that is indistinguishable from an RNA
+caller missing it.
+
+`Expression.isoform_inclusive` closes it; the columns and the measured size of the gap are in design
+doc 6.8. The one design decision worth repeating here: it computes per-isoform TPM through
+`transcript()`, the same call the read builder makes, so the unquantified-isoform fallback (inherit
+the gene's mean) is inherited identically rather than re-derived. A column that exists to describe
+the reads has to agree with them by construction, not by coincidence.
+
+What is still open: `realised_counts.rna_counts` matches through the variant's declared transcript
+only, so its RNA pair counts are a floor for the gene while the allele fraction is exact. Closing
+that needs the exon model inside a script that is deliberately annotation-free.

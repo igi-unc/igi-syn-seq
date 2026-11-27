@@ -481,6 +481,46 @@ stream was consumed differently, and **nothing in either artefact said so**. A t
 look equally valid side by side, and scoring the wrong pair returns a number rather than an error —
 the worst failure mode available to a benchmark, because it is silent and it is plausible.
 
+### 6.8 Isoform-inclusive expression (added 2026-11-26)
+
+`gene_tpm` is the sum over **every** annotated isoform of the gene. That is not what the RNA reads
+carry. `rna_assembly` hands every transcript of the gene to `RnaBuilder.add_transcripts`, each at its
+**own** cohort TPM, and `transcriptome.exon_sequence` applies the edit set per exon span with
+`strict=False` — so an isoform whose exons do not contain the variant's position produces no read for
+it, silently. There is no isoform assignment step anywhere in the simulator: the per-isoform split is
+the TCGA-BRCA basal cohort's empirical split, inherited per ENST, not modelled.
+
+Four new columns say what the reads can actually deliver, from `Expression.isoform_inclusive`:
+
+| column | meaning |
+|---|---|
+| `isoform_exonic_tpm` | TPM summed over isoforms whose **exons** contain the variant |
+| `isoform_coding_tpm` | the same, restricted to isoforms where it is also inside the **CDS** |
+| `isoform_tpm_fraction` | `isoform_exonic_tpm / gene_tpm` |
+| `n_isoforms_carrying` / `n_isoforms` | how many of the gene's isoforms contain it |
+
+They reach `somatic.vcf.gz` as `ISOTPM`, `ISOCODTPM`, `ISOFRAC`, `NISOCARRY`, `NISO`.
+
+**The size of the problem, measured.** Over 400 sampled coding bases of GENCODE v37 against the
+cohort baseline, `isoform_tpm_fraction` has median 0.93 — but p10 0.53, and 8.5 % of sites fall below
+0.50. The worst sampled case is CTNND1, which declares **87.3 TPM at a position only 6.1 TPM of
+isoform can carry** (12 of 41 isoforms), and MCF2L at 17.5 TPM with 0.4 TPM reaching the variant
+(1 of 32). Such a variant is designed as firmly expressed, delivered in almost no reads, and a
+scorecard cannot tell that from an RNA caller missing it. `ARIH1` shows why exonic and coding are
+separate: 6.7 TPM of isoform transcribes the base, 1.5 TPM translates it.
+
+The fraction exceeds 1.0 at 10.5 % of sites, because an isoform absent from the TPM table inherits
+the gene's mean (`Expression.transcript`) and so adds expression the gene sum never counted.
+`isoform_inclusive` calls `transcript()` per isoform — the same call the read builder makes — rather
+than re-deriving the fallback, so the column agrees with the reads by construction instead of by
+coincidence. Across the whole transcriptome the fallback is close to neutral (1,023,268 against the
+table's 1,000,000, a 1.02× inflation); it is a **per-gene** redistribution, concentrated in genes
+with many unquantified isoforms, not a transcriptome-wide bias.
+
+Two read-builder filters are deliberately **not** modelled here, because both are properties of a
+library rather than of the design: `RnaBuilder`'s `min_tpm` floor, which a designed event on the gene
+lifts anyway, and the `len(seq) < 150` drop for short isoforms.
+
 ## 7. Cross-assay reflection matrix
 
 | Event class | WES T | WES N | bulk RNA | HiFi WGS T | HiFi WGS N | Kinnex bulk | Kinnex sc | 10x GEX | 10x TCR |

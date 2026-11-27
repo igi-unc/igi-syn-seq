@@ -492,3 +492,93 @@ def test_design_yaml_declares_the_nmd_fraction():
     import yaml
     doc = yaml.safe_load(open(os.path.join(CATALOG, "design.yaml")))
     assert 0.0 < float(doc["rna"]["nmd_retained_fraction"]) < 1.0
+
+
+# --------------------------------------------------------------------------- isoform-inclusive TPM
+#
+# `gene_tpm` sums every annotated isoform. The RNA reads come only from the isoforms whose exons
+# contain the variant, each at its own cohort TPM. Measured over 400 sampled coding bases of the real
+# GENCODE v37 annotation against the TCGA-BRCA basal baseline, the ratio has median 0.93 but p10 0.53
+# and a minimum of 0.015 -- CTNND1 declares 87.3 TPM at a position only 6.1 TPM of isoform can carry.
+def _expression(tmp_path, tx, rows):
+    import gzip
+    p = os.path.join(str(tmp_path), "tpm.tsv.gz")
+    with gzip.open(p, "wt") as fh:
+        fh.write("transcript\tmean_tpm\n")
+        for tid, v in rows:
+            fh.write(f"{tid}\t{v}\n")
+    from igi_catalog.expression import Expression
+    return Expression(p, tx)
+
+
+def _two_isoform_gene():
+    """One gene, two isoforms: the long one has a cassette exon the short one splices out."""
+    long_t = Transcript(tid="ENST_LONG.1", gene_id="G1", gene_name="GX", gene_type="protein_coding",
+                        chrom="chr1", strand="+", start=100, end=900,
+                        exons=[(100, 200), (400, 500), (800, 900)],
+                        cds=[(150, 200), (400, 500), (800, 850)], tags=["basic"], level=1)
+    short_t = Transcript(tid="ENST_SHORT.1", gene_id="G1", gene_name="GX", gene_type="protein_coding",
+                         chrom="chr1", strand="+", start=100, end=900,
+                         exons=[(100, 200), (800, 900)],
+                         cds=[(150, 200), (800, 850)], tags=["basic"], level=1)
+    return {t.tid: t for t in (long_t, short_t)}
+
+
+def test_isoform_inclusive_tpm_excludes_isoforms_that_splice_the_position_out(tmp_path):
+    tx = _two_isoform_gene()
+    expr = _expression(tmp_path, tx, [("ENST_LONG", 10.0), ("ENST_SHORT", 90.0)])
+    assert expr.gene("G1") == 100.0
+
+    # chr1:450 is inside the cassette exon, which only the long isoform has
+    iso = expr.isoform_inclusive("G1", 450)
+    assert iso["exonic_tpm"] == 10.0, "the short isoform carries no read for this base"
+    assert iso["coding_tpm"] == 10.0
+    assert iso["n_isoforms_exonic"] == 1 and iso["n_isoforms"] == 2
+    assert iso["fraction"] == 0.1, "gene_tpm overstates this variant tenfold"
+
+    # chr1:450 vs chr1:180, a constitutive base: both isoforms carry it
+    shared = expr.isoform_inclusive("G1", 180)
+    assert shared["exonic_tpm"] == 100.0 and shared["fraction"] == 1.0
+
+
+def test_isoform_inclusive_separates_exonic_from_coding(tmp_path):
+    """A base in a UTR is transcribed and sequenced but cannot change a peptide."""
+    tx = _two_isoform_gene()
+    expr = _expression(tmp_path, tx, [("ENST_LONG", 10.0), ("ENST_SHORT", 90.0)])
+    utr = expr.isoform_inclusive("G1", 120)      # exon 1 starts at 100, CDS at 150
+    assert utr["exonic_tpm"] == 100.0
+    assert utr["coding_tpm"] == 0.0 and utr["n_isoforms_coding"] == 0
+
+
+def test_isoform_inclusive_spans_an_indel(tmp_path):
+    """An allele that reaches into the cassette exon is carried by the long isoform."""
+    tx = _two_isoform_gene()
+    expr = _expression(tmp_path, tx, [("ENST_LONG", 10.0), ("ENST_SHORT", 90.0)])
+    # 20 bases ending at 399 touch no exon; extend one more and the cassette exon is reached
+    assert expr.isoform_inclusive("G1", 380, span=20)["n_isoforms_exonic"] == 0
+    assert expr.isoform_inclusive("G1", 380, span=21)["n_isoforms_exonic"] == 1
+
+
+def test_isoform_inclusive_uses_the_same_fallback_as_the_read_builder(tmp_path):
+    """An isoform absent from the TPM table inherits the gene mean, exactly as rna.py's
+    `expr.transcript(t.tid, t.gene_id)` does. Modelling it any other way would make this column
+    disagree with the reads it exists to describe."""
+    tx = _two_isoform_gene()
+    expr = _expression(tmp_path, tx, [("ENST_SHORT", 90.0)])      # the long isoform is unquantified
+    assert expr.transcript("ENST_LONG.1", "G1") == 90.0
+    assert expr.isoform_inclusive("G1", 450)["exonic_tpm"] == 90.0
+
+
+def test_isoform_tpm_is_declared_in_the_vcf_header():
+    declared = {k for k, _n, _t, _d in make_truth_bundle.VCF_HEADER_LINES}
+    for key in ("ISOTPM", "ISOCODTPM", "ISOFRAC", "NISOCARRY", "NISO"):
+        assert key in declared, f"{key} is emitted but never declared"
+
+
+def test_isoform_tpm_reaches_the_vcf_info():
+    info = make_truth_bundle.vcf_info({
+        "event_id": "SNV-1", "gene_tpm": "87.3", "isoform_exonic_tpm": "6.1",
+        "isoform_coding_tpm": "6.1", "isoform_tpm_fraction": "0.0699",
+        "n_isoforms_carrying": "12", "n_isoforms": "41"})
+    assert "TPM=87.3" in info and "ISOTPM=6.1" in info
+    assert "ISOFRAC=0.0699" in info and "NISOCARRY=12" in info and "NISO=41" in info
