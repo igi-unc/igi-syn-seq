@@ -77,6 +77,7 @@ def vcf_info(r):
         f"TUMORCN={num('tumor_cn_at_locus')}",
         f"TPM={num('gene_tpm')}",
         f"EXPTIER={num('expression_tier')}",
+        f"EXPTIER_ISO={num('expression_tier_isoform')}",
         f"ISOTPM={num('isoform_exonic_tpm')}",
         f"ISOCODTPM={num('isoform_coding_tpm')}",
         f"ISOFRAC={num('isoform_tpm_fraction')}",
@@ -158,7 +159,10 @@ VCF_HEADER_LINES = [
     ('MULT', '1', 'Integer', 'variant copies at the locus'),
     ('TUMORCN', '1', 'String', 'total tumour copy number at the locus'),
     ('TPM', '1', 'Float', 'designed gene TPM, summed over every annotated isoform'),
-    ('EXPTIER', '1', 'String', 'expression tier'),
+    ('EXPTIER', '1', 'String', "expression tier of the GENE the variant was assigned to"),
+    # The per-variant tier: derived from the isoforms the variant is actually coding in,
+    # not from its design-time gene. This is the one a presentation question wants.
+    ('EXPTIER_ISO', '1', 'String', 'expression tier from ISOCODTPM, the isoforms it is coding in'),
     # TPM is the GENE's, which includes isoforms that splice this position out and therefore carry no
     # reads for it. ISOTPM is what the RNA can actually deliver. ISOFRAC is ISOTPM/TPM: well below 1
     # means TPM overstates this variant and a low RNA read count is designed, not missed.

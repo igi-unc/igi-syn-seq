@@ -646,3 +646,53 @@ def test_edge_stress_class_is_declared():
     doc = yaml.safe_load(open(os.path.join(CATALOG, "design.yaml")))
     assert int(doc["indel_edge_stress"]["insertion_at_cds_edge"]) > 0
     assert hasattr(IndelLadder, "design_edge_stress")
+
+
+# --------------------------------------------------------------------------- the per-variant tier
+def test_stop_codon_counts_as_coding():
+    """GENCODE's CDS excludes the stop codon, so a stop-loss variant sits outside `t.cds` and every
+    isoform looked non-coding there. Before this fix all 10 of the worst tier drops in both shipped
+    catalogs were stop-loss: VTCN1 scored 0.00 against a gene TPM of 106.6, carrying a designed
+    strong binder. CodingModel already appends these three bases; the two have to agree on what
+    coding means."""
+    from igi_catalog.expression import Expression
+    plus = Transcript(tid="P.1", gene_id="G", gene_name="GP", gene_type="protein_coding",
+                      chrom="chr1", strand="+", start=1, end=900,
+                      exons=[(100, 900)], cds=[(150, 500)], tags=[], level=1)
+    segs = Expression._cds_with_stop(plus)
+    assert (501, 503) in segs, "the three bases after the CDS are the stop codon"
+    minus = Transcript(tid="M.1", gene_id="G", gene_name="GM", gene_type="protein_coding",
+                       chrom="chr1", strand="-", start=1, end=900,
+                       exons=[(100, 900)], cds=[(150, 500)], tags=[], level=1)
+    assert (147, 149) in Expression._cds_with_stop(minus), "on the minus strand the stop is upstream"
+
+
+def test_stop_loss_variant_is_coding_in_isoform_inclusive(tmp_path):
+    tx = _two_isoform_gene()      # CDS ends at 850 on both isoforms, exons run to 900
+    expr = _expression(tmp_path, tx, [("ENST_LONG", 10.0), ("ENST_SHORT", 90.0)])
+    at_stop = expr.isoform_inclusive("G1", 851)          # first base of the stop codon
+    assert at_stop["coding_tpm"] == 100.0 and at_stop["n_isoforms_coding"] == 2
+    past_stop = expr.isoform_inclusive("G1", 860)        # 3' UTR: exonic but not coding
+    assert past_stop["exonic_tpm"] == 100.0 and past_stop["coding_tpm"] == 0.0
+
+
+def test_per_variant_tier_comes_from_the_coding_isoforms(tmp_path):
+    """The point of the column: a variant's tier is a property of the variant, not of the gene it was
+    assigned to at design time. Measured on the shipped catalogs, 14.6% (ds-01) and 14.2% (ds-02) of
+    coding variants drop at least one tier, and 15 per dataset carry a designed binder that falls to
+    T0 -- SEM1 worst at gene 340.0 TPM against 0.02 TPM of coding isoform."""
+    from igi_catalog.expression import Expression
+    tx = _two_isoform_gene()
+    expr = _expression(tmp_path, tx, [("ENST_LONG", 10.0), ("ENST_SHORT", 90.0)])
+    assert Expression.tier(expr.gene("G1")) == "T100"
+    # the cassette exon is coding only in the 10 TPM isoform
+    iso = expr.isoform_inclusive("G1", 450)
+    assert Expression.tier(iso["coding_tpm"]) == "T10", "the gene is T100, this variant is not"
+
+
+def test_per_variant_tier_is_declared_in_the_vcf():
+    declared = {k for k, _n, _t, _d in make_truth_bundle.VCF_HEADER_LINES}
+    assert "EXPTIER_ISO" in declared
+    info = make_truth_bundle.vcf_info({"event_id": "SNV-1", "expression_tier": "T100",
+                                       "expression_tier_isoform": "T0"})
+    assert "EXPTIER=T100" in info and "EXPTIER_ISO=T0" in info

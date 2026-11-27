@@ -80,6 +80,26 @@ class Expression:
         last = pos + max(1, span) - 1
         return any(s <= last and pos <= e for s, e in segments)
 
+    @staticmethod
+    def _cds_with_stop(t):
+        """CDS segments plus the three stop-codon bases GENCODE leaves out.
+
+        Without this, EVERY stop-loss variant scored `coding_tpm` 0.0 -- the variant sits ON the stop
+        codon, which is outside `t.cds` by GENCODE's convention, so no isoform looked like it coded
+        there. Measured on the shipped catalogs before the fix, all 10 of the worst tier drops in both
+        datasets were stop-loss, several carrying a designed strong binder. `CodingModel` already
+        appends these three bases for exactly this reason; the same convention has to hold here or the
+        two disagree about what "coding" means.
+        """
+        segs = list(t.cds)
+        if t.strand == "+":
+            last = segs[-1][1]
+            segs.append((last + 1, last + 3))
+        else:
+            first = segs[0][0]
+            segs.append((max(1, first - 3), first - 1))
+        return segs
+
     def isoform_inclusive(self, gene_id, pos, span=1):
         """TPM summed over the isoforms that would actually carry a variant at `pos`.
 
@@ -113,7 +133,7 @@ class Expression:
             v = self.transcript(t.tid, gene_id)
             exonic += v
             n_exonic += 1
-            if t.cds and self._overlaps(t.cds, pos, span):
+            if t.cds and self._overlaps(self._cds_with_stop(t), pos, span):
                 coding += v
                 n_coding += 1
         total = self.gene(gene_id)

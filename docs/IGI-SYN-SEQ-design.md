@@ -517,6 +517,25 @@ coincidence. Across the whole transcriptome the fallback is close to neutral (1,
 table's 1,000,000, a 1.02× inflation); it is a **per-gene** redistribution, concentrated in genes
 with many unquantified isoforms, not a transcriptome-wide bias.
 
+**The per-variant tier.** `expression_tier` is a property of the **gene** a variant was assigned to
+at design time. `expression_tier_isoform` (`EXPTIER_ISO` in the VCF) is a property of the **variant**,
+derived from `isoform_coding_tpm` — the isoforms it is actually coding in. Both are published because
+they answer different questions, but a scorer asking whether a variant's peptide could be expressed
+wants the second. Measured on the shipped catalogs, **14.6 % (ds-01) and 14.2 % (ds-02) of coding
+variants drop at least one tier**, and **15 per dataset carry a designed binder that falls to T0** —
+SEM1 worst, a frameshift in a gene at 340.0 TPM with 0.02 TPM of coding isoform behind it (2 of 24
+isoforms), and SORBS2 at 42.8 → 0.10 (3 of 65). The tier uses the coding figure rather than the
+exonic one because a variant in the UTR of one isoform and the CDS of another makes a peptide only
+from the second, while the first still contributes RNA reads; use `isoform_exonic_tpm` for a
+detectability question and this for a presentation question.
+
+**The stop codon is coding here**, though GENCODE's CDS excludes it. Without that, every stop-loss
+variant scored `isoform_coding_tpm` 0.0 — the variant sits ON the stop codon, so no isoform looked
+like it coded there, and before the fix all ten of the worst tier drops in both datasets were
+stop-loss (VTCN1: 0.00 against a gene TPM of 106.6, carrying a designed strong binder). `CodingModel`
+already appends those three bases; `isoform_inclusive` has to use the same convention or the two
+disagree about what coding means.
+
 Two read-builder filters are deliberately **not** modelled here, because both are properties of a
 library rather than of the design: `RnaBuilder`'s `min_tpm` floor, which a designed event on the gene
 lifts anyway, and the `len(seq) < 150` drop for short isoforms.

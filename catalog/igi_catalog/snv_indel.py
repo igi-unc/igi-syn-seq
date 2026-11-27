@@ -547,6 +547,16 @@ class SnvIndelDesigner:
             "isoform_exonic_tpm": iso["exonic_tpm"], "isoform_coding_tpm": iso["coding_tpm"],
             "isoform_tpm_fraction": iso["fraction"], "n_isoforms_carrying": iso["n_isoforms_exonic"],
             "n_isoforms": iso["n_isoforms"],
+            # THE PER-VARIANT TIER. `expression_tier` is a property of the GENE the variant was
+            # assigned to at design time; this one is a property of the variant, derived from the
+            # transcripts it is actually coding in. They are both published because they answer
+            # different questions, but a scorer asking "could this variant's peptide be expressed"
+            # wants this column. Derived from `isoform_coding_tpm`, not `isoform_exonic_tpm`: a
+            # variant in the UTR of one isoform and the CDS of another makes a peptide only from the
+            # second, while the first still contributes RNA reads. Use the exonic figure for an
+            # RNA-detectability question and this one for a presentation question.
+            "expression_tier_isoform": Expression.tier(iso["coding_tpm"] or 0.0)
+                                       if iso["coding_tpm"] != "" else "",
             "binding_tier": c.get("binding_tier", "na"), "best_rank_el": c.get("best_rank"), "best_allele": c.get("best_allele"),
             "wt_peptide": c.get("wt_peptide"), "wt_peptide_rank_el": c.get("wt_peptide_rank"), "agretopicity": c.get("agretopicity"),
             "best_peptide": c.get("best_peptide"), "best_aff_nM": c.get("best_aff_nM"), "n_neopeptides_rank_lt2": c.get("n_neopeptides_rank_lt2", 0),
