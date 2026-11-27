@@ -431,3 +431,51 @@ the reads has to agree with them by construction, not by coincidence.
 What is still open: `realised_counts.rna_counts` matches through the variant's declared transcript
 only, so its RNA pair counts are a floor for the gene while the allele fraction is exact. Closing
 that needs the exon model inside a script that is deliberately annotation-free.
+
+## 12. Insertions were placed where deletions did not fit (2026-11-26)
+
+The LENS indel reviewer brought back six designed insertions whose alt allele no caller could see,
+and noted that all six sat 1-2 bp from a CDS edge. They were right about the class and the cause was
+in `_make_candidate`:
+
+```python
+anchor = g.seq(t.chrom, gpos - 1, gpos + L)
+tries.append((anchor, anchor[0]))        # deletion, tried FIRST
+ins = "".join(...)
+tries.append((ref, ref + ins))           # insertion, reached only if the deletion failed
+```
+
+A deletion needs `L + 1` reference bases that stay inside the CDS segment; an insertion needs one
+anchor base. Measured over 14,355 sampled coding positions:
+
+| distance to CDS edge | deletion resolves | insertion resolves | emitted as insertion |
+|---|---|---|---|
+| 0-2 bp | 60.5 % | 100 % | 39.5 % |
+| 3-5 bp | 77.7 % | 100 % | 22.3 % |
+| 6-20 bp | 88.2 % | 100 % | 11.8 % |
+| > 20 bp | 99.3 % | 100 % | 0.7 % |
+
+So try-order silently converted "the deletion did not fit here" into "emit an insertion", and 48 % of
+all emitted insertions landed within 5 bp of a CDS edge. The shipped catalogs were worse: **59 %
+(ds-01) and 74 % (ds-02) of insertions within 5 bp, against 3-6 % for deletions and substitutions.**
+The bias is specific to insertions, which is what makes it a bug rather than a property of coding
+sequence.
+
+It is not a harmless skew. STAR places an insertion that close to a junction by shifting the junction
+into the intron and carrying the inserted bases as mismatches, with no `I` in the CIGAR. On
+IGI-SYN-SEQ-01-IND-0136 (CYFIP2, 1 bp from the edge) all 16 primary reads carrying the inserted bases
+aligned that way, so the allele was in the reads and invisible to anything looking for an insertion
+event. The insertion lane was therefore measuring exon-edge alignment, not insertion calling.
+
+**The fix** is to commit to the class before the position is tested — a coin flip chooses deletion or
+insertion and only that one is attempted. A refusal now costs a candidate instead of converting it,
+which `sample_sites` recovers by drawing another position. Insertions within 5 bp fall from 48.2 % to
+**8.7 %**, against 5.8 % for deletions, and insertion yield rises 8.7x because insertions are no
+longer confined to the positions deletions reject. The residual gap above deletions is real and is
+left alone: an insertion genuinely is representable at positions where a deletion is not.
+
+**The stress class is kept, declared.** `indel_edge_stress.insertion_at_cds_edge` places a counted set
+deliberately in the last or first two bases of a CDS segment, and `cds_edge_class` (`CDSEDGE` in the
+VCF) reports the band for every event. It is separate from `context` because `context` is exclusive —
+an indel that is both a homopolymer and an exon edge reports only one there, which is why neither the
+count nor the class could be read off the shipped tables.

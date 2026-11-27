@@ -43,6 +43,33 @@ class ContextAnnotator:
         }
 
     @staticmethod
+    def cds_edge_class(f):
+        """How close to a CDS segment boundary a site sits, as a declared class.
+
+        `stratum` already has an `exon_edge` value, but it covers everything within 10 bp and it is
+        exclusive -- a site is `homopolymer` OR `exon_edge`, never both -- so neither the count nor
+        the stress class could be read off it. The distinction that matters to an aligner is much
+        tighter than 10 bp: an insertion in the last or first two bases of an exon is placed by STAR
+        as a shifted splice junction with the inserted bases as mismatches, with no I in the CIGAR, so
+        a caller looking for an insertion event finds nothing. Measured on IGI-SYN-SEQ-01-IND-0136
+        (CYFIP2, 1 bp from the edge): 16 primary reads carry the inserted bases and STAR shifted the
+        junction 4 bases into the intron for every one of them.
+
+        Reported alongside `stratum` rather than inside it, so a site can be both a homopolymer and an
+        exon edge, which is the combination indels actually arrive in.
+        """
+        d = f.get("cds_edge_bp")
+        if d is None:
+            return "non_coding"
+        if d <= 2:
+            return "cds_edge_0_2"
+        if d <= 5:
+            return "cds_edge_3_5"
+        if d <= 10:
+            return "cds_edge_6_10"
+        return "cds_interior"
+
+    @staticmethod
     def stratum(f):
         """Assign the single context stratum a site belongs to (priority order)."""
         if not f["on_target"]:

@@ -160,10 +160,32 @@ class SnvIndelDesigner:
             tries += [(ref, a) for a in alts]
         if "indel" in kinds:
             L = self.rng.choice([1, 1, 2, 3, 4, 5, 6, 9, 12, 15, 21, 30])
-            anchor = g.seq(t.chrom, gpos - 1, gpos + L)          # deletion: ref = anchor + L bases
-            tries.append((anchor, anchor[0]))
-            ins = "".join(self.rng.choice("ACGT") for _ in range(L))
-            tries.append((ref, ref + ins))                       # insertion after the anchor base
+            # THE DELETION AND THE INSERTION ARE NOT BOTH OFFERED, AND THE REASON IS A MEASURED BIAS.
+            # This used to append the deletion and then the insertion, so the insertion was reached
+            # only when the deletion had already failed -- and what makes a deletion fail is running
+            # off the end of a CDS segment. An insertion needs one anchor base and succeeds anywhere:
+            # measured over 14,355 sampled coding positions, a deletion resolves at 99.3 % of sites
+            # more than 20 bp from a CDS edge but only 60.5 % within 2 bp, while an insertion resolves
+            # at 100 % everywhere. Try-order therefore turned "the deletion did not fit" into "emit an
+            # insertion", and 48 % of all emitted insertions landed within 5 bp of a CDS edge against
+            # ~1.5 % expected. In the shipped catalogs it was worse still: 59 % (ds-01) and 74 %
+            # (ds-02) of insertions within 5 bp, against 3-6 % for deletions and substitutions.
+            #
+            # That is not a harmless skew. An insertion at an exon edge is aligned by STAR as a
+            # shifted splice junction with the inserted bases as mismatches rather than as an I in the
+            # CIGAR, so the whole class reads as undetectable, and the insertion lane measured
+            # exon-edge alignment instead of insertion calling. Found by the LENS indel reviewer on
+            # 2026-11-26 from six designed insertions whose alt allele no caller could see.
+            #
+            # Choosing the class BEFORE the position is tested decouples them. A refusal now costs a
+            # candidate rather than silently converting it, which `sample_sites` recovers by drawing
+            # another position.
+            if self.rng.random() < 0.5:
+                anchor = g.seq(t.chrom, gpos - 1, gpos + L)      # deletion: ref = anchor + L bases
+                tries.append((anchor, anchor[0]))
+            else:
+                ins = "".join(self.rng.choice("ACGT") for _ in range(L))
+                tries.append((ref, ref + ins))                   # insertion after the anchor base
         for r, a in tries:
             # a somatic allele overlapping a germline variant cannot be written unambiguously in
             # reference coordinates, and the haplotype edit would not apply; skip such sites
@@ -534,7 +556,11 @@ class SnvIndelDesigner:
             "best_allele_retained": c.get("best_allele_retained"),
             "best_peptide_retained": c.get("best_peptide_retained"),
             "best_allele_is_lost": c.get("best_allele_is_lost", False),
-            "context": c["context"], "flagpost": flagpost, "chr1to6": c["chrom"] in CHR1TO6, "paired_event": pair_with or "",
+            "context": c["context"],
+            # Reported next to `context`, not inside it: `context` is exclusive, so an indel that is
+            # both a homopolymer and an exon edge shows only one of them. See cds_edge_class.
+            "cds_edge_class": ContextAnnotator.cds_edge_class(c["context_features"]),
+            "flagpost": flagpost, "chr1to6": c["chrom"] in CHR1TO6, "paired_event": pair_with or "",
         }
         # What the deepest DNA library can actually show for this event, so a scorer can keep a
         # below-detection tier out of its recall denominator instead of counting it as a miss.
@@ -806,6 +832,7 @@ class SnvIndelDesigner:
             self.ladder.design()
             self.ladder.design_compound(self.cfg.get("indel_compound") or {})
             self.ladder.design_negatives(self.cfg.get("indel_negatives") or {})
+            self.ladder.design_edge_stress(self.cfg.get("indel_edge_stress") or {})
         # 9. the expected peptide, read on the event's own haplotype background. Done last so every
         # event is present; see `expected_peptide_fields`.
         self.expected_peptides(log=log)

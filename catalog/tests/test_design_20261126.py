@@ -582,3 +582,67 @@ def test_isoform_tpm_reaches_the_vcf_info():
         "n_isoforms_carrying": "12", "n_isoforms": "41"})
     assert "TPM=87.3" in info and "ISOTPM=6.1" in info
     assert "ISOFRAC=0.0699" in info and "NISOCARRY=12" in info and "NISO=41" in info
+
+
+# --------------------------------------------------------------------------- CDS-edge placement
+#
+# Found 2026-11-26 by the LENS indel reviewer: six designed insertions whose alt allele no caller
+# could see, all 1-2 bp from a CDS edge. `_make_candidate` offered the deletion first and the
+# insertion only when the deletion failed -- and a deletion fails when it runs off the end of a CDS
+# segment. Measured over 14,355 sampled coding positions, a deletion resolves at 99.3% of sites more
+# than 20 bp from an edge and 60.5% within 2 bp, while an insertion resolves at 100% everywhere, so
+# try-order converted "the deletion did not fit" into "emit an insertion". In the shipped catalogs
+# 59% (ds-01) and 74% (ds-02) of insertions sat within 5 bp of an edge, against 3-6% of deletions and
+# substitutions. The class matters because STAR aligns such an insertion as a shifted splice junction
+# with the inserted bases as mismatches and no I in the CIGAR.
+from igi_catalog.context import ContextAnnotator                              # noqa: E402
+
+
+def test_cds_edge_class_splits_the_aligner_hostile_band():
+    f = ContextAnnotator.cds_edge_class
+    assert f({"cds_edge_bp": 0}) == "cds_edge_0_2"
+    assert f({"cds_edge_bp": 2}) == "cds_edge_0_2"
+    assert f({"cds_edge_bp": 3}) == "cds_edge_3_5"
+    assert f({"cds_edge_bp": 10}) == "cds_edge_6_10"
+    assert f({"cds_edge_bp": 11}) == "cds_interior"
+    assert f({"cds_edge_bp": None}) == "non_coding"
+    assert f({}) == "non_coding"
+
+
+def test_cds_edge_class_is_independent_of_the_exclusive_stratum():
+    """A site can be a homopolymer AND an exon edge; `context` reports only the first. That is why
+    this is a separate column rather than another `stratum` value."""
+    f = {"on_target": True, "segdup": False, "homopolymer_run": 8,
+         "germline_hets_within_30bp": 0, "cds_edge_bp": 1, "repeat": None}
+    assert ContextAnnotator.stratum(f) == "homopolymer"
+    assert ContextAnnotator.cds_edge_class(f) == "cds_edge_0_2"
+
+
+def test_cds_edge_is_declared_in_the_vcf_header():
+    declared = {k for k, _n, _t, _d in make_truth_bundle.VCF_HEADER_LINES}
+    assert "CDSEDGE" in declared
+    info = make_truth_bundle.vcf_info({"event_id": "IND-1", "cds_edge_class": "cds_edge_0_2"})
+    assert "CDSEDGE=cds_edge_0_2" in info
+
+
+def test_insertion_is_not_a_fallback_for_a_failed_deletion():
+    """The regression itself: the indel branch must commit to ONE class before the position is
+    tested. If both are appended, a position where only the insertion resolves emits an insertion,
+    which is what concentrated insertions at CDS edges."""
+    import inspect
+    src = inspect.getsource(SnvIndelDesigner._make_candidate)
+    body = src[src.index('if "indel" in kinds'):]
+    # exactly one of the two alleles is appended per call, under a coin flip
+    assert "self.rng.random() < 0.5" in body
+    assert body.count("tries.append") == 2, "both branches still appended unconditionally"
+    assert "else:" in body, "the insertion must be the alternative, not the fallback"
+
+
+def test_edge_stress_class_is_declared():
+    """The stress class is kept, but as a counted and labelled set rather than an unmarked majority
+    of the insertion lane."""
+    import yaml
+    from igi_catalog.indel_ladder import IndelLadder
+    doc = yaml.safe_load(open(os.path.join(CATALOG, "design.yaml")))
+    assert int(doc["indel_edge_stress"]["insertion_at_cds_edge"]) > 0
+    assert hasattr(IndelLadder, "design_edge_stress")

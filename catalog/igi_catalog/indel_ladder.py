@@ -544,6 +544,62 @@ class IndelLadder:
         self.log(f"  negative (no novel peptide): {len(made)}/{want}")
         return made
 
+    def design_edge_stress(self, counts):
+        """Insertions placed DELIBERATELY in the last or first bases of a CDS segment.
+
+        This class used to exist by accident and in bulk. `_make_candidate` offered the deletion
+        first and the insertion only as a fallback, and what makes a deletion fail is running off the
+        end of a CDS segment -- so 59 % (ds-01) and 74 % (ds-02) of all designed insertions landed
+        within 5 bp of a CDS edge, against 3-6 % for deletions and substitutions. The insertion lane's
+        headline number was therefore mostly a measure of exon-edge alignment: STAR places an
+        insertion that close to a junction by shifting the junction into the intron and carrying the
+        inserted bases as mismatches, with no I in the CIGAR, so a caller that looks for an insertion
+        event sees nothing. Measured on IGI-SYN-SEQ-01-IND-0136 (CYFIP2, 1 bp from the edge), all 16
+        primary reads carrying the inserted bases aligned that way.
+
+        The placement bias is fixed in `_make_candidate`. The stress class is worth keeping, so it is
+        declared here instead: a known, counted, labelled set that a scorer can hold out, rather than
+        an unmarked majority of the insertion lane.
+        """
+        made = []
+        want = int(counts.get("insertion_at_cds_edge", 0) or 0)
+        if not want:
+            return made
+        genes = self.genes()
+        gi = 0
+        while len(made) < want and gi < len(genes):
+            t = genes[gi]
+            gi += 1
+            try:
+                cm = self.des.model(t)
+            except (KeyError, ValueError):
+                continue
+            if len(cm.protein) < 60 or "*" in cm.protein:
+                continue
+            # the CDS positions that ARE within 2 bp of a segment boundary, rather than sampling at
+            # random and hoping to land on one
+            edge_pos = [p for s, e in cm.t.cds for p in (s, s + 1, e - 1, e) if s <= p <= e]
+            self.rng.shuffle(edge_pos)
+            for gpos in edge_pos[:12]:
+                if len(made) >= want:
+                    break
+                c = self.des.indel_candidate(t, cm, gpos, self.rng.choice([1, 2, 4]), "ins")
+                if not c:
+                    continue
+                f = c["context_features"]
+                if f.get("cds_edge_bp") is None or f["cds_edge_bp"] > 2:
+                    continue          # left-alignment moved it; this is no longer the designed class
+                self.des.score([c])
+                ev = self.place_at_vaf(
+                    c, self.rng.choice([0.2, 0.4]), "insertion_at_cds_edge",
+                    "insertion_at_cds_edge",
+                    extra={"indel_length": len(c["alt"]) - len(c["ref"]),
+                           "transcript_position_class": self.transcript_position_class(c)})
+                if ev:
+                    made.append(ev)
+        self.log(f"  edge stress (insertion within 2 bp of a CDS edge): {len(made)}/{want}")
+        return made
+
     def summary(self):
         vaf = {}
         for k, vals in self.report["vaf"].items():

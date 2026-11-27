@@ -119,6 +119,16 @@ indel_compound:
 indel_negatives:
   no_novel_peptide: 15
 
+# Insertions placed deliberately in the last or first two bases of a CDS segment. Until 2026-11-26
+# this class arrived by accident and dominated: the designer offered the deletion first and the
+# insertion only when the deletion failed, and deletions fail at CDS edges, so 59 % (ds-01) and 74 %
+# (ds-02) of ALL insertions sat within 5 bp of an edge. STAR aligns such an insertion as a shifted
+# splice junction with the inserted bases as mismatches, so the class reads as undetectable and the
+# insertion lane measured exon-edge alignment rather than insertion calling. The bias is fixed; the
+# stress class is kept, declared and counted. See cds_edge_class / the CDSEDGE INFO key.
+indel_edge_stress:
+  insertion_at_cds_edge: 15
+
 # Windows where READ MAPPABILITY, not the designed biology, decides whether an event can be recovered,
 # capped as a share of any one clonality tier.
 #

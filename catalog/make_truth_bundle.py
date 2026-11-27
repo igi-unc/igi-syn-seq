@@ -98,6 +98,7 @@ def vcf_info(r):
         f"PEPTIDE_RET={num('best_peptide_retained')}",
         f"PRESENT={num('presentation_class')}",
         f"CONTEXT={num('context')}",
+        f"CDSEDGE={num('cds_edge_class')}",
         f"DETECT={num('detection_class')}",
         f"EXPALT={num('expected_alt_reads_at_reference_depth')}",
     ]
@@ -172,6 +173,10 @@ VCF_HEADER_LINES = [
     ('ALLELE', '1', 'String', 'best-binding allele'),
     ('PEPTIDE', '1', 'String', 'best-binding neopeptide'),
     ('CONTEXT', '1', 'String', 'sequence-context class'),
+    # Separate from CONTEXT, which is exclusive: an indel that is both a homopolymer and an
+    # exon edge reports only one there. cds_edge_0_2 is the class STAR aligns as a shifted
+    # splice junction rather than an insertion, so it is a stress class, not a normal one.
+    ('CDSEDGE', '1', 'String', 'distance class to the nearest CDS segment boundary'),
     ('DETECT', '1', 'String',
      'detectable | marginal | below_detection | rna_only, from the expected ALT reads at the '
      'design\'s reference depth; below_detection events are designed negative controls and belong '
