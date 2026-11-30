@@ -1083,3 +1083,23 @@ def test_the_rna_builder_now_loads_the_sv_table():
     src = inspect.getsource(rna_assembly.assemble)
     assert ".svs.tsv" in src, "the SV table is loaded"
     assert "add_sv_transcript" in src, "and turned into records"
+
+
+# --------------------------------------------------------------------------- sex-depth check
+def test_the_sex_depth_check_takes_the_best_autosome_not_the_first():
+    """It stopped at the first window where the depth was truthy, and 0.0001 is truthy. The long-read
+    BAMs are per-chromosome subsets -- on ds-01 only chr8, chr17 and chrX carry real depth -- so it
+    landed on chr21 or chr4 at 0.00x and divided by it, producing 'chrX 193455.575 against 0.500' and
+    failing long-read acceptance on every build since 20261119, identically to three decimals.
+    The reads were always right: chrX measures 13.81x against chr8 28.95x in that HiFi normal."""
+    import inspect
+    from catalog_acceptance_shim import check_src
+    src = check_src()
+    assert "MIN_AUTOSOMAL_DEPTH" in src, "a thin denominator cannot support a ratio"
+    assert "d > best[3]" in src, "scan every autosome and keep the deepest window"
+    assert src.index("d > best[3]") < src.index("MIN_AUTOSOMAL_DEPTH = "), \
+        "pick the best window before testing it against the floor"
+    # below the floor it must not fail the release: there is nothing to compare against
+    i = src.index("MIN_AUTOSOMAL_DEPTH = ")
+    tail = src[i:]
+    assert "not applicable" in tail and 'rep.add(f"sex chromosome depth ({label})", True' in tail

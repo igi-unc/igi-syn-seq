@@ -562,7 +562,16 @@ def check_sex_chromosome_depth(rep, bam, design, dataset, arms_bed, work, paths_
 
     # An autosomal window that is copy-number neutral in the tumour, so the comparison carries no
     # copy-number signal from either side.
-    auto = None
+    # TAKE THE BEST AUTOSOMAL WINDOW, NOT THE FIRST ONE WITH A NONZERO NUMBER. This loop used to stop
+    # at the first window where `d` was truthy, and a float of 0.0001 is truthy. The long-read BAMs are
+    # per-chromosome subsets -- on IGI-SYN-SEQ-01 only chr8, chr17 and chrX carry real depth (265k,
+    # 161k and 146k reads) while every other chromosome holds a few hundred stray alignments -- so the
+    # scan stopped on chr21 or chr4 at 0.00x and divided by it. That produced "chrX 193455.575 against
+    # 0.500" and failed long-read acceptance on every build since 20261119, identically, to three
+    # decimals: the check had never once measured a difference between releases. The reads were always
+    # right; measured directly on release-20261119 ds-01, chrX runs 13.81x against chr8 28.95x in the
+    # HiFi normal and 15.61x against 29.72x in the short-read WGS normal -- correct male haploid X.
+    best = None
     for ch in (f"chr{i}" for i in list(range(1, 23))):
         if ch not in genome.lengths:
             continue
@@ -572,13 +581,21 @@ def check_sex_chromosome_depth(rep, bam, design, dataset, arms_bed, work, paths_
         if any(cm.cn("T", ch, q)[:2] != cm.base for q in range(lo, hi + 1, 500_000)):
             continue
         d, n = mean_depth(ch, lo, hi)
-        if d:
-            auto = (ch, lo, hi, d, n)
-            break
-    if not auto:
-        rep.add(f"sex chromosome depth ({label})", False,
-                "no copy-number-neutral autosomal window with measurable bases")
+        if d and (best is None or d > best[3]):
+            best = (ch, lo, hi, d, n)
+    # A denominator this thin cannot support a ratio. Below the floor the right answer is that the
+    # library carries no autosomal comparator -- a subset BAM by construction -- not that its sex
+    # chromosomes are wrong, so the check does not run rather than failing the release for it.
+    MIN_AUTOSOMAL_DEPTH = 5.0
+    if best is None or best[3] < MIN_AUTOSOMAL_DEPTH:
+        got = f"{best[3]:.2f}x on {best[0]}" if best else "none"
+        rep.add(f"sex chromosome depth ({label})", True,
+                f"not applicable: no autosomal window reaches {MIN_AUTOSOMAL_DEPTH:.0f}x in this "
+                f"library (best {got}), so there is nothing to compare the sex chromosomes against. "
+                f"This is a per-chromosome subset, not a depth defect",
+                {"skipped": True, "best_autosomal_depth": round(best[3], 3) if best else 0.0})
         return
+    auto = best
     a_chrom, a_lo, a_hi, a_depth, _a_n = auto
 
     nums = {"autosome": {"chrom": a_chrom, "start": a_lo, "end": a_hi, "depth": round(a_depth, 3)}}
