@@ -812,3 +812,63 @@ def test_the_fused_tail_is_the_partners_own_protein_when_in_frame():
     parent = translate(three_prime_cds(g, t3, 0)).split("*")[0]      # the 3' partner's own protein
     tail = f["protein"][f["junction_codon"] + 1:]                    # past the chimeric junction codon
     assert tail and tail[:8] in parent, "the tail is wild-type partner protein"
+
+
+# --------------------------------------------------------------------------- SV insertion rows
+class _StubClones:
+    wgd = False
+    def retained_haplotypes(self, *a): return [0]
+    def vaf(self, *a, **k): return (0.5, {"T": 1}, 2.0)
+    def ccf(self, clone): return 1.0
+    def clonality_tier(self, *a): return "clonal"
+
+
+def _insertion_row():
+    """One non-coding INS straight out of `make_sv`, with only the collaborators it touches."""
+    import random
+    from igi_catalog.structural import StructuralDesigner
+    d = object.__new__(StructuralDesigner)
+    d.rng = random.Random(7)
+    d.ds = "DS"; d.cfg = {}; d.events = []
+    d.next_id = lambda prefix: f"DS-{prefix}-0001"
+    d.genes = [Transcript(tid="T.1", gene_id="G", gene_name="GENE", gene_type="protein_coding",
+                          chrom="chr1", strand="+", start=1, end=9000, exons=[(1, 9000)],
+                          cds=[(100, 900)], tags=[], level=1)]
+    d.env = type("E", (), {"genome": type("G", (), {"lengths": {"chr1": 50_000_000}})(),
+                           "clones": _StubClones(), "expr": None})()
+    d._captured = lambda chrom, pos: False
+    return d.make_sv("INS", "T", coding=False)
+
+
+def test_an_insertion_row_has_no_reference_span():
+    """Reported by the LENS structural-variant reviewer: mobile-element rows published a start/end
+    pair spanning kilobases to megabases and a `size` that was that span, not the element -- a 382 bp
+    AluY shipped as size=1009517, an L1HS of 6033 as size=25380. `realise` was never fooled (it keeps
+    start..end as reference and inserts at `start`, so the reads are right) but the truth row was
+    unusable. END=POS and SVLEN=inserted length is the VCF convention, and `derived.py` already shapes
+    its viral insertions that way."""
+    import re as _re
+    ev = _insertion_row()
+    assert ev is not None
+    m = _re.match(r"<([^:]+):(\d+)>", ev["inserted_sequence"])
+    assert m, ev["inserted_sequence"]
+    assert ev["end"] == ev["start"], "an insertion does not span reference"
+    assert ev["end_chrom"] == ev["chrom"]
+    assert ev["size"] == int(m.group(2)), f'size {ev["size"]} is not the {m.group(1)} length'
+
+
+def test_other_sv_types_still_report_their_reference_span():
+    """The INS fix must not touch DEL/DUP/INV, whose `size` IS the span they cover."""
+    import random
+    from igi_catalog.structural import StructuralDesigner
+    d = object.__new__(StructuralDesigner)
+    d.rng = random.Random(11)
+    d.ds = "DS"; d.cfg = {}; d.events = []; d.next_id = lambda p: f"DS-{p}-0002"
+    d.genes = [Transcript(tid="T.1", gene_id="G", gene_name="GENE", gene_type="protein_coding",
+                          chrom="chr1", strand="+", start=1, end=9000, exons=[(1, 9000)],
+                          cds=[(100, 900)], tags=[], level=1)]
+    d.env = type("E", (), {"genome": type("G", (), {"lengths": {"chr1": 50_000_000}})(),
+                           "clones": _StubClones(), "expr": None})()
+    d._captured = lambda chrom, pos: False
+    ev = d.make_sv("DEL", "T", coding=False)
+    assert ev["size"] == ev["end"] - ev["start"] > 0

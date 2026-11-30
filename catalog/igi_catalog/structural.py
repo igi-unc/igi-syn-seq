@@ -102,17 +102,31 @@ class StructuralDesigner:
         if gene is not None and svtype != "TRA":
             effect, removed = self._coding_effect(gene, start1, end1, svtype)
         ins_seq = ""
+        ins_len = None
         if svtype == "INS":
             fam = self.rng.choice(MEI_FAMILIES)
             ins_len = {"L1HS": 6000, "AluY": 300, "SVA_E": 2000}[fam] + self.rng.randrange(-100, 100)
             effect = f"mobile_element_{fam}"
             ins_seq = f"<{fam}:{ins_len}>"
+            # AN INSERTION HAS NO REFERENCE SPAN. `start1`/`end1` were sampled as a span by the generic
+            # path above, and leaving `end` and `size` at those values described an event that does not
+            # exist: a 382 bp AluY was published as `size=1009517`, an L1HS of 6033 as `size=25380`, and
+            # the start/end pair spanned kilobases to megabases of reference the event never touches.
+            # `realise` was never fooled -- it keeps start..end as reference and inserts at `start`, so
+            # the READS are right -- but the truth row was unusable, and `_usable` also treated the
+            # phantom span as occupied and excluded other SVs from it. END=POS and SVLEN=inserted
+            # length is the VCF convention, and `derived.py` already shapes its viral insertions that
+            # way; this makes the two agree. Reported by the LENS structural-variant reviewer.
+            end_pos = end1 = start1
         ev = {
             "event_id": self.next_id("SV"),
             "dataset": self.ds, "class": "sv", "subclass": ("coding" if coding else "non_coding"),
             "svtype": svtype, "chrom": chrom, "start": start1,
             "end_chrom": end_chrom, "end": end_pos,
-            "size": (end_pos - start1 if svtype != "TRA" else ""),
+            # INS: the number of bases gained, which is the element's length. Everything else: the
+            # reference span. TRA has neither.
+            "size": (ins_len if svtype == "INS" else
+                     "" if svtype == "TRA" else end_pos - start1),
             "gene": gene.gene_name if gene else "", "transcript": gene.tid if gene else "",
             "exons_affected": (f"{ex_from}-{ex_to}" if coding and gene else ""),
             "coding_effect": effect, "cds_bp_affected": removed,
