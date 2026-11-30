@@ -1,9 +1,10 @@
 {
   "dataset": "IGI-SYN-SEQ-02",
-  "n_events": 862,
+  "n_events": 1264,
   "by_class": {
-    "snv": 613,
-    "indel": 249
+    "snv": 696,
+    "mnv": 25,
+    "indel": 543
   },
   "by_subclass": {
     "hotspot": 12,
@@ -14,76 +15,102 @@
     "context_exon_edge": 25,
     "context_deep_intronic": 25,
     "phased_pair": 50,
+    "hla_loss_escape": 20,
+    "germline_in_epitope_cis": 15,
+    "germline_in_epitope_trans": 15,
+    "mnv_same_codon": 25,
+    "predictor_discordant": 25,
     "nonsense": 60,
     "synonymous": 40,
-    "start_loss": 10,
-    "stop_loss": 10,
+    "stop_loss": 12,
+    "start_loss": 8,
     "frameshift_del": 80,
     "frameshift_ins": 60,
     "inframe_del": 40,
     "inframe_ins": 30,
-    "homopolymer_indel": 39
+    "homopolymer_indel": 40,
+    "ladder_del_1": 10,
+    "ladder_ins_1": 10,
+    "ladder_del_2": 10,
+    "ladder_ins_2": 10,
+    "ladder_del_3": 10,
+    "ladder_ins_3": 10,
+    "ladder_del_4_10": 20,
+    "ladder_ins_4_10": 20,
+    "ladder_del_11_20": 20,
+    "ladder_ins_11_20": 20,
+    "ladder_del_21_50": 20,
+    "ladder_ins_21_50": 20,
+    "ladder_del_gt50": 20,
+    "ladder_ins_gt50": 20,
+    "compound_delins": 15,
+    "compound_indel_snv": 16,
+    "compound_frame_restoring_cis": 10,
+    "compound_frame_restoring_trans": 10,
+    "negative_no_novel_peptide": 15,
+    "insertion_at_cds_edge": 15
   },
   "by_consequence": {
-    "missense": 468,
+    "missense": 576,
     "intronic": 25,
     "nonsense": 60,
     "synonymous": 40,
-    "start_loss": 10,
-    "stop_loss": 10,
-    "frameshift": 157,
-    "inframe_deletion": 60,
-    "inframe_insertion": 32
+    "stop_loss": 12,
+    "start_loss": 8,
+    "frameshift": 329,
+    "inframe_deletion": 120,
+    "inframe_insertion": 94
   },
   "by_clonality_tier": {
-    "T_LOH": 87,
-    "T_het": 170,
+    "T_LOH": 103,
+    "T_het": 364,
     "T_amp": 12,
-    "A": 205,
-    "B": 177,
-    "A1": 205,
+    "A": 246,
+    "B": 276,
+    "A1": 257,
     "T_hem": 6
   },
   "by_expression_tier": {
-    "T100": 203,
-    "T10": 301,
-    "T0": 166,
-    "T1": 127,
-    "T1000": 65
+    "T100": 235,
+    "T10": 467,
+    "T0": 291,
+    "T1": 201,
+    "T1000": 70
   },
   "by_binding_tier": {
-    "strong": 327,
-    "weak": 215,
-    "non": 173,
-    "na": 147
+    "strong": 570,
+    "weak": 308,
+    "non": 234,
+    "na": 152
   },
   "by_context": {
-    "clean": 549,
-    "segdup": 52,
-    "exon_edge": 126,
-    "homopolymer": 70,
-    "near_germline_het": 36,
+    "clean": 861,
+    "segdup": 94,
+    "exon_edge": 135,
+    "homopolymer": 69,
+    "near_germline_het": 61,
     "deep_intronic": 25,
-    "repeat_other": 4
+    "repeat_other": 19
   },
-  "chr1to6_fraction": 0.672,
+  "chr1to6_fraction": 0.578,
   "flagposts": 30,
   "by_binding_tier_retained": {
-    "weak": 233,
-    "strong": 238,
-    "non": 244,
-    "na": 147
+    "weak": 320,
+    "strong": 427,
+    "non": 365,
+    "na": 152
   },
-  "best_allele_is_lost": 337,
-  "tier_changed_by_hla_loss": 145,
+  "best_allele_is_lost": 539,
+  "tier_changed_by_hla_loss": 225,
   "grid_cells_filled": 77,
   "grid_cells_total": 90,
   "flagposts_all_classes": {
     "total": 40,
     "target": 40,
     "by_class": {
-      "snv": 28,
-      "indel": 2,
+      "snv": 25,
+      "mnv": 2,
+      "indel": 3,
       "fusion": 4,
       "cta": 2,
       "erv": 2,
@@ -93,8 +120,8 @@
   "svs": {
     "n": 100,
     "by_subclass": {
-      "coding": 49,
-      "non_coding": 51
+      "non_coding": 51,
+      "coding": 49
     }
   },
   "viruses": {
@@ -107,11 +134,11 @@
   "expressed": {
     "n": 75,
     "by_subclass": {
-      "clone_restricted": 3,
-      "tumor_wide": 12,
+      "clone_restricted": 4,
+      "tumor_wide": 11,
       "tumor_specific": 25,
-      "unexpressed_negative": 18,
-      "tumor_associated": 17
+      "tumor_associated": 23,
+      "unexpressed_negative": 12
     }
   },
   "hla_loh": {
@@ -123,14 +150,14 @@
   "fusions": {
     "n": 20,
     "by_subclass": {
-      "in_frame": 9,
+      "in_frame": 10,
       "out_of_frame": 4,
       "readthrough": 2,
-      "in_frame_novel": 5
+      "in_frame_novel": 4
     },
     "by_mechanism": {
-      "TRA": 11,
-      "INV": 4,
+      "TRA": 10,
+      "INV": 5,
       "DUP": 2,
       "DEL": 1,
       "none": 2
@@ -138,11 +165,82 @@
     "in_frame": 16,
     "wes_visible": 12,
     "by_binding_tier": {
-      "non": 4,
-      "strong": 12,
-      "weak": 4
+      "non": 3,
+      "strong": 10,
+      "weak": 6,
+      "na": 1
     }
   },
-  "runtime_s": 4608,
-  "scale": 1.0
+  "runtime_s": 18802,
+  "scale": 1.0,
+  "indel_ladder": {
+    "cells": {
+      "1/del/frameshift": 10,
+      "1/ins/frameshift": 10,
+      "2/del/frameshift": 10,
+      "2/ins/frameshift": 10,
+      "3/del/inframe": 10,
+      "3/ins/inframe": 10,
+      "4_10/del/frameshift": 10,
+      "4_10/del/inframe": 10,
+      "4_10/ins/frameshift": 10,
+      "4_10/ins/inframe": 10,
+      "11_20/del/frameshift": 10,
+      "11_20/del/inframe": 10,
+      "11_20/ins/frameshift": 10,
+      "11_20/ins/inframe": 10,
+      "21_50/del/frameshift": 10,
+      "21_50/del/inframe": 10,
+      "21_50/ins/frameshift": 10,
+      "21_50/ins/inframe": 10,
+      "gt50/del/frameshift": 10,
+      "gt50/del/inframe": 10,
+      "gt50/ins/frameshift": 10,
+      "gt50/ins/inframe": 10
+    },
+    "structurally_empty": [
+      "1/del/inframe",
+      "1/ins/inframe",
+      "2/del/inframe",
+      "2/ins/inframe",
+      "3/del/frameshift",
+      "3/ins/frameshift"
+    ],
+    "unreachable_steps": [],
+    "vaf_ladder": {
+      "0.1": {
+        "n": 35,
+        "mean_achieved": 0.0853,
+        "min": 0.0788,
+        "max": 0.0931
+      },
+      "0.4": {
+        "n": 78,
+        "mean_achieved": 0.3208,
+        "min": 0.3103,
+        "max": 0.45
+      },
+      "0.02": {
+        "n": 48,
+        "mean_achieved": 0.0156,
+        "min": 0.0155,
+        "max": 0.0184
+      },
+      "0.05": {
+        "n": 48,
+        "mean_achieved": 0.0468,
+        "min": 0.0466,
+        "max": 0.0551
+      },
+      "0.2": {
+        "n": 74,
+        "mean_achieved": 0.1579,
+        "min": 0.1552,
+        "max": 0.225
+      }
+    }
+  },
+  "catalog_id": "97327c7012de",
+  "catalog_digest": "30d634f6b577",
+  "catalog_schema": 2
 }
