@@ -872,3 +872,43 @@ def test_other_sv_types_still_report_their_reference_span():
     d._captured = lambda chrom, pos: False
     ev = d.make_sv("DEL", "T", coding=False)
     assert ev["size"] == ev["end"] - ev["start"] > 0
+
+
+# --------------------------------------------------------------------------- splice truth bundle
+def test_the_bundle_ships_every_splice_event_not_half_of_them(tmp_path):
+    """The bundle copied `splice_causal.tsv` to `splice_events.tsv`. That file is the 15 causal SNVs;
+    the 15 tumour-associated isoform switches have no causal variant and lived only inside
+    `expression.tumor_bulk.tsv`. A scorer reading the bundle scored splice recall against half the
+    design, got a plausible number, and had no way to learn the other half was in the reads.
+    Reported by the LENS splice reviewer."""
+    import csv, os
+    cat = tmp_path / "cat"
+    cat.mkdir()
+    with open(cat / "DS.expressed.tsv", "w") as fh:
+        fh.write("event_id\tdataset\tclass\tsubclass\tgene\ttranscript\tnormal_tissue_tpm_p95\n")
+        fh.write("DS-SPL-0001\tDS\tsplice\ttumor_specific\tGA\tT1.1\t0.4\n")
+        fh.write("DS-SPL-0016\tDS\tsplice\ttumor_associated\tGB\tT2.1\t1.2\n")
+        fh.write("DS-CTA-0001\tDS\tcta\ttumor_wide\tGC\tT3.1\t0.0\n")
+    with open(cat / "DS.splice_causal.tsv", "w") as fh:
+        fh.write("event_id\tgene\ttranscript\tchrom\tpos\n")
+        fh.write("DS-SPLC-0001\tGA\tT1.1\tchr1\t5000\n")
+    notes = []
+    n = make_truth_bundle.write_splice_events("DS", str(cat), str(tmp_path), notes)
+    assert n == 2, "both subclasses, and nothing that is not a splice event"
+    got = list(csv.DictReader(open(tmp_path / "splice_events.tsv"), delimiter="\t"))
+    by_id = {r["event_id"]: r for r in got}
+    assert set(by_id) == {"DS-SPL-0001", "DS-SPL-0016"}
+    assert by_id["DS-SPL-0001"]["causal_event_id"] == "DS-SPLC-0001"
+    assert by_id["DS-SPL-0001"]["causal_pos"] == "5000"
+    assert by_id["DS-SPL-0016"]["causal_event_id"] == "", "an isoform switch has no causal variant"
+    # the cross-cutting ask: say which columns are intent rather than measurement
+    assert by_id["DS-SPL-0016"]["declared_not_measured"] == "normal_tissue_tpm_p95"
+
+
+def test_the_causal_table_keeps_its_own_name():
+    """Both files ship: they answer different questions."""
+    assert make_truth_bundle.copy_tables.__doc__
+    import inspect
+    src = inspect.getsource(make_truth_bundle.copy_tables)
+    assert '"splice_causal.tsv": "splice_causal.tsv"' in src
+    assert '"splice_causal.tsv": "splice_events.tsv"' not in src

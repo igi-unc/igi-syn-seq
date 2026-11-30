@@ -360,6 +360,55 @@ def write_cna_seg(dataset, design, arms_bed, out, notes):
     return n
 
 
+def write_splice_events(dataset, catalog_dir, out, notes):
+    """Every designed splice event, both subclasses, in one file.
+
+    The bundle used to ship `splice_causal.tsv` renamed to `splice_events.tsv`. That file is the
+    causal SNVs for the tumour-SPECIFIC events only; the tumour-ASSOCIATED isoform switches have no
+    causal variant by construction and live in `expressed.tsv` with `class == splice`. The result was
+    a truth file that looked complete and was half the design, with no note saying so.
+
+    `causal_event_id` is carried where a causal SNV exists and left empty where none does, so the two
+    subclasses are distinguishable without joining against the other file. `declared_not_measured`
+    marks the columns that are design intent rather than anything realised in the reads --
+    `normal_tissue_tpm_p95` is the standing example: a declared number with no normal RNA library
+    anywhere in the dataset to have measured it.
+    """
+    src = os.path.join(catalog_dir, f"{dataset}.expressed.tsv")
+    if not os.path.exists(src):
+        notes.append(f"splice_events.tsv: {os.path.basename(src)} does not exist")
+        return 0
+    splice = [r for r in rows(src) if (r.get("class") or "") == "splice"]
+    if not splice:
+        notes.append("splice_events.tsv: the catalog declares no splice events for this dataset")
+        return 0
+    causal = {}
+    csrc = os.path.join(catalog_dir, f"{dataset}.splice_causal.tsv")
+    if os.path.exists(csrc):
+        for r in rows(csrc):
+            key = (r.get("gene") or "", r.get("transcript") or "")
+            causal.setdefault(key, r)
+    else:
+        notes.append("splice_events.tsv: no splice_causal.tsv, so causal_event_id is empty "
+                     "on every row")
+    cols = list(splice[0].keys())
+    for extra in ("causal_event_id", "causal_chrom", "causal_pos", "declared_not_measured"):
+        if extra not in cols:
+            cols.append(extra)
+    path = os.path.join(out, "splice_events.tsv")
+    with open(path, "w") as fh:
+        fh.write("\t".join(cols) + "\n")
+        for r in splice:
+            c = causal.get((r.get("gene") or "", r.get("transcript") or "")) or {}
+            r = dict(r)
+            r["causal_event_id"] = c.get("event_id", "")
+            r["causal_chrom"] = c.get("chrom", "")
+            r["causal_pos"] = c.get("pos", "")
+            r["declared_not_measured"] = "normal_tissue_tpm_p95"
+            fh.write("\t".join(str(r.get(k, "")) for k in cols) + "\n")
+    return len(splice)
+
+
 def copy_tables(dataset, catalog_dir, out, notes):
     """The designed-event tables §11 names, each under its specified bundle name."""
     want = {
@@ -368,7 +417,13 @@ def copy_tables(dataset, catalog_dir, out, notes):
         "viruses.tsv": "viral_integrations.tsv",
         "expressed.tsv": "expression.tumor_bulk.tsv",
         "hla_loh.tsv": "hla_loh.tsv",
-        "splice_causal.tsv": "splice_events.tsv",
+        # NOT `splice_events.tsv`. This file is the 15 causal SNVs, and shipping it under that name
+        # told a scorer it held the splice design when it held half of it -- the other 15 events
+        # (the tumour-associated isoform switches, SPL-0016..0030) live in `expressed.tsv` and were
+        # published only inside `expression.tumor_bulk.tsv`. Anyone scoring splice recall from the
+        # bundle scored against 15, got a plausible number, and never learned 15 more were in the
+        # reads. `write_splice_events` now builds the real file. Reported by the LENS splice reviewer.
+        "splice_causal.tsv": "splice_causal.tsv",
         "background.tsv": "passenger_background.tsv",
         "germline_spikein.tsv": "germline_spikein.tsv",
     }
@@ -481,6 +536,9 @@ def main():
                               design=a.design, arms_bed=a.arms_bed)
     n_cna = write_cna_seg(a.dataset, a.design, a.arms_bed, a.out, notes)
     tables = copy_tables(a.dataset, a.catalog_dir, a.out, notes)
+    n_splice = write_splice_events(a.dataset, a.catalog_dir, a.out, notes)
+    if n_splice:
+        tables["splice_events.tsv"] = n_splice
     sc = copy_single_cell(a.dataset, a.release_dir, a.out, notes)
     n_man = copy_manifests(a.dataset, a.manifest_dir, a.out, notes)
 
