@@ -67,6 +67,55 @@ class StructuralDesigner:
         return f"{kind}_{frame}", removed
 
     # ------------------------------------------------------------------ SVs
+    def _rna_consequence(self, t, svtype, start1, end1, vaf):
+        """The transcript the SV leaves behind: its novel junction, frame and protein.
+
+        Paired with `TranscriptomeBuilder.add_sv_transcript`, which builds the same exon list into a
+        record, so the truth and the reads are derived from one function rather than two.
+        """
+        blank = {"rna_novel_junction": "", "rna_frame": "", "rna_junction_peptide": "",
+                 "rna_transcript_len": "", "expected_transcript_fraction": "",
+                 "rna_exons_lost": "", "rna_exons_gained": ""}
+        if t is None or svtype not in ("DEL", "DUP", "INV") or not t.exons:
+            return blank
+        from .transcriptome import sv_exons, exon_sequence
+        from .annotation import translate
+        mut = sv_exons(t, svtype, start1, end1)
+        if not mut:
+            return blank
+        def junctions(exons):
+            o = sorted(exons) if t.strand == "+" else sorted(exons, reverse=True)
+            return [((a[1], b[0]) if t.strand == "+" else (a[0], b[1]))
+                    for a, b in zip(o, o[1:])]
+        novel = [j for j in junctions(mut) if j not in set(junctions(t.exons))]
+        stub = type(t)(tid=t.tid + ".sv", gene_id=t.gene_id, gene_name=t.gene_name,
+                       gene_type=t.gene_type, chrom=t.chrom, strand=t.strand,
+                       start=min(s for s, _ in mut), end=max(e for _, e in mut),
+                       exons=mut, cds=[], tags=[], level=t.level)
+        seq = exon_sequence(self.env.genome, stub)
+        pep = ""
+        if novel:
+            d, _a = novel[0]
+            upstream = 0
+            for s, e in (sorted(mut) if t.strand == "+" else sorted(mut, reverse=True)):
+                if (t.strand == "+" and e > d) or (t.strand == "-" and s < d):
+                    break
+                upstream += e - s + 1
+            lo = max(0, (upstream // 3 - 10) * 3)
+            pep = translate(seq[lo:lo + 63]).split("*")[0]
+        ref_n, mut_n = len(t.exons), len(mut)
+        return {
+            "rna_novel_junction": ";".join(f"{a}-{b}" for a, b in novel),
+            "rna_frame": ("in_frame" if (len(seq) - len(exon_sequence(self.env.genome, t))) % 3 == 0
+                          else "out_of_frame"),
+            "rna_junction_peptide": pep,
+            "rna_transcript_len": len(seq),
+            # share of the gene's transcripts carrying the rearrangement in the library
+            "expected_transcript_fraction": round(vaf, 4),
+            "rna_exons_lost": max(0, ref_n - mut_n),
+            "rna_exons_gained": max(0, mut_n - ref_n),
+        }
+
     def make_sv(self, svtype, clone, coding=False, size_class=None):
         cm = self.env.clones
         gene = None
@@ -130,6 +179,12 @@ class StructuralDesigner:
             "gene": gene.gene_name if gene else "", "transcript": gene.tid if gene else "",
             "exons_affected": (f"{ex_from}-{ex_to}" if coding and gene else ""),
             "coding_effect": effect, "cds_bp_affected": removed,
+            # WHAT THIS SV DOES TO THE RNA, declared rather than left to be re-derived. The reviewer
+            # asked for the novel junction, the frame and the junction protein so sequence can be
+            # scored and not just existence; `rna_novel_junction` is empty when the rearrangement
+            # leaves the transcript's exons untouched, which distinguishes "no RNA consequence" from
+            # "not computed".
+            **self._rna_consequence(gene, svtype, start1, end1, vaf),
             "inserted_sequence": ins_seq,
             "haplotype": hap, "clone": clone, "ccf": cm.ccf(clone),
             "clonality_tier": cm.clonality_tier(clone, chrom, start1, hap),

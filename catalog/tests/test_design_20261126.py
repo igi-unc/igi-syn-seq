@@ -1036,3 +1036,50 @@ def test_a_junction_an_isoform_already_uses_is_declared_annotated():
                                   2000, 2099, None, 0.4, 1.0)
     assert f["junction_annotated_in_gencode"] is True
     assert f["junction_reading_frame"] == 100 % 3, "the phase the junction is actually read in"
+
+
+# --------------------------------------------------------------------------- SVs reach the RNA
+def _sv_gene():
+    return Transcript(tid="V.1", gene_id="GV", gene_name="VGENE", gene_type="protein_coding",
+                      chrom="chr1", strand="+", start=1000, end=5099,
+                      exons=[(1000, 1099), (2000, 2099), (3000, 3099), (4000, 4099)],
+                      cds=[(1000, 1099), (2000, 2099), (3000, 3099), (4000, 4099)],
+                      tags=[], level=1)
+
+
+def test_a_deletion_removes_the_exons_it_covers():
+    """The LENS structural-variant reviewer's item 1, the one they said blocks their whole lane:
+    `rna_assembly.assemble` never loaded svs.tsv, so a DEL that removes three exons of an expressed
+    gene changed the DNA and left the gene's transcript untouched."""
+    from igi_catalog.transcriptome import sv_exons
+    t = _sv_gene()
+    out = sv_exons(t, "DEL", 1900, 3200)
+    assert out == [(1000, 1099), (4000, 4099)], "both covered exons gone, the others intact"
+
+
+def test_a_deletion_clipping_an_exon_keeps_the_remnant():
+    from igi_catalog.transcriptome import sv_exons
+    t = _sv_gene()
+    out = sv_exons(t, "DEL", 2050, 3050)
+    assert (2000, 2049) in out and (3051, 3099) in out, "partial exons are truncated, not dropped"
+
+
+def test_a_duplication_repeats_the_covered_exons():
+    from igi_catalog.transcriptome import sv_exons
+    t = _sv_gene()
+    out = sv_exons(t, "DUP", 1900, 2200)
+    assert out.count((2000, 2099)) == 2 and len(out) == 5
+
+
+def test_an_sv_outside_the_exons_has_no_rna_consequence():
+    """Distinguishing 'no RNA consequence' from 'not computed' is the point of returning None."""
+    from igi_catalog.transcriptome import sv_exons
+    assert sv_exons(_sv_gene(), "DEL", 4500, 4800) is None
+
+
+def test_the_rna_builder_now_loads_the_sv_table():
+    import inspect
+    from igi_catalog import rna_assembly
+    src = inspect.getsource(rna_assembly.assemble)
+    assert ".svs.tsv" in src, "the SV table is loaded"
+    assert "add_sv_transcript" in src, "and turned into records"

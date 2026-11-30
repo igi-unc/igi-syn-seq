@@ -199,6 +199,12 @@ def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
     fusions = load_rows(os.path.join(catalog_dir, f"{dataset}.fusions.tsv"))
     expressed = load_rows(os.path.join(catalog_dir, f"{dataset}.expressed.tsv"))
     viruses = load_rows(os.path.join(catalog_dir, f"{dataset}.viruses.tsv"))
+    # THE SV TABLE, which this function did not load until 2026-11-30. A DEL that removes three exons
+    # of an expressed gene changed the DNA and left the gene's transcript untouched, so none of the
+    # ~100 designed coding SVs per dataset had any RNA consequence at all and the structural-variant
+    # RNA lane had nothing to find. Reported by the LENS structural-variant reviewer as the one item
+    # blocking their whole lane.
+    svs = load_rows(os.path.join(catalog_dir, f"{dataset}.svs.tsv"))
 
     # Every gene the single-cell cell-type profiles name is kept regardless of the bulk floor, in the
     # bulk libraries too: one record set feeds every assay, so a gene dropped here is dropped for all of
@@ -269,6 +275,11 @@ def assemble(env, ds_cfg, paths, catalog_dir, dataset, chroms, weights, events,
     for f in fusions:
         if f.get("chrom_5p") in chroms:
             tb.add_fusion_transcript(f, fusion_core)
+    n_sv = 0
+    for s_ev in svs:
+        if s_ev.get("chrom") in chroms and (s_ev.get("transcript") or ""):
+            n_sv += tb.add_sv_transcript(s_ev) is not None
+    log(f"  [sv] {n_sv} rearranged transcripts from {len(svs)} designed structural variants")
     for e in expressed:
         if e.get("chrom") not in chroms:
             continue

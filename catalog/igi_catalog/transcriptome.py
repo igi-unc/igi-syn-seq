@@ -53,6 +53,50 @@ def retain_intron(t, index):
     return sorted(kept)
 
 
+def sv_exons(t, svtype, start1, end1):
+    """Exon list of the transcript a structural variant leaves behind, in genomic order.
+
+    An SV that removes, duplicates or inverts a span of a gene rearranges that gene's TRANSCRIPT too,
+    and until now nothing built that: `rna_assembly.assemble` loaded the SNV, fusion, expressed and
+    virus tables and never `svs.tsv`, so none of the ~100 designed coding SVs per dataset produced a
+    rearranged transcript and the whole structural-variant RNA lane had nothing to find.
+
+    DEL drops every exon the span covers and truncates the ones it clips. DUP repeats them in place,
+    which is what a tandem duplication transcribes. INV reverses the covered exons' order, which
+    changes the junctions even where it does not change which bases are present. Returns None when
+    the SV leaves the transcript's exons untouched, so a caller can tell "no RNA consequence" from
+    "not computed".
+    """
+    ex = sorted(tuple(e) for e in t.exons)
+    hit = [e for e in ex if e[1] >= start1 and e[0] <= end1]
+    if not hit:
+        return None
+    if svtype == "DEL":
+        out = []
+        for s, e in ex:
+            if e < start1 or s > end1:
+                out.append((s, e))
+                continue
+            if s < start1:                       # left remnant
+                out.append((s, min(e, start1 - 1)))
+            if e > end1:                         # right remnant
+                out.append((max(s, end1 + 1), e))
+        return sorted(out) or None
+    if svtype == "DUP":
+        return sorted(ex + hit)
+    if svtype == "INV":
+        # the covered exons keep their spans but are read in the opposite order; represent that by
+        # reversing their positions within the set of slots they occupy
+        slots = sorted(hit)
+        lens = [e - s + 1 for s, e in slots][::-1]
+        out, cursor = [], slots[0][0]
+        for L in lens:
+            out.append((cursor, cursor + L - 1))
+            cursor += L + 1
+        return sorted([e for e in ex if e not in hit] + out)
+    return None
+
+
 def cryptic_site(t, index, side, shift=30, min_exon=30):
     """Exon list with one exon boundary moved, modelling a cryptic donor or acceptor.
 
@@ -189,6 +233,47 @@ class TranscriptomeBuilder:
             # the fusion transcript is transcribed from the 5' partner's promoter, so its share comes
             # off that gene rather than being added on top of full wild-type expression
             reconcile="redistribute", reconcile_gene=event["gene_5p"])
+        self.records.append(rec)
+        return rec
+
+    def add_sv_transcript(self, event):
+        """Transcript for a designed coding structural variant.
+
+        The RNA builder never loaded `svs.tsv`, so a DEL that removes three exons of an expressed gene
+        changed the DNA and left the gene's transcript untouched. That is the one gap the LENS
+        structural-variant reviewer named as blocking their whole lane.
+
+        Like a fusion, this is `redistribute` against the host gene: the rearranged allele is
+        transcribed from the gene's own promoter, so its share comes off the wild-type isoforms rather
+        than being added on top of full wild-type expression.
+        """
+        t = self.env.tx.get(event.get("transcript") or "")
+        if t is None or not t.exons:
+            return None
+        svtype = event.get("svtype") or ""
+        if svtype not in ("DEL", "DUP", "INV"):
+            return None                       # TRA makes a derivative chromosome; INS is handled as a MEI
+        try:
+            start1, end1 = int(event["start"]), int(event["end"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        exons = sv_exons(t, svtype, start1, end1)
+        if not exons:
+            return None
+        stub = type(t)(tid=t.tid + ".sv", gene_id=t.gene_id, gene_name=t.gene_name,
+                       gene_type=t.gene_type, chrom=t.chrom, strand=t.strand,
+                       start=min(s for s, _ in exons), end=max(e for _, e in exons),
+                       exons=exons, cds=[], tags=[], level=t.level)
+        seq = exon_sequence(self.env.genome, stub)
+        if len(seq) < 150:
+            return None
+        tpm = float(event.get("gene_tpm", 0) or 0)
+        rec = TranscriptRecord(
+            id=f"{event['event_id']}|{event.get('gene') or t.gene_name}", source="sv",
+            gene=event.get("gene") or t.gene_name, chrom=t.chrom,
+            hap=int(event.get("haplotype", 0) or 0), clone=event.get("clone", "T"),
+            sequence=seq, tpm=max(1.0, tpm * 0.4),
+            reconcile="redistribute", reconcile_gene=event.get("gene") or t.gene_name)
         self.records.append(rec)
         return rec
 
