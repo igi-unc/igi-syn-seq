@@ -912,3 +912,18 @@ def test_the_causal_table_keeps_its_own_name():
     src = inspect.getsource(make_truth_bundle.copy_tables)
     assert '"splice_causal.tsv": "splice_causal.tsv"' in src
     assert '"splice_causal.tsv": "splice_events.tsv"' not in src
+
+
+def test_the_vcf_declares_whether_the_best_allele_was_lost():
+    """The LENS HLA reviewer's first ask. The retained-allele counterparts reached the VCF earlier;
+    `best_allele_is_lost` did not, and it is the flag 30 (ds-01) and 25 (ds-02) antigens turn on.
+    It is weaker than PRESENT=lost_to_hla_loh: an event can lose its BEST allele and still keep a
+    weaker binder on a retained one, which is `presented`."""
+    declared = {k for k, _n, _t, _d in make_truth_bundle.VCF_HEADER_LINES}
+    assert {"BINDTIER_RET", "RANKEL_RET", "ALLELE_RET", "PEPTIDE_RET", "ALLELELOST"} <= declared
+    info = make_truth_bundle.vcf_info({"event_id": "SNV-1", "best_allele": "HLA-A*01:01",
+                                       "best_allele_is_lost": "True",
+                                       "best_allele_retained": "HLA-B*38:01",
+                                       "presentation_class": "presented"})
+    assert "ALLELELOST=True" in info
+    assert "PRESENT=presented" in info, "losing the best allele is not the same as being unpresented"

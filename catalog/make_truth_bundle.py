@@ -97,6 +97,11 @@ def vcf_info(r):
         f"RANKEL_RET={num('best_rank_el_retained')}",
         f"ALLELE_RET={num('best_allele_retained')}",
         f"PEPTIDE_RET={num('best_peptide_retained')}",
+        # Distinct from PRESENT. PRESENT=lost_to_hla_loh means NO binder survives on a retained
+        # allele; ALLELELOST means the BEST one was on a lost allele, which is also true of an event
+        # that keeps a weaker binder elsewhere and is still `presented`. The LENS HLA reviewer scores
+        # 30 (ds-01) and 25 (ds-02) antigens on this flag, so it needs to be readable from the VCF.
+        f"ALLELELOST={num('best_allele_is_lost')}",
         f"PRESENT={num('presentation_class')}",
         f"CONTEXT={num('context')}",
         f"CDSEDGE={num('cds_edge_class')}",
@@ -194,6 +199,10 @@ VCF_HEADER_LINES = [
     ('RANKEL_RET', '1', 'Float', 'best netMHCpan %rank_EL over the retained alleles'),
     ('ALLELE_RET', '1', 'String', 'best-binding allele among those retained'),
     ('PEPTIDE_RET', '1', 'String', 'best-binding neopeptide over the retained alleles'),
+    ('ALLELELOST', '1', 'String',
+     'True when ALLELE -- the best binder over all six alleles -- sits on an allele the tumour lost '
+     'to HLA LOH. Weaker than PRESENT=lost_to_hla_loh, which additionally requires that no binder '
+     'survives on a retained allele'),
     ('PRESENT', '1', 'String',
      'presented | lost_to_hla_loh | not_presented. The presentation counterpart of DETECT: '
      'lost_to_hla_loh events have a binder over all six alleles but none over the retained ones, are '
