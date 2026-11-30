@@ -696,3 +696,51 @@ def test_per_variant_tier_is_declared_in_the_vcf():
     info = make_truth_bundle.vcf_info({"event_id": "SNV-1", "expression_tier": "T100",
                                        "expression_tier_isoform": "T0"})
     assert "EXPTIER=T100" in info and "EXPTIER_ISO=T0" in info
+
+
+# --------------------------------------------------------------------------- claim vs normalisation
+class _RepeatGenome:
+    """chr1 is a run of A from 1 to 1000, so every insertion of A left-aligns to position 1."""
+    def seq(self, chrom, start0, end1):
+        return "A" * (end1 - start0)
+
+
+class _ClaimOnly(SnvIndelDesigner):
+    """Just enough of a designer to reach the claim. `env` is absent on purpose: if `place` gets past
+    the claim it raises AttributeError, which is how the test tells 'claimed' from 'refused'."""
+    def __init__(self):
+        import collections
+        self.claimed = collections.defaultdict(set)
+        self.env = type("E", (), {"genome": _RepeatGenome()})()
+
+
+def test_two_indels_that_left_align_together_cannot_both_be_placed():
+    """The bug that emptied chr8 of IGI-SYN-SEQ-01 and chr13 of IGI-SYN-SEQ-02 in release-20261126.
+
+    Inside a homopolymer two insertions anchored at different bases normalise to the SAME leftmost
+    position. Claiming the designer's anchor let both through; the genome builder then refused the
+    second as `overlapping_edit` and the whole shard died, taking three acceptance stages with it.
+    """
+    d = _ClaimOnly()
+    first = {"chrom": "chr1", "pos": 40, "ref": "A", "alt": "AA"}
+    second = {"chrom": "chr1", "pos": 44, "ref": "A", "alt": "AAAA"}
+    assert left_align(_RepeatGenome(), "chr1", 40, "A", "AA")[0] == 1
+    assert left_align(_RepeatGenome(), "chr1", 44, "A", "AAAA")[0] == 1
+    try:
+        d.place(first, "T", "x")
+    except AttributeError:
+        pass                      # claimed, then fell over on the stubbed env -- that is a placement
+    else:
+        raise AssertionError("the first event should have been claimed")
+    assert d.place(second, "T", "x") is None, "it normalises onto the first; it must be refused"
+
+
+def test_the_claim_still_covers_the_designer_anchor():
+    """Normalising before claiming must not shrink the reservation to the leftmost span alone: the
+    consequence was computed at the designer's anchor and a later event may not sit on it."""
+    d = _ClaimOnly()
+    try:
+        d.place({"chrom": "chr1", "pos": 40, "ref": "A", "alt": "AA"}, "T", "x")
+    except AttributeError:
+        pass
+    assert 40 in d.claimed["chr1"] and 1 in d.claimed["chr1"], "both ends of the shift are reserved"

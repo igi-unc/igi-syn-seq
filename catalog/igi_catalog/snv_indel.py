@@ -512,7 +512,22 @@ class SnvIndelDesigner:
 
     # ------------------------------------------------------------------ placement
     def place(self, c, clone, subclass, flagpost=False, hap=None, pre_cna=None, ase="balanced", pair_with=None):
-        if not self.claim(c["chrom"], c["pos"], len(c["ref"])):
+        # The emitted coordinates are normalised, the designer's own are not. Consequence and amino-acid
+        # change were computed against the coding position, which must stay where the codon is; the VCF
+        # representation has to be leftmost or it will not match a caller's normalised output. Both
+        # describe the same edit and the builder reproduces the same sequence from either.
+        #
+        # NORMALISE BEFORE CLAIMING, AND CLAIM BOTH SPANS. Claiming only the designer's position let two
+        # indels whose anchors differ but whose LEFT-ALIGNED anchors coincide both pass -- each claimed a
+        # free designer position, and the normalisation then collapsed them onto one. The genome builder
+        # refuses the second as `overlapping_edit`, which took out chr8 of IGI-SYN-SEQ-01 and chr13 of
+        # IGI-SYN-SEQ-02 in release-20261126 (IND-0540/0542, IND-0530/0534, IND-0537/0538 -- all pairs
+        # one left-alignment apart inside a repeat). Reserving the union of the two spans is what makes
+        # the claim mean what its docstring says.
+        npos, nref, nalt = left_align(self.env.genome, c["chrom"], c["pos"], c["ref"], c["alt"])
+        lo = min(c["pos"], npos)
+        hi = max(c["pos"] + max(1, len(c["ref"])), npos + max(1, len(nref)))
+        if not self.claim(c["chrom"], lo, hi - lo):
             return None           # overlaps an event already placed
         cm = self.env.clones
         if hap is None:
@@ -522,11 +537,6 @@ class SnvIndelDesigner:
             pre_cna = (clone == "T") and (self.rng.random() < 0.5 if cm.wgd else True)
         vaf, mults, tcn = cm.vaf(c["chrom"], c["pos"], hap, clone, pre_cna=pre_cna)
         a, b, cn_label = cm.cn(clone, c["chrom"], c["pos"])
-        # The emitted coordinates are normalised, the designer's own are not. Consequence and amino-acid
-        # change were computed against the coding position, which must stay where the codon is; the VCF
-        # representation has to be leftmost or it will not match a caller's normalised output. Both
-        # describe the same edit and the builder reproduces the same sequence from either.
-        npos, nref, nalt = left_align(self.env.genome, c["chrom"], c["pos"], c["ref"], c["alt"])
         # A same-length allele longer than one base is a multi-nucleotide variant, not an indel. It was
         # reaching the "indel" class and an IND- id purely because the test was "is it one base".
         iso = c.get("isoform_tpm") or {"exonic_tpm": "", "coding_tpm": "", "fraction": "",
