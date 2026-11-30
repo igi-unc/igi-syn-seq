@@ -101,7 +101,27 @@ def build_fusion(genome, t5, n5, t3, from3):
     """
     left = five_prime_cds(genome, t5, n5)
     right = three_prime_cds(genome, t3, from3)
-    in_frame = (len(left) % 3) == 0
+    # IN FRAME MEANS THE 3' PARTNER IS READ IN ITS OWN NATIVE FRAME, not that the junction is
+    # codon-aligned on the 5' side. The two are the same question only when the retained 3' segment
+    # happens to begin at a codon boundary of its own transcript, and usually it does not: a CDS
+    # segment starts wherever the exon does, and GENCODE records that offset as the CDS phase.
+    #
+    # The old test was `len(left) % 3 == 0`, which asks only whether the join lands on a codon of the
+    # FUSION. Measured on the shipped catalogs it was wrong on 12 of 20 events in ds-01 and 10 of 20 in
+    # ds-02, in BOTH directions. Most of the hallmark fusions carried `in_frame=True` over a 3' tail
+    # that is not the wild-type partner protein -- TMPRSS2-ERG, BCR-ABL1, EML4-ALK, EWSR1-FLI1,
+    # MYB-NFIB, ETV6-NTRK3 -- while CD74-ROS1 and SEC16A-NOTCH1 carried `in_frame=False` and were
+    # native. Found by the LENS fusion reviewer, whose decisive evidence was that the junction peptides
+    # of a supposedly in-frame fusion are absent from the GENCODE proteome: if the tail were wild-type
+    # they would be self. Confirmed here independently, by translating each 3' partner's own CDS and
+    # checking whether the fused tail reproduces that protein's suffix -- it agrees with this predicate
+    # on all 40 shipped events.
+    #
+    # This is not only a label. `FusionDesigner.find_junction` SELECTS (n5, from3) on this predicate, so
+    # the designer was searching the wrong space: a dataset that means to carry in-frame oncogenic
+    # fusions, in which the 3' partner contributes its real domains, was mostly carrying frameshifts.
+    phase3 = cds_prefix_len(t3, from3) % 3
+    in_frame = (len(left) % 3) == phase3
     fusion_cds = left + right
     prot = translate(fusion_cds)
     stop = prot.find("*")
@@ -112,6 +132,7 @@ def build_fusion(genome, t5, n5, t3, from3):
         "cds_5p_len": len(left),
         "cds_len": len(fusion_cds),
         "in_frame": in_frame,
+        "three_prime_phase": phase3,
         "junction_codon": j_aa,
         "protein": prot_trunc,
         "protein_len": len(prot_trunc),

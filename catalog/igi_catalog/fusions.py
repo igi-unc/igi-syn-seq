@@ -109,7 +109,11 @@ class FusionDesigner:
             "chrom_5p": t5.chrom, "chrom_3p": t3.chrom, "strand_5p": t5.strand, "strand_3p": t3.strand,
             "breakpoint_5p": bp5[1] if bp5 else "", "breakpoint_3p": bp3[1] if bp3 else "",
             "mechanism": mech, "exons_5p": n5, "exon_start_3p": from3 + 1,
-            "in_frame": f["in_frame"], "fusion_protein_len": f["protein_len"], "junction_codon": f["junction_codon"],
+            # `in_frame` is "the 3' partner is read in its OWN frame", not "the join is codon-aligned".
+            # `three_prime_phase` is the offset that makes the difference, carried so a scorer can see
+            # why an event is labelled the way it is instead of re-deriving it from the annotation.
+            "in_frame": f["in_frame"], "three_prime_phase": f["three_prime_phase"],
+            "fusion_protein_len": f["protein_len"], "junction_codon": f["junction_codon"],
             "junction_window": f["junction_window"],
             "haplotype": hap, "clone": clone, "ccf": cm.ccf(clone),
             "clonality_tier": cm.clonality_tier(clone, chrom, pos, hap),

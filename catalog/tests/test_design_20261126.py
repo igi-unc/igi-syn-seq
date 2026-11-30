@@ -744,3 +744,71 @@ def test_the_claim_still_covers_the_designer_anchor():
     except AttributeError:
         pass
     assert 40 in d.claimed["chr1"] and 1 in d.claimed["chr1"], "both ends of the shift are reserved"
+
+
+# --------------------------------------------------------------------------- fusion frame
+class _FlatGenome:
+    """A chromosome whose base at 1-based position p is "ACGT"[p % 4] -- enough for frame arithmetic,
+    and non-repeating so a translation is not all one residue."""
+    def seq(self, chrom, start0, end1):
+        return "".join("ACGT"[(p + 1) % 4] for p in range(start0, end1))
+
+
+def _fusion_partners(tag, five_len, three_first_len):
+    """A 5' partner whose first CDS segment is `five_len` bases, and a 3' partner whose FIRST segment
+    is `three_first_len` -- so the retained second segment begins at phase (three_first_len % 3)."""
+    from igi_catalog.fusion_core import prefix_cache_clear
+    prefix_cache_clear()
+    t5 = Transcript(tid=f"F5.{tag}", gene_id="G5", gene_name="FIVE", gene_type="protein_coding",
+                    chrom="chr1", strand="+", start=1000, end=9000,
+                    exons=[(1000, 1000 + five_len - 1), (3000, 3600)],
+                    cds=[(1000, 1000 + five_len - 1), (3000, 3600)], tags=[], level=1)
+    t3 = Transcript(tid=f"F3.{tag}", gene_id="G3", gene_name="THREE", gene_type="protein_coding",
+                    chrom="chr2", strand="+", start=1000, end=9000,
+                    exons=[(1000, 1000 + three_first_len - 1), (5000, 5600)],
+                    cds=[(1000, 1000 + three_first_len - 1), (5000, 5600)], tags=[], level=1)
+    return t5, t3
+
+
+def test_in_frame_means_the_three_prime_partner_reads_in_its_own_frame():
+    """The LENS fusion reviewer's finding. `len(left) % 3 == 0` only says the join is codon-aligned on
+    the 5' side; the retained 3' segment starts wherever its exon does, which is usually not a codon
+    boundary of its own transcript. Measured on the shipped catalogs the old test was wrong on 12 of 20
+    events in ds-01 and 10 of 20 in ds-02, in both directions."""
+    from igi_catalog.fusion_core import build_fusion
+    g = _FlatGenome()
+    # 3' partner's first segment is 10 bases, so the retained second segment begins at phase 1
+    t5, t3 = _fusion_partners("a", five_len=9, three_first_len=10)
+    f = build_fusion(g, t5, 1, t3, 1)
+    assert f["cds_5p_len"] % 3 == 0, "the join IS codon-aligned on the 5' side"
+    assert f["three_prime_phase"] == 1
+    assert f["in_frame"] is False, "but the 3' partner is read one base out of its native frame"
+    # shift the 5' partner by one base and the same junction becomes genuinely in frame
+    t5b, t3b = _fusion_partners("b", five_len=10, three_first_len=10)
+    f2 = build_fusion(g, t5b, 1, t3b, 1)
+    assert f2["cds_5p_len"] % 3 == 1 and f2["three_prime_phase"] == 1
+    assert f2["in_frame"] is True, "5' offset now matches the 3' partner's phase"
+
+
+def test_a_codon_aligned_three_prime_partner_is_unaffected():
+    """When the retained 3' segment happens to start on a codon boundary the two definitions agree,
+    which is why the defect was invisible on the events that did line up."""
+    from igi_catalog.fusion_core import build_fusion
+    g = _FlatGenome()
+    t5, t3 = _fusion_partners("c", five_len=9, three_first_len=9)
+    f = build_fusion(g, t5, 1, t3, 1)
+    assert f["three_prime_phase"] == 0 and f["in_frame"] is True
+
+
+def test_the_fused_tail_is_the_partners_own_protein_when_in_frame():
+    """The property the label is supposed to stand for: an in-frame fusion's tail is wild-type 3'
+    partner sequence, so its peptides are self. That is the test the reviewer applied against the
+    GENCODE proteome, run here against the partner's own translation."""
+    from igi_catalog.fusion_core import build_fusion, three_prime_cds
+    g = _FlatGenome()
+    t5, t3 = _fusion_partners("d", five_len=10, three_first_len=10)
+    f = build_fusion(g, t5, 1, t3, 1)
+    assert f["in_frame"] is True
+    parent = translate(three_prime_cds(g, t3, 0)).split("*")[0]      # the 3' partner's own protein
+    tail = f["protein"][f["junction_codon"] + 1:]                    # past the chimeric junction codon
+    assert tail and tail[:8] in parent, "the tail is wild-type partner protein"
