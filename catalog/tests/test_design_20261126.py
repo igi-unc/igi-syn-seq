@@ -962,3 +962,77 @@ def test_a_locus_shorter_than_a_fragment_is_its_own_subclass():
     assert "orf_bp < 200" in src
     # and the threshold is applied BEFORE a tier slot is spent, or the tier counts come out short
     assert src.index("orf_bp < 200") < src.index('status = "tumor_specific"')
+
+
+# --------------------------------------------------------------------------- splice junctions
+def _splice_stub(strand="+"):
+    """A designer with only what the junction helpers touch."""
+    from igi_catalog.expressed_classes import ExpressedClassDesigner
+    d = object.__new__(ExpressedClassDesigner)
+    exons = [(1000, 1099), (2000, 2099), (3000, 3099)]
+    t = Transcript(tid="S.1", gene_id="GS", gene_name="SPL", gene_type="protein_coding",
+                   chrom="chr1", strand=strand, start=1000, end=3099, exons=exons,
+                   cds=[(1000, 1099), (2000, 2099), (3000, 3099)], tags=[], level=1)
+    d.env = type("E", (), {"genome": _FlatGenome(), "tx": {"S.1": t},
+                           "clones": type("C", (), {"purity": 0.7,
+                                                    "ccf": staticmethod(lambda c: 1.0)})()})()
+    return d, t
+
+
+def test_the_junction_convention_is_declared_and_consistent():
+    """The reviewer asked for the convention to be stated because the two in circulation differ by one
+    and were already causing off-by-ones downstream. Donor is the LAST base of the upstream exon,
+    acceptor the FIRST base of the downstream exon, both 1-based forward-strand."""
+    d, t = _splice_stub("+")
+    # skipping the middle exon joins exon 1 to exon 3
+    mut = [(1000, 1099), (3000, 3099)]
+    f = d._splice_junction_fields(t, "exon_skip", mut, 2000, 2099, None, 0.4, 1.0)
+    assert f["junction_donor_pos"] == 1099, "last base of the upstream exon"
+    assert f["junction_acceptor_pos"] == 3000, "first base of the downstream exon"
+    assert f["junction_strand"] == "+" and f["n_novel_junctions"] == 1
+    assert f["junction_coord_convention"] == "flanking_exon_bases_1based_forward_strand"
+
+
+def test_a_minus_strand_junction_runs_the_other_way():
+    d, t = _splice_stub("-")
+    mut = [(1000, 1099), (3000, 3099)]
+    f = d._splice_junction_fields(t, "exon_skip", mut, 2000, 2099, None, 0.4, 1.0)
+    assert f["junction_donor_pos"] == 3000 and f["junction_acceptor_pos"] == 1099, \
+        "on the minus strand the donor is the higher coordinate"
+
+
+def test_intron_retention_declares_boundaries_and_an_interval_not_a_junction():
+    """The reviewer's B2: retention has no junction. It presents as two exon<->intron boundaries, which
+    AltAnalyze names as paired E-I/I-E tokens whose coordinates are the boundary, not an intron."""
+    d, t = _splice_stub("+")
+    mut = [(1000, 1099), (2000, 2999), (3000, 3099)]
+    f = d._splice_junction_fields(t, "intron_retention", mut, 2000, 2099, None, 0.4, 1.0)
+    assert f["junction_donor_pos"] == "" and f["junction_acceptor_pos"] == ""
+    assert f["retained_intron_start"] == 2100 and f["retained_intron_end"] == 2999
+    assert f["boundary_exon_intron"] == 2099 and f["boundary_intron_exon"] == 3000
+    assert f["scored_as"] == "intron_retention_not_a_junction", "and say how to score it"
+
+
+def test_the_expected_junction_read_fraction_accounts_for_the_library():
+    """B3. The share within a carrying cell is not the share a PSI-like measurement sees: the library
+    also holds the clone's non-carriers and the normal fraction."""
+    d, t = _splice_stub("+")
+    f = d._splice_junction_fields(t, "exon_skip", [(1000, 1099), (3000, 3099)],
+                                  2000, 2099, None, 0.40, 0.50)
+    assert f["expected_junction_fraction_in_carrier"] == 0.40
+    assert f["expected_junction_read_fraction"] == round(0.40 * 0.50 * 0.7, 4)
+
+
+def test_a_junction_an_isoform_already_uses_is_declared_annotated():
+    """An exon skip joins two real annotated exons, so its junction can legitimately exist in normal
+    tissue. Five of six exon-skip events per dataset are filtered out on exactly that basis, and the
+    reviewer could only call that correct behaviour by looking the junctions up by hand."""
+    d, t = _splice_stub("+")
+    short = Transcript(tid="S.2", gene_id="GS", gene_name="SPL", gene_type="protein_coding",
+                       chrom="chr1", strand="+", start=1000, end=3099,
+                       exons=[(1000, 1099), (3000, 3099)], cds=[], tags=[], level=1)
+    d.env.tx["S.2"] = short                      # the gene already annotates the skipped form
+    f = d._splice_junction_fields(t, "exon_skip", [(1000, 1099), (3000, 3099)],
+                                  2000, 2099, None, 0.4, 1.0)
+    assert f["junction_annotated_in_gencode"] is True
+    assert f["junction_reading_frame"] == 100 % 3, "the phase the junction is actually read in"

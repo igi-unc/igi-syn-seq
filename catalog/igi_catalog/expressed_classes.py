@@ -155,6 +155,140 @@ class ExpressedClassDesigner:
         best = max(cands, key=len)
         return (best, "derived_longest_orf") if len(best) >= min_aa else ("", "none")
 
+    # ------------------------------------------------------------------ splice junction declaration
+    #
+    # COORDINATE CONVENTION, stated once because the two in circulation differ by one and the
+    # ambiguity was already producing off-by-ones downstream:
+    #
+    #   junction_donor_pos     the LAST base of the upstream exon   (flanking exon base, not intron)
+    #   junction_acceptor_pos  the FIRST base of the downstream exon (flanking exon base, not intron)
+    #
+    # Both are 1-based and on the forward genomic strand, so donor < acceptor on a plus-strand gene and
+    # donor > acceptor on a minus-strand one; `junction_strand` says which. The intron is therefore
+    # (donor+1 .. acceptor-1) on the plus strand. Motifs are reported in TRANSCRIPT orientation, so a
+    # minus-strand gene's donor motif reads GT like any other.
+
+    @staticmethod
+    def _junctions(exons, strand):
+        """Adjacent-exon junctions as (donor_pos, acceptor_pos) in transcript order."""
+        ordered = sorted(exons) if strand == "+" else sorted(exons, reverse=True)
+        out = []
+        for (s1, e1), (s2, e2) in zip(ordered, ordered[1:]):
+            out.append((e1, s2) if strand == "+" else (s1, e2))
+        return out
+
+    def _junction_motifs(self, chrom, donor, acceptor, strand):
+        """The two intronic dinucleotides of a junction, in transcript orientation (GT..AG normally)."""
+        if strand == "+":
+            d = self.env.genome.seq(chrom, donor, donor + 2)
+            a = self.env.genome.seq(chrom, acceptor - 3, acceptor - 1)
+        else:
+            d = revcomp(self.env.genome.seq(chrom, donor - 3, donor - 1))
+            a = revcomp(self.env.genome.seq(chrom, acceptor, acceptor + 2))
+        return f"{d}..{a}".upper()
+
+    def _annotated_junctions(self, gene_id):
+        """Every junction any annotated isoform of this gene already uses.
+
+        Scoped to the gene on purpose. An exon skip joins two real annotated exons, so the junction it
+        creates can legitimately exist in normal tissue -- the LENS splice reviewer measured GTEx means
+        of 9.4, 1.8 and 0.59 for three of them, and five of six exon-skip events per dataset are
+        correctly filtered out as a result. Whether a junction is novel to the GENE is the question
+        that decides that, and it is answerable here; GTEx prevalence is not.
+        """
+        if not hasattr(self, "_annot_junc"):
+            self._annot_junc = {}
+        hit = self._annot_junc.get(gene_id)
+        if hit is None:
+            hit = set()
+            for x in self._tx_by_gene_all().get(gene_id, ()):
+                if x.exons:
+                    hit.update(self._junctions(x.exons, x.strand))
+            self._annot_junc[gene_id] = hit
+        return hit
+
+    def _tx_by_gene_all(self):
+        if not hasattr(self, "_tbg"):
+            self._tbg = {}
+            for x in self.env.tx.values():
+                self._tbg.setdefault(x.gene_id, []).append(x)
+        return self._tbg
+
+    def _splice_junction_fields(self, t, mech, exons_mut, exon_s, exon_e, causal,
+                                junction_fraction, ccf):
+        """Everything the splice truth owes a junction-based caller, per the reviewer's B1-B3.
+
+        Without these a consumer has to re-implement skip_exon/retain_intron/cryptic_site/novel_exon
+        against GENCODE and rebuild each isoform to find out what junction the design meant -- a second
+        copy of this code living in their tree, which will drift.
+        """
+        ref = set(self._junctions(t.exons, t.strand))
+        novel = [j for j in self._junctions(exons_mut, t.strand) if j not in ref]
+        annotated = self._annotated_junctions(t.gene_id)
+        out = {
+            "junction_chrom": t.chrom, "junction_strand": t.strand,
+            "junction_coord_convention": "flanking_exon_bases_1based_forward_strand",
+            "n_novel_junctions": len(novel),
+            # B3: the share of this GENE's reads in the LIBRARY that should cross the novel junction.
+            # `junction_fraction` is the share within a carrying cell; a library also contains the
+            # clone's non-carriers and the normal fraction, so the two differ and only the second is
+            # what a PSI-like measurement sees.
+            "expected_junction_fraction_in_carrier": round(junction_fraction, 4),
+            "expected_junction_read_fraction": round(
+                junction_fraction * ccf * self.env.clones.purity, 4),
+        }
+        if mech == "intron_retention":
+            # B2: THERE IS NO JUNCTION. Retention presents as two exon<->intron boundaries, which
+            # AltAnalyze names as paired E-I/I-E tokens whose coordinates are the boundary rather than
+            # the intron. Declare the boundaries AND the interval so either convention can be matched.
+            lo, hi = (exon_e + 1, None) if t.strand == "+" else (None, exon_s - 1)
+            nxt = [x for x in sorted(t.exons) if x[0] > exon_e] if t.strand == "+" else \
+                  [x for x in sorted(t.exons, reverse=True) if x[1] < exon_s]
+            if nxt:
+                if t.strand == "+":
+                    lo, hi = exon_e + 1, nxt[0][0] - 1
+                else:
+                    lo, hi = nxt[0][1] + 1, exon_s - 1
+            out.update({"retained_intron_start": lo, "retained_intron_end": hi,
+                        "boundary_exon_intron": exon_e if t.strand == "+" else exon_s,
+                        "boundary_intron_exon": (hi + 1) if hi else "",
+                        "junction_donor_pos": "", "junction_acceptor_pos": "",
+                        "junction_motif_reference": "", "junction_motif_mutant": "",
+                        "junction_annotated_in_gencode": "", "junction_reading_frame": "",
+                        # the reviewer's question, answered rather than left to them
+                        "scored_as": "intron_retention_not_a_junction"})
+            return out
+        if not novel:
+            out.update({"junction_donor_pos": "", "junction_acceptor_pos": "",
+                        "junction_motif_reference": "", "junction_motif_mutant": "",
+                        "junction_annotated_in_gencode": "", "junction_reading_frame": "",
+                        "scored_as": mech})
+            return out
+        d, a = novel[0]
+        mut_motif = self._junction_motifs(t.chrom, d, a, t.strand)
+        # the reference motif of the site the causal variant destroyed, before it destroyed it
+        ref_motif = mut_motif
+        if causal:
+            ref_motif = self._junction_motifs(t.chrom, exon_e, a, t.strand) if t.strand == "+" \
+                else self._junction_motifs(t.chrom, exon_s, a, t.strand)
+        # B1/C5: the phase the junction is actually read in. mSNAF enumerates all three and emits
+        # peptides from each; 41% of what it produced on these junctions was not in the true ORF.
+        upstream = 0
+        ordered = sorted(exons_mut) if t.strand == "+" else sorted(exons_mut, reverse=True)
+        for s, e in ordered:
+            if (t.strand == "+" and e > d) or (t.strand == "-" and s < d):
+                break
+            upstream += e - s + 1
+        out.update({
+            "junction_donor_pos": d, "junction_acceptor_pos": a,
+            "junction_motif_reference": ref_motif, "junction_motif_mutant": mut_motif,
+            "junction_annotated_in_gencode": (d, a) in annotated,
+            "junction_reading_frame": upstream % 3,
+            "all_novel_junctions": ";".join(f"{x}-{y}" for x, y in novel),
+            "scored_as": mech,
+        })
+        return out
+
     def _erv_host(self, chrom, start, end):
         """The protein-coding gene an ERV locus sits inside, and that gene's normal-tissue level.
 
@@ -444,6 +578,13 @@ class ExpressedClassDesigner:
                 "expression_tier": Expression.tier(self.env.expr.gene(t.gene_id)),
                 "isoform_orf_aa": len(iso_prot) if iso_prot else 0,
                 "first_changed_aa": (first_diff + 1) if first_diff is not None else "",
+                **self._splice_junction_fields(t, mech, feasible(i + 1) or [], exon_s, exon_e,
+                                               causal, junction_fraction,
+                                               self.env.clones.ccf(clone)),
+                # Which columns on this row are design intent rather than anything measured in the
+                # reads. `normal_panel_junction_tpm` is declared from a pan-normal table; there is no
+                # normal RNA library in either dataset that could have measured it.
+                "declared_not_measured": "normal_panel_junction_tpm",
                 "best_rank_el": rank, "best_allele": allele, "best_peptide": pep,
                 "binding_tier": tier, "n_peptides_rank_lt2": n_lt2, **self._retained(),
                 "chr1to6": t.chrom in CHR1TO6,
