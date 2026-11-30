@@ -900,9 +900,37 @@ omitted it would score a caller's correct answer as a false positive.
 - `sv.bedpe`, `fusions.tsv`, `viral_integrations.tsv` (with `chimeric_transcript`,
   `chimeric_host_flank_bp` and `chimeric_tpm_fraction` for an integrated virus),
   `viral_copy_number.tsv`.
-- `novel_isoforms.gtf` + `splice_events.tsv` (specific vs associated, mechanism).
-- `erv_expression.tsv`, `cta_expression.tsv` (with tier and germline/somatic variant flags).
-- `expression.tumor_bulk.tsv` (expected TPM per transcript per clone and mixed).
+  - `sv.tsv` coordinates follow the VCF convention: an **insertion has no reference span**, so `end`
+    equals `start` and `size` is the length of the inserted element, not the distance between two
+    coordinates. Mobile-element rows previously published a span of kilobases to megabases that the
+    event never touched.
+  - Coding SVs declare their RNA consequence: `rna_novel_junction`, `rna_frame`,
+    `rna_junction_peptide`, `rna_transcript_len`, `rna_exons_lost`/`_gained` and
+    `expected_transcript_fraction`. These are derived from the same `transcriptome.sv_exons` that
+    builds the rearranged transcript into the RNA libraries, so the truth and the reads cannot
+    disagree about what the SV did.
+  - `fusions.tsv`'s `in_frame` means **the 3' partner is read in its own native frame**, not that the
+    join is codon-aligned on the 5' side. `three_prime_phase` is the offset that decides it. The two
+    questions differ whenever the retained 3' CDS segment does not begin on a codon boundary of its
+    own transcript, which is most of the time.
+- `splice_events.tsv`: every designed splice event, both subclasses, with the novel junction declared
+  — `junction_donor_pos` / `junction_acceptor_pos` under the convention stated on each row
+  (`flanking_exon_bases_1based_forward_strand`: donor is the LAST base of the upstream exon, acceptor
+  the FIRST base of the downstream exon, both 1-based forward-strand), the motifs in transcript
+  orientation, `junction_reading_frame`, `junction_annotated_in_gencode`, and
+  `expected_junction_read_fraction`. Intron retention declares `retained_intron_start`/`_end` and both
+  exon↔intron boundaries instead, because it has no junction. `causal_event_id` joins to
+  `splice_causal.tsv`, which ships separately under its own name.
+- **There is no `erv_expression.tsv` or `cta_expression.tsv`, and there never has been.** ERV and CTA
+  truth are the `class == erv` and `class == cta` rows of `expression.tumor_bulk.tsv`. The line that
+  promised two separate files cost a reviewer time looking for them; it is corrected rather than
+  implemented, because one expression table with a class column is the better shape.
+- `expression.tumor_bulk.tsv` (expected TPM per transcript per clone and mixed). ERV rows carry
+  `locus_aa_length` (gEVE `AA_length`, the whole locus) and `orf_aa_length` (gEVE `Met_AA_length`, the
+  post-Met ORF a consumer translating gEVE reads) as separate columns — they disagree on 98% of gEVE's
+  33,969 loci — plus `host_gene`/`host_gene_normal_tpm`/`nesting`, which are an INDEPENDENT read on
+  tumour specificity: the ERV tier and the screen that tests it otherwise share one pan-normal file,
+  so a locus that file never measured reads 0 on both sides and the agreement proves nothing.
 - `cells.tsv` (barcode, cell type, clone, doublet flag), `clonotypes.tsv` (barcode, TRA/TRB CDR3,
   V/J, flagpost antigen link), `negatives.tsv`.
 - `manifests/` : LENS manifests for full and chr1to6, with HLA alleles filled.
