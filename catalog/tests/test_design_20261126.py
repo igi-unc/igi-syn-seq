@@ -927,3 +927,38 @@ def test_the_vcf_declares_whether_the_best_allele_was_lost():
                                        "presentation_class": "presented"})
     assert "ALLELELOST=True" in info
     assert "PRESENT=presented" in info, "losing the best allele is not the same as being unpresented"
+
+
+# --------------------------------------------------------------------------- ERV ORF
+def test_the_erv_orf_is_the_one_geve_declares_not_the_longest():
+    """gEVE gives two lengths per locus: AA_length over the whole locus and Met_AA_length from its
+    first methionine -- the interval a consumer translating gEVE reads. They disagree on 98% of the
+    33,969 loci (171 -> 35, 128 -> 7). The catalog took the longest M-started ORF across three frames,
+    a third answer again, and declared a 169 aa protein against the 10 aa its consumer read. Reported
+    by the LENS ERV reviewer."""
+    from igi_catalog.expressed_classes import ExpressedClassDesigner
+    # frame 0 carries a long ORF; frame 1 carries a short one. Asking for the short length must get it.
+    long_orf = "ATG" + "GCT" * 40 + "TAA"
+    seq = "G" + long_orf + "TAG" + "ATGGCTGCTGCTTAA"
+    got, src = ExpressedClassDesigner.geve_orf(seq, met_aa_length=4)
+    assert len(got) == 4 and src == "geve_met_orf", f"{got!r} {src}"
+    # with no declared length it falls back to the longest, which is the old behaviour
+    got2, src2 = ExpressedClassDesigner.geve_orf(seq, met_aa_length=None)
+    assert len(got2) == 41 and src2 == "derived_longest_orf"
+    # a declared length nothing matches falls back rather than inventing one
+    got3, src3 = ExpressedClassDesigner.geve_orf(seq, met_aa_length=999)
+    assert src3 == "derived_longest_orf" and len(got3) == 41
+
+
+def test_a_locus_shorter_than_a_fragment_is_its_own_subclass():
+    """All three ERV recall misses across both shipped datasets had ORF intervals of 30, 99 and 105 bp
+    against declared tumour TPMs of 90.7, 54.9 and 115.2. A 30 bp transcript cannot receive a
+    2x100 bp fragment, so they were unscoreable by construction. They stay in the design as a declared
+    class a recall denominator can exclude."""
+    import inspect
+    from igi_catalog.expressed_classes import ExpressedClassDesigner
+    src = inspect.getsource(ExpressedClassDesigner.design_ervs)
+    assert "below_quantification_limit" in src
+    assert "orf_bp < 200" in src
+    # and the threshold is applied BEFORE a tier slot is spent, or the tier counts come out short
+    assert src.index("orf_bp < 200") < src.index('status = "tumor_specific"')

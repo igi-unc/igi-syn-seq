@@ -121,6 +121,73 @@ class ExpressedClassDesigner:
                     best = piece[i:]
         return best if len(best) >= min_aa else ""
 
+    @staticmethod
+    def geve_orf(seq, met_aa_length=None, min_aa=8):
+        """The ORF gEVE declares for a locus, not merely the longest one in its span.
+
+        gEVE gives each locus two lengths: `AA_length`, the ORF over the whole locus interval, and
+        `Met_AA_length`, the interval from its first methionine -- column 9/10, the one a consumer
+        translating gEVE actually reads. They disagree on 98% of the 33,969 loci, often enormously
+        (171 -> 35, 128 -> 7). `longest_orf` returned the longest M-started ORF across three frames,
+        which is a third thing again, so the catalog declared a peptide nobody else would derive: one
+        shipped ERV carried a 169 aa declared protein against the 10 aa its consumer read, and
+        peptide-level ERV recall was not a meaningful number as a result.
+
+        So when gEVE declares a post-Met length, pick the ORF that MATCHES it and fall back to the
+        longest only when none does. Reported by the LENS ERV reviewer, who verified the consumer side
+        independently (16/16 of its translations matched gEVE's own AA_length).
+        """
+        cands = []
+        for frame in range(3):
+            for piece in translate(seq[frame:]).split("*"):
+                i = piece.find("M")
+                if i >= 0:
+                    cands.append(piece[i:])
+        if not cands:
+            return "", "none"
+        if met_aa_length:
+            exact = [c for c in cands if len(c) == met_aa_length]
+            if exact:
+                return max(exact, key=len), "geve_met_orf"
+            near = min(cands, key=lambda c: abs(len(c) - met_aa_length))
+            if abs(len(near) - met_aa_length) <= 2:
+                return near, "geve_met_orf_approx"
+        best = max(cands, key=len)
+        return (best, "derived_longest_orf") if len(best) >= min_aa else ("", "none")
+
+    def _erv_host(self, chrom, start, end):
+        """The protein-coding gene an ERV locus sits inside, and that gene's normal-tissue level.
+
+        Built lazily into a per-chromosome list the first time it is asked for; the ERV design touches
+        a few tens of loci, so a linear scan per locus is cheaper than an interval tree.
+        """
+        if not hasattr(self, "_host_idx"):
+            self._host_idx, self._tx_by_gene = {}, {}
+            for t in self.env.tx.values():
+                self._tx_by_gene.setdefault(t.gene_id, []).append(t)
+                if t.gene_type != "protein_coding" or not t.exons:
+                    continue
+                self._host_idx.setdefault(t.chrom, []).append(
+                    (min(s for s, _ in t.exons), max(e for _, e in t.exons), t))
+        best = None
+        for s, e, t in self._host_idx.get(chrom, ()):
+            if s <= start and end <= e:
+                tpm = self.env.expr.gene(t.gene_id)
+                if best is None or tpm > best[1]:
+                    best = (t, tpm)
+        if best is None:
+            return {"host_gene": "", "host_gene_tumor_tpm": "", "host_gene_normal_tpm": "",
+                    "nesting": "intergenic"}
+        t, tpm = best
+        # the host's NORMAL level, from the same pan-normal table the ERV tier is read from but keyed
+        # on the gene's transcripts rather than on the ERV locus id -- a different measurement of a
+        # different feature, which is the whole point of carrying it
+        normal = sum(self.pan_normal.get(x.tid.split(".")[0], 0.0)
+                     for x in self._tx_by_gene.get(t.gene_id, ()))
+        return {"host_gene": t.gene_name, "host_gene_tumor_tpm": round(tpm, 3),
+                "host_gene_normal_tpm": round(normal, 3),
+                "nesting": "nested_in_protein_coding"}
+
     def _clone_fields(self, clone, chrom, pos):
         cm = self.env.clones
         hap = self.rng.choice(cm.retained_haplotypes(clone, chrom, pos) or [0])
@@ -180,7 +247,8 @@ class ExpressedClassDesigner:
         self.rng.shuffle(loci)
         n_spec = n // 3
         n_assoc = n // 3
-        n_spec_made = n_assoc_made = 0
+        n_short = max(2, n // 10)          # the unquantifiable class: declared, capped, excludable
+        n_spec_made = n_assoc_made = n_short_made = 0
         made = 0
         for row in loci:
             if made >= n:
@@ -195,7 +263,22 @@ class ExpressedClassDesigner:
             if normal_tpm is None:
                 continue                      # no measurement: cannot classify it honestly
             normal_tpm = round(normal_tpm, 3)
-            if normal_tpm <= 0.05:
+            met_aa = int(row["Met_AA_length"]) if (row.get("Met_AA_length") or "").isdigit() else None
+            # A LOCUS SHORTER THAN A FRAGMENT CANNOT BE QUANTIFIED, so decide this BEFORE spending a
+            # tier slot on it. All three ERV recall misses across both shipped datasets had gEVE ORF
+            # intervals of 30, 99 and 105 bp, salmon effective lengths of 30.0, 24.6 and 36.7, and zero
+            # reads at declared tumour TPMs of 90.7, 54.9 and 115.2: a 30 bp transcript cannot receive
+            # a 2x100 bp fragment, so they were unscoreable by construction and spent three designed
+            # loci per release on an impossible ask. 20.8% of gEVE's post-Met ORFs are under 200 bp.
+            # They stay in the design -- a benchmark wants the unquantifiable case -- but as their own
+            # subclass, which a recall denominator excludes, and not at the cost of a scoreable tier.
+            orf_bp = (met_aa * 3) if met_aa else (end - start + 1)
+            if orf_bp < 200:
+                if n_short_made >= n_short:
+                    continue
+                status = "below_quantification_limit"
+                n_short_made += 1
+            elif normal_tpm <= 0.05:
                 status = "tumor_specific" if n_spec_made < n_spec else "unexpressed_negative"
                 if status == "tumor_specific":
                     n_spec_made += 1
@@ -209,12 +292,13 @@ class ExpressedClassDesigner:
             rank = allele = pep = None
             tier, n_lt2 = "na", 0
             orf_source = "annotated"
+            if prot and met_aa and len(prot) != met_aa:
+                prot = ""        # the stored protein is not the ORF gEVE declares; re-derive it
             if not prot or len(prot) < 9:
                 seq = self.env.genome.seq(chrom, start - 1, end)
                 if row.get("strand") == "-":
                     seq = revcomp(seq)
-                prot = self.longest_orf(seq)
-                orf_source = "derived_longest_orf" if prot else "none"
+                prot, orf_source = self.geve_orf(seq, met_aa)
             if prot and len(prot) >= 9:
                 rank, allele, pep, tier, n_lt2 = self._score_window(prot, len(prot) // 2, 1)
             clone = "T" if made % 4 else self.rng.choice(clones)
@@ -222,11 +306,28 @@ class ExpressedClassDesigner:
                 "event_id": self.next_id("ERV"), "dataset": self.ds, "class": "erv",
                 "subclass": status, "locus_id": row.get("ID", ""), "chrom": chrom,
                 "start": start, "end": end, "strand": row.get("strand", "+"),
-                "repeat_family": row.get("Repbase", ""), "orf_aa_length": row.get("AA_length", ""),
+                "repeat_family": row.get("Repbase", ""),
+                # LOCUS AND ORF ARE DIFFERENT INTERVALS AND NOW HAVE DIFFERENT NAMES. `locus_aa_length`
+                # is gEVE's AA_length over the whole locus; `orf_aa_length` is Met_AA_length, the
+                # post-Met ORF a consumer translating gEVE actually reads. They disagree on 98% of
+                # loci. `orf_aa` is what this catalog derived, and it should equal `orf_aa_length`.
+                "locus_aa_length": row.get("AA_length", ""),
+                "orf_aa_length": row.get("Met_AA_length", ""),
+                "orf_nt_length": orf_bp,
                 "has_annotated_orf": orf_source == "annotated", "orf_source": orf_source,
                 "orf_aa": len(prot) if prot else 0,
                 "normal_panel_tpm": normal_tpm, "normal_panel_source": "pan_normal_95th_percentile",
-                "target_tumor_tpm": 0.0 if status == "unexpressed_negative" else round(self.rng.uniform(5, 120), 2),
+                # THE TUMOUR-SPECIFICITY LABEL AND ITS SCREEN SHARE A SOURCE, so a locus the pan-normal
+                # panel never measured reads as 0 on both sides and the agreement proves nothing. The
+                # host gene is an INDEPENDENT measurement of the same question: an ERV nested inside a
+                # gene transcribed in every normal tissue is expressed in normal tissue whatever the
+                # panel says about the ERV's own identifier. One shipped locus is declared
+                # tumor_specific with normal_panel_tpm 0.0 while sitting inside ADIPOR2 at 31.6 TPM.
+                # Declaring the host makes that checkable instead of invisible, and makes
+                # nested-in-housekeeping available as a designed negative.
+                **self._erv_host(chrom, start, end),
+                "target_tumor_tpm": (0.0 if status in ("unexpressed_negative",)
+                                     else round(self.rng.uniform(5, 120), 2)),
                 "best_rank_el": rank, "best_allele": allele, "best_peptide": pep,
                 "binding_tier": tier, "n_peptides_rank_lt2": n_lt2, **self._retained(),
                 "chr1to6": chrom in CHR1TO6,
