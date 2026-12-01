@@ -278,10 +278,10 @@ clean context, exon center. ~40 flagposts across all classes.
 | SVs (non-fusion designed) | 100 (exome-visible 22 in -01 and 26 in -02, by the same interval rule as fusions; until 2026-11-19 rounding each SV type independently made the plan 99 entries long before any event was attempted, so both catalogs shipped 99) | DEL 25 (50 bp-5 Mb log-spaced), DUP 20, INV 15, TRA 15, INS 15 (10 L1/Alu/SVA MEIs, 5 novel sequence), complex 10; 50 land in coding sequence: exon-deleting in-frame 15, out-of-frame 15, whole-gene loss 10, intragenic exon dup 10 |
 | SVs, structured background | ~160 | chromothripsis cluster (~60) + HRD tandem dups (~100) |
 | Viruses | 3 | HPV16 integrated at 8q24 inside the MYC amplicon, E6/E7 expressed, host-virus fusion transcript (emitted since 2026-11-19 -- before that the integration produced standalone per-CDS viral transcripts and no chimera at all, so a chimeric-read caller saw nothing; it is 200 bp of host joined to the viral early region, named in `viral_integrations.tsv`), junction visible in WGS/RNA but not WES, the site being outside the bait set (D8); EBV episomal ~5 copies/cell, low expression, plus trace 0.05 copies/cell in the blood normal (realistic negative); HPV18 episomal in clone B only, unexpressed |
-| CTAs | 15 | 5 expression tiers x 3; 4 carry germline coding variants, 3 carry somatic missense, 2 restricted to clone A (single-cell heterogeneity) |
+| CTAs | 15 | 5 expression tiers x 3; 3-4 restricted to a subclone (single-cell heterogeneity). **The variant-carrying CTAs in this row have never been built.** The row has long read "4 carry germline coding variants, 3 carry somatic missense"; `design_ctas` places no variant of either kind, `causal_variant` is populated only for splice rows, and as of the 20261130 catalog not one SNV or indel in either dataset lands in any of the 30 CTA genes -- in any sequence context. The variant designer draws from every representative transcript on the primary chromosomes, so ~15 CTA genes out of ~20,000 means random placement yields an expected overlap near 0.2 genes: the intersection is empty by sampling, not by exclusion, and it will not fill in on its own. Until a CTA is deliberately given a variant, no test in the catalog measures variant calling inside a cancer-testis antigen -- which is the hard case, because the CTA families (GAGE, SSX, CT47, GOLGA6, MAGEA) are exactly the paralogous, repeat-rich loci where callers fail. See §14 |
 | ERVs | 30 | split by the measured pan-normal reference rather than a fixed quota: tumor-specific at or below 0.05 TPM in normals, tumor-associated 0.05-5 TPM, the rest unexpressed negatives. Tier sizes are whatever the reference yields for the loci sampled, so these are targets not guarantees and each run records its achieved counts. Observed: 10/4/16 in -01, 10/5/15 in -02. A locus with no measurement is skipped rather than assigned |
 | Splice variants | 30 | tumor-specific 15 = somatic splice-site/cryptic variants causing exon skip 5, intron retention 3, cryptic 5' 3, cryptic 3' 2, novel exon 2; tumor-associated 15 = annotated isoform switch 10 + novel junction with no DNA cause 5 |
-| Negative controls | ~110 | 30 low-depth germline hets that mimic somatic; 30 A>I RNA-editing sites (RNA-only); 20 processed-pseudogene parent mismatches; 10 germline variants in CTA/ERV; 20 somatic SNVs in unexpressed genes |
+| Negative controls | ~110 | 30 low-depth germline hets that mimic somatic; 30 A>I RNA-editing sites (RNA-only); 20 processed-pseudogene parent mismatches; 10 germline variants in CTA/ERV (**not built** -- same gap as the CTA row above); 20 somatic SNVs in unexpressed genes |
 | MNV, same codon | 25 | added 2026-11-26; two bases of one codon as a single record, every one mistranslating if split into SNVs (§6.5) |
 | Germline het in epitope | 30 | added 2026-11-26; 15 cis + 15 trans, each naming the phantom peptide the opposite pipeline emits (§6.5) |
 | HLA-loss escape | 20 | added 2026-11-26; strong binder only on a lost allele, `presentation_class: lost_to_hla_loh` (§6.5) |
@@ -1018,6 +1018,15 @@ Nextflow DSL2 in `~/dev/igi-syn-seq`, containerized, seeded, parameterized by `d
 
 ## 14. Open items
 
+- **Put a variant in a CTA, and put one of them in the homopolymer stratum.** `design_ctas` places
+  none, so §6.2's "4 germline coding variants, 3 somatic missense" and the negative-control row's "10
+  germline variants in CTA/ERV" describe events that do not exist. The cheapest honest fix is to let the
+  CTA designer hand its chosen genes to the SNV/indel designer as a forced-placement list, rather than
+  hope the random draw finds them. Two of the resulting variants should be placed in a homopolymer run
+  >=6 (the §6.1 context stratum, 40 PacBio-hard indels at §6.2): a CTA in a homopolymer is the case that
+  tests paralog-rich mapping and long-read indel error at once, and today neither stratum intersects the
+  other. Catalog-only -- no read generator changes -- so it lands in the next catalog regeneration, not
+  in release-20261130.
 - Obtain a Kinnex single-cell read set (UCSF raw T1 BAM preferred; ENA LongBench as fallback).
 - Cell Ranger for validating the 10x outputs: run from the community-built nf-core image
   (`quay.io/nf-core/cellranger:9.0.1`; 10.0.0 also available) under singularity, with the 10x GRCh38 2024-A
