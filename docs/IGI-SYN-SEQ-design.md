@@ -1026,7 +1026,8 @@ Nextflow DSL2 in `~/dev/igi-syn-seq`, containerized, seeded, parameterized by `d
   >=6 (the §6.1 context stratum, 40 PacBio-hard indels at §6.2): a CTA in a homopolymer is the case that
   tests paralog-rich mapping and long-read indel error at once, and today neither stratum intersects the
   other. Catalog-only -- no read generator changes -- so it lands in the next catalog regeneration, not
-  in release-20261130.
+  in release-20261130. Full item list, with the rest of the CTA lane's requests and the deferred truth
+  columns, in `docs/catalog-backlog.md`.
 - Obtain a Kinnex single-cell read set (UCSF raw T1 BAM preferred; ENA LongBench as fallback).
 - Cell Ranger for validating the 10x outputs: run from the community-built nf-core image
   (`quay.io/nf-core/cellranger:9.0.1`; 10.0.0 also available) under singularity, with the 10x GRCh38 2024-A
