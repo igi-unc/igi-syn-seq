@@ -78,27 +78,27 @@
     "T1000": 70
   },
   "by_binding_tier": {
-    "strong": 570,
-    "weak": 308,
-    "non": 234,
-    "na": 152
+    "strong": 569,
+    "weak": 307,
+    "non": 235,
+    "na": 153
   },
   "by_context": {
     "clean": 861,
-    "segdup": 94,
-    "exon_edge": 135,
+    "segdup": 96,
+    "exon_edge": 133,
     "homopolymer": 69,
     "near_germline_het": 61,
     "deep_intronic": 25,
     "repeat_other": 19
   },
-  "chr1to6_fraction": 0.578,
+  "chr1to6_fraction": 0.58,
   "flagposts": 30,
   "by_binding_tier_retained": {
-    "weak": 320,
-    "strong": 427,
-    "non": 365,
-    "na": 152
+    "weak": 319,
+    "strong": 426,
+    "non": 366,
+    "na": 153
   },
   "best_allele_is_lost": 539,
   "tier_changed_by_hla_loss": 225,
@@ -138,7 +138,8 @@
       "tumor_wide": 11,
       "tumor_specific": 25,
       "tumor_associated": 23,
-      "unexpressed_negative": 12
+      "unexpressed_negative": 10,
+      "below_quantification_limit": 2
     }
   },
   "hla_loh": {
@@ -158,20 +159,18 @@
     "by_mechanism": {
       "TRA": 10,
       "INV": 5,
-      "DUP": 2,
-      "DEL": 1,
+      "DUP": 3,
       "none": 2
     },
     "in_frame": 16,
-    "wes_visible": 12,
+    "wes_visible": 10,
     "by_binding_tier": {
-      "non": 3,
-      "strong": 10,
-      "weak": 6,
-      "na": 1
+      "weak": 8,
+      "strong": 6,
+      "non": 6
     }
   },
-  "runtime_s": 18802,
+  "runtime_s": 2068,
   "scale": 1.0,
   "indel_ladder": {
     "cells": {
@@ -215,8 +214,8 @@
         "max": 0.0931
       },
       "0.4": {
-        "n": 78,
-        "mean_achieved": 0.3208,
+        "n": 77,
+        "mean_achieved": 0.321,
         "min": 0.3103,
         "max": 0.45
       },
@@ -233,14 +232,14 @@
         "max": 0.0551
       },
       "0.2": {
-        "n": 74,
-        "mean_achieved": 0.1579,
+        "n": 75,
+        "mean_achieved": 0.1578,
         "min": 0.1552,
         "max": 0.225
       }
     }
   },
-  "catalog_id": "97327c7012de",
-  "catalog_digest": "30d634f6b577",
+  "catalog_id": "0f9741b7d278",
+  "catalog_digest": "3d3731b08c95",
   "catalog_schema": 2
 }

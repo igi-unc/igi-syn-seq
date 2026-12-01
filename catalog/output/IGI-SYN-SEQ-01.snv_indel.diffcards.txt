@@ -16963,15 +16963,15 @@
                         ^
   peptide   HSLGQNPSVY HLA-A*01:01 rank 0.447
 
-## IGI-SYN-SEQ-01-IND-0542  PPP1R42 Y100fs*25 frameshift  clone=T tier=T_het VAF=0.35 expr=T1 bind=non ctx=exon_edge
-  window    chr8:67013075-67013115  somatic A>ACCCC at 67013095 on hap0
-  ref       AATGTAATTGCCTCCCAGATACCTGCAAAACATAGACATAA
-  hap0      AATGTAATTGCCTCCCAGATACCTGCAAAACATAGACATAA
-  hap1      AATGTAATTGCCTCCCAGATACCTGCAAAACATAGACATAA
-  hap0+mut  AATGTAATTGCCTCCCAGATACCCCCCTGCAAAACATAGACATAA
-                                ^^^^^
-  protein   aa 88-112  first change at aa 100 (frameshift)
-  WT        ENLRSLKKLEKLYLGGNYIAVIEGL
-  MUT       ENLRSLKKLEKLGVSGRQLHCCHRRFRRIRRTKRASC
+## IGI-SYN-SEQ-01-IND-0542  PPP1R42 N269fs*8 frameshift  clone=T tier=T_het VAF=0.35 expr=T1 bind=weak ctx=exon_edge
+  window    chr8:66971119-66971159  somatic A>ATG at 66971139 on hap0
+  ref       TGATGCATTGTTTTGAAGTTACCTGTAGCACACAAAGAAAT
+  hap0      TGATGCATTGTTTTGAAGTTACCTGTAGCACACAAAGAAAT
+  hap1      TGATGCATTGTTTTGAAGTTACCTGTAGCACACAAAGAAAT
+  hap0+mut  TGATGCATTGTTTTGAAGTTATGCCTGTAGCACACAAAGAAAT
+                                ^^^
+  protein   aa 257-281  first change at aa 269 (frameshift)
+  WT        SKNEDASNSLISNFKTMHHIVPVYY
+  MUT       SKNEDASNSLISITSKQCII
                         ^
-  peptide   EKLGVSGRQL HLA-B*38:01 rank 6.175
+  peptide   DASNSLISI HLA-C*12:03 rank 1.508

@@ -78,9 +78,9 @@
     "T1000": 82
   },
   "by_binding_tier": {
-    "weak": 332,
+    "weak": 333,
     "strong": 518,
-    "non": 261,
+    "non": 260,
     "na": 156
   },
   "by_context": {
@@ -95,9 +95,9 @@
   "chr1to6_fraction": 0.557,
   "flagposts": 30,
   "by_binding_tier_retained": {
-    "weak": 392,
+    "weak": 393,
     "strong": 369,
-    "non": 350,
+    "non": 349,
     "na": 156
   },
   "best_allele_is_lost": 449,
@@ -120,8 +120,8 @@
   "svs": {
     "n": 100,
     "by_subclass": {
-      "coding": 47,
-      "non_coding": 53
+      "coding": 49,
+      "non_coding": 51
     }
   },
   "viruses": {
@@ -136,9 +136,10 @@
     "by_subclass": {
       "clone_restricted": 3,
       "tumor_wide": 12,
+      "tumor_associated": 25,
+      "below_quantification_limit": 3,
       "tumor_specific": 25,
-      "tumor_associated": 20,
-      "unexpressed_negative": 15
+      "unexpressed_negative": 7
     }
   },
   "hla_loh": {
@@ -156,21 +157,21 @@
       "in_frame_novel": 4
     },
     "by_mechanism": {
-      "DEL": 1,
-      "TRA": 10,
       "INV": 4,
       "DUP": 3,
+      "TRA": 10,
+      "DEL": 1,
       "none": 2
     },
     "in_frame": 16,
-    "wes_visible": 12,
+    "wes_visible": 9,
     "by_binding_tier": {
-      "strong": 11,
-      "weak": 6,
-      "non": 3
+      "weak": 10,
+      "strong": 6,
+      "non": 4
     }
   },
-  "runtime_s": 18537,
+  "runtime_s": 824,
   "scale": 1.0,
   "indel_ladder": {
     "cells": {
@@ -238,7 +239,7 @@
       }
     }
   },
-  "catalog_id": "a3b1ecfc83b3",
-  "catalog_digest": "4df1ac9696d2",
+  "catalog_id": "2f55aebfb38e",
+  "catalog_digest": "da352179a77f",
   "catalog_schema": 2
 }

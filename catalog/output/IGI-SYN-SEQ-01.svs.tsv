@@ -1,101 +1,101 @@
-event_id	dataset	class	subclass	svtype	chrom	start	end_chrom	end	size	gene	transcript	exons_affected	coding_effect	cds_bp_affected	inserted_sequence	haplotype	clone	ccf	clonality_tier	expected_vaf_dna	tumor_cn_at_locus	gene_tpm	wes_visible	chr1to6	detection_class	expected_alt_reads_at_reference_depth
-IGI-SYN-SEQ-01-SV-0001	IGI-SYN-SEQ-01	sv	coding	DEL	chr11	533289	chr11	534334	1045	HRAS	ENST00000311189.8	2-3	exon_loss_in_frame	450		1	T	1.0	T_het	0.35	2.0	31.518	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0002	IGI-SYN-SEQ-01	sv	non_coding	INS	chr20	37412179	chr20	37461570	49391				mobile_element_L1HS	0	<L1HS:6056>	0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0003	IGI-SYN-SEQ-01	sv	coding	DEL	chr12	14790089	chr12	14790920	831	WBP11	ENST00000261167.7	9-9	exon_loss_in_frame	294		0	T	1.0	T_het	0.35	2.0	42.966	False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0004	IGI-SYN-SEQ-01	sv	non_coding	INV	chr19	46251034	chr19	46268562	17528				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0005	IGI-SYN-SEQ-01	sv	coding	INV	chr10	102423502	chr10	102424695	1193	CUEDC2	ENST00000369937.5	4-6	exon_inversion_out_of_frame	617		1	T	1.0	T_het	0.35	2.0	47.469	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0006	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr11	21540967	chr11	21586398	45431				na	0		0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0007	IGI-SYN-SEQ-01	sv	non_coding	INS	chr20	55411169	chr20	56420686	1009517				mobile_element_AluY	0	<AluY:382>	1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0008	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr13	20356187	chr13	20356405	218				na	0		1	T	1.0	T_LOH	0.5385	1.0		False	False	detectable	53.85
-IGI-SYN-SEQ-01-SV-0009	IGI-SYN-SEQ-01	sv	coding	DEL	chr22	41205220	chr22	41214260	9040	L3MBTL2	ENST00000216237.10	1-3	exon_loss_in_frame	396		1	T	1.0	T_het	0.35	2.0	17.352	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0010	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr8	122100971	chr1	12723606					na	0		0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0011	IGI-SYN-SEQ-01	sv	coding	DEL	chr2	200913013	chr2	200913555	542	ORC2	ENST00000234296.7	15-15	exon_loss_out_of_frame	119		0	T	1.0	T_het	0.35	2.0	11.029	False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0012	IGI-SYN-SEQ-01	sv	non_coding	INV	chr13	2977859	chr13	2980771	2912				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0013	IGI-SYN-SEQ-01	sv	coding	DEL	chr1	27732398	chr1	27744847	12449	FAM76A	ENST00000373954.11	3-5	exon_loss_in_frame	366		1	T	1.0	T_het	0.35	2.0	7.436	True	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0014	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr14	74847889	chr14	74848083	194				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0015	IGI-SYN-SEQ-01	sv	coding	DUP	chr7	141666227	chr7	141674423	8196	DENND11	ENST00000536163.6	4-5	exon_duplication_out_of_frame	293		0	T	1.0	T_het	0.35	2.0	5.791	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0016	IGI-SYN-SEQ-01	sv	coding	DUP	chr7	44756196	chr7	44756876	680	ZMIZ2	ENST00000309315.9	1-2	exon_duplication_in_frame	165		0	T	1.0	T_het	0.35	2.0	50.948	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0017	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr3	31839183	chr3	31874038	34855				na	0		0	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0018	IGI-SYN-SEQ-01	sv	coding	DEL	chr3	183052128	chr3	183052447	319	MCCC1	ENST00000265594.9	9-9	exon_loss_out_of_frame	82		1	T	1.0	T_het	0.35	2.0	29.665	True	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0019	IGI-SYN-SEQ-01	sv	non_coding	INS	chr14	79524622	chr14	79635452	110830				mobile_element_SVA_E	0	<SVA_E:1964>	1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0020	IGI-SYN-SEQ-01	sv	coding	DUP	chr1	31369234	chr1	31373254	4020	FABP3	ENST00000373713.7	1-2	exon_duplication_in_frame	246		0	T	1.0	T_het	0.35	2.0	13.906	False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0021	IGI-SYN-SEQ-01	sv	coding	DEL	chr12	46366871	chr12	46367658	787	SLC38A2	ENST00000256689.10	4-5	exon_loss_out_of_frame	242		0	T	1.0	T_het	0.35	2.0	45.267	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0022	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr2	233521725	chr13	82357799					na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0023	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr4	60419041	chrX	97477368					na	0		0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0024	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr1	242316902	chr10	81957306					na	0		1	T	1.0	T_het	0.2593	3.0		False	False	detectable	25.93
-IGI-SYN-SEQ-01-SV-0025	IGI-SYN-SEQ-01	sv	non_coding	INS	chr13	83924316	chr13	83971070	46754				mobile_element_SVA_E	0	<SVA_E:2021>	1	T	1.0	T_LOH	0.5385	1.0		False	False	detectable	53.85
-IGI-SYN-SEQ-01-SV-0026	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr9	27894652	chr9	27894703	51				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0027	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr1	111093981	chr1	111324841	230860				na	0		0	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0028	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr14	18583210	chr14	18586613	3403				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0029	IGI-SYN-SEQ-01	sv	non_coding	INS	chr15	17551526	chr15	18802214	1250688				mobile_element_AluY	0	<AluY:243>	1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0030	IGI-SYN-SEQ-01	sv	non_coding	INV	chr4	29761799	chr4	29762099	300				na	0		1	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0031	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr2	215628443	chr2	215630217	1774				na	0		0	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0032	IGI-SYN-SEQ-01	sv	coding	DUP	chr8	98236022	chr8	98252695	16673	NIPAL2	ENST00000430223.7	3-4	exon_duplication_out_of_frame	232		0	T	1.0	T_het	0.35	2.0	11.071	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0033	IGI-SYN-SEQ-01	sv	coding	INV	chr10	132765633	chr10	132766193	560	INPP5A	ENST00000368594.8	12-12	exon_inversion_out_of_frame	74		1	T	1.0	T_het	0.35	2.0	9.6	False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0034	IGI-SYN-SEQ-01	sv	coding	INV	chr19	42407134	chr19	42407642	508	LIPE	ENST00000244289.9	6-6	exon_inversion_out_of_frame	332		1	T	1.0	T_het	0.35	2.0	10.476	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0035	IGI-SYN-SEQ-01	sv	coding	DUP	chr7	19699676	chr7	19700602	926	POLR1F	ENST00000222567.6	3-3	exon_duplication_out_of_frame	209		1	T	1.0	T_het	0.35	2.0	8.834	False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0036	IGI-SYN-SEQ-01	sv	coding	DEL	chr4	177439228	chr4	177440653	1425	AGA	ENST00000264595.7	2-3	exon_loss_in_frame	267		1	T	1.0	T_het	0.35	2.0	16.429	False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0037	IGI-SYN-SEQ-01	sv	coding	DEL	chr17	40293825	chr17	40294340	515	CDC6	ENST00000209728.9	5-5	exon_loss_out_of_frame	107		0	T	1.0	T_LOH	0.5385	1.0	14.448	True	False	detectable	53.85
-IGI-SYN-SEQ-01-SV-0038	IGI-SYN-SEQ-01	sv	coding	DEL	chr8	119801410	chr8	119802138	728	TAF2	ENST00000378164.7	6-6	exon_loss_out_of_frame	232		1	T	1.0	T_het	0.35	2.0	23.646	False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0039	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr14	4495805	chr14	4495922	117				na	0		0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0040	IGI-SYN-SEQ-01	sv	coding	DEL	chr2	219179836	chr2	219180906	1070	RETREG2	ENST00000430297.7	4-5	exon_loss_out_of_frame	221		1	T	1.0	T_het	0.35	2.0	66.839	True	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0041	IGI-SYN-SEQ-01	sv	coding	DUP	chr10	5096229	chr10	5099017	2788	AKR1C3	ENST00000380554.5	2-4	exon_duplication_in_frame	363		1	T	1.0	T_het	0.35	2.0	30.512	False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0042	IGI-SYN-SEQ-01	sv	non_coding	INS	chr15	10336617	chr15	10366343	29726				mobile_element_AluY	0	<AluY:209>	1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0043	IGI-SYN-SEQ-01	sv	coding	DEL	chr19	6380442	chr19	6381383	941	GTF2F1	ENST00000394456.10	10-12	exon_loss_out_of_frame	400		1	T	1.0	T_het	0.35	2.0	37.143	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0044	IGI-SYN-SEQ-01	sv	coding	DUP	chr2	8872809	chr2	8877470	4661	MBOAT2	ENST00000305997.8	7-8	exon_duplication_out_of_frame	377		1	T	1.0	T_het	0.35	2.0	28.579	False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0045	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr13	52505882	chr13	52509168	3286				na	0		1	T	1.0	T_LOH	0.5385	1.0		False	False	detectable	53.85
-IGI-SYN-SEQ-01-SV-0046	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr6	109502957	chr6	109503248	291				na	0		0	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0047	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr15	70866694	chr15	71179638	312944				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0048	IGI-SYN-SEQ-01	sv	coding	INV	chr1	151406425	chr1	151406743	318	POGZ	ENST00000271715.7	17-17	exon_inversion_out_of_frame	65		0	T	1.0	T_het	0.5185	3.0	33.656	True	True	detectable	51.85
-IGI-SYN-SEQ-01-SV-0049	IGI-SYN-SEQ-01	sv	coding	DEL	chr19	37344289	chr19	37348016	3727	ZNF875	ENST00000324411.8	1-3	exon_loss_out_of_frame	313		0	T	1.0	T_het	0.35	2.0	27.215	False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0050	IGI-SYN-SEQ-01	sv	non_coding	INV	chr1	4427279	chr1	4428449	1170				na	0		0	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
-IGI-SYN-SEQ-01-SV-0051	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr18	62539412	chr18	62539950	538				na	0		1	A	0.4	A	0.14	2.0		False	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0052	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr16	48071911	chr16	48071981	70				na	0		0	T	1.0	T_LOH	0.5385	1.0		False	False	detectable	53.85
-IGI-SYN-SEQ-01-SV-0053	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr4	95406293	chr7	47626517					na	0		1	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
-IGI-SYN-SEQ-01-SV-0054	IGI-SYN-SEQ-01	sv	coding	INV	chr1	214318765	chr1	214319058	293	SMYD2	ENST00000366957.10	5-5	exon_inversion_out_of_frame	125		1	A	0.4	A	0.1037	3.0	50.474	True	True	detectable	10.37
-IGI-SYN-SEQ-01-SV-0055	IGI-SYN-SEQ-01	sv	coding	INV	chr12	123616338	chr12	123617982	1644	DDX55	ENST00000238146.9	10-11	exon_inversion_out_of_frame	208		1	A1	0.12	A1	0.042	2.0	14.552	True	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0056	IGI-SYN-SEQ-01	sv	coding	DEL	chr9	129085171	chr9	129086329	1158	DOLPP1	ENST00000372546.9	5-6	exon_loss_out_of_frame	328		1	A	0.4	A	0.14	2.0	10.67	True	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0057	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr20	61389219	chr20	61565993	176774				na	0		1	A	0.4	A	0.14	2.0		False	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0058	IGI-SYN-SEQ-01	sv	coding	DEL	chr16	1228674	chr16	1229157	483	TPSB2	ENST00000606293.5	4-4	exon_loss_out_of_frame	305		0	A	0.4	A	0.14	2.0	12.158	True	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0059	IGI-SYN-SEQ-01	sv	non_coding	INV	chr13	85014310	chr13	85014385	75				na	0		1	A	0.4	A	0.2154	1.0		False	False	detectable	21.54
-IGI-SYN-SEQ-01-SV-0060	IGI-SYN-SEQ-01	sv	coding	DUP	chr11	64244993	chr11	64245553	560	PPP1R14B	ENST00000309318.8	2-2	exon_duplication_in_frame	84		0	B	0.25	B	0.0875	2.0	255.037	True	False	detectable	8.75
-IGI-SYN-SEQ-01-SV-0061	IGI-SYN-SEQ-01	sv	coding	DUP	chrX	71136953	chrX	71137513	560	MED12	ENST00000374080.8	39-39	exon_duplication_out_of_frame	274		0	B	0.25	B	0.175	1.0	19.088	True	False	detectable	17.5
-IGI-SYN-SEQ-01-SV-0062	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr3	82942996	chr3	83348314	405318				na	0		0	A	0.4	A	0.14	2.0		False	True	detectable	14.0
-IGI-SYN-SEQ-01-SV-0063	IGI-SYN-SEQ-01	sv	coding	DEL	chr5	138341702	chr5	138342123	421	FAM53C	ENST00000239906.10	2-2	exon_loss_out_of_frame	58		0	A	0.4	A	0.2154	1.0	16.487	False	True	detectable	21.54
-IGI-SYN-SEQ-01-SV-0064	IGI-SYN-SEQ-01	sv	non_coding	INS	chr14	82728696	chr14	82729042	346				mobile_element_L1HS	0	<L1HS:5996>	1	A	0.4	A	0.14	2.0		False	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0065	IGI-SYN-SEQ-01	sv	non_coding	INV	chr15	83999903	chr15	84031350	31447				na	0		1	A1	0.12	A1	0.042	2.0		True	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0066	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr19	18484304	chr10	52581601					na	0		1	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
-IGI-SYN-SEQ-01-SV-0067	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr10	73878506	chr10	73879816	1310				na	0		1	A	0.4	A	0.14	2.0		False	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0068	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr20	44893946	chr20	44894286	340				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0069	IGI-SYN-SEQ-01	sv	coding	DUP	chr19	7630304	chr19	7631169	865	PET100	ENST00000594797.6	2-3	exon_duplication_in_frame	111		0	A1	0.12	A1	0.042	2.0	83.525	False	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0070	IGI-SYN-SEQ-01	sv	non_coding	INS	chr5	144753014	chr5	146096293	1343279				mobile_element_L1HS	0	<L1HS:5948>	0	A	0.4	A	0.2154	1.0		False	True	detectable	21.54
-IGI-SYN-SEQ-01-SV-0071	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr17	52173621	chr17	52351181	177560				na	0		0	B	0.25	B	0.1346	1.0		False	False	detectable	13.46
-IGI-SYN-SEQ-01-SV-0072	IGI-SYN-SEQ-01	sv	non_coding	INS	chr7	73258058	chr7	73289819	31761				mobile_element_AluY	0	<AluY:314>	1	A1	0.12	A1	0.042	2.0		False	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0073	IGI-SYN-SEQ-01	sv	coding	INV	chrX	48998859	chrX	48999837	978	GRIPAP1	ENST00000376423.8	2-3	exon_inversion_in_frame	129		0	T	1.0	T_hem	0.7	1.0	21.216	False	False	detectable	70.0
-IGI-SYN-SEQ-01-SV-0074	IGI-SYN-SEQ-01	sv	coding	DUP	chr11	792660	chr11	793322	662	SLC25A22	ENST00000628067.3	5-5	exon_duplication_out_of_frame	187		0	T	1.0	T_het	0.35	2.0	21.586	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0075	IGI-SYN-SEQ-01	sv	coding	DEL	chr20	33676978	chr20	33677414	436	E2F1	ENST00000343380.6	6-6	exon_loss_in_frame	228		0	A1	0.12	A1	0.042	2.0	18.746	True	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0076	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr14	39168241	chr14	39168615	374				na	0		0	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
-IGI-SYN-SEQ-01-SV-0077	IGI-SYN-SEQ-01	sv	coding	DUP	chr10	84144757	chr10	84145191	434	GHITM	ENST00000372134.6	4-4	exon_duplication_out_of_frame	142		1	B	0.25	B	0.0875	2.0	96.143	False	False	detectable	8.75
-IGI-SYN-SEQ-01-SV-0078	IGI-SYN-SEQ-01	sv	coding	DEL	chr6	83940150	chr6	83955620	15470	CYB5R4	ENST00000369681.10	14-15	exon_loss_in_frame	309		0	B	0.25	B	0.0875	2.0	10.356	True	True	detectable	8.75
-IGI-SYN-SEQ-01-SV-0079	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr19	37394871	chr19	37395063	192				na	0		0	A	0.4	A	0.14	2.0		False	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0080	IGI-SYN-SEQ-01	sv	coding	INV	chr14	92962467	chr14	92962976	509	ITPK1	ENST00000267615.11	5-5	exon_inversion_in_frame	99		1	T	1.0	T_het	0.35	2.0	12.514	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0081	IGI-SYN-SEQ-01	sv	coding	DEL	chr16	31500398	chr16	31508580	8182	RUSF1	ENST00000327237.7	1-3	exon_loss_out_of_frame	461		0	A	0.4	A	0.14	2.0	42.601	False	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0082	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr4	85307824	chr4	85308305	481				na	0		0	A	0.4	A	0.14	2.0		False	True	detectable	14.0
-IGI-SYN-SEQ-01-SV-0083	IGI-SYN-SEQ-01	sv	non_coding	INV	chrX	84073031	chrX	84114839	41808				na	0		0	A1	0.12	A1	0.084	1.0		False	False	detectable	8.4
-IGI-SYN-SEQ-01-SV-0084	IGI-SYN-SEQ-01	sv	coding	DUP	chr13	36313906	chr13	36329843	15937	SPART	ENST00000438666.7	3-5	exon_duplication_out_of_frame	475		1	A	0.4	A	0.2154	1.0	24.854	False	False	detectable	21.54
-IGI-SYN-SEQ-01-SV-0085	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr8	117021844	chr8	117022343	499				na	0		1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0086	IGI-SYN-SEQ-01	sv	coding	DUP	chr12	56109604	chr12	56110770	1166	PA2G4	ENST00000303305.11	7-9	exon_duplication_out_of_frame	292		0	A1	0.12	A1	0.042	2.0	102.667	True	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0087	IGI-SYN-SEQ-01	sv	coding	DUP	chr5	132933797	chr5	132937245	3448	AFF4	ENST00000265343.10	1-2	exon_duplication_in_frame	918		0	A	0.4	A	0.2154	1.0	13.026	True	True	detectable	21.54
-IGI-SYN-SEQ-01-SV-0088	IGI-SYN-SEQ-01	sv	non_coding	INV	chr16	82036884	chr16	82316140	279256				na	0		0	B	0.25	B	0.1346	1.0		False	False	detectable	13.46
-IGI-SYN-SEQ-01-SV-0089	IGI-SYN-SEQ-01	sv	non_coding	DEL	chrX	116983404	chrX	116983828	424				na	0		0	B	0.25	B	0.175	1.0		False	False	detectable	17.5
-IGI-SYN-SEQ-01-SV-0090	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr7	72752828	chr7	72753067	239				na	0		0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0091	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr1	79877133	chr7	116806215					na	0		0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0092	IGI-SYN-SEQ-01	sv	coding	INV	chr2	63886287	chr2	63886811	524	UGP2	ENST00000337130.10	7-7	exon_inversion_in_frame	198		1	A1	0.12	A1	0.042	2.0	113.909	True	True	marginal	4.2
-IGI-SYN-SEQ-01-SV-0093	IGI-SYN-SEQ-01	sv	coding	DEL	chr19	11174213	chr19	11176942	2729	KANK2	ENST00000586659.6	5-7	exon_loss_out_of_frame	548		0	A	0.4	A	0.14	2.0	22.183	False	False	detectable	14.0
-IGI-SYN-SEQ-01-SV-0094	IGI-SYN-SEQ-01	sv	coding	DEL	chr6	170536877	chr6	170546398	9521	PSMB1	ENST00000262193.7	3-5	exon_loss_out_of_frame	319		0	B	0.25	B	0.0875	2.0	243.618	False	True	detectable	8.75
-IGI-SYN-SEQ-01-SV-0095	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr16	20838832	chr7	19978288					na	0		1	A1	0.12	A1	0.042	2.0		False	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0096	IGI-SYN-SEQ-01	sv	coding	DUP	chr1	23796809	chr1	23797477	668	GALE	ENST00000617979.5	5-6	exon_duplication_out_of_frame	181		1	B	0.25	B	0.0875	2.0	28.148	True	True	detectable	8.75
-IGI-SYN-SEQ-01-SV-0097	IGI-SYN-SEQ-01	sv	coding	DUP	chr20	33710485	chr20	33714837	4352	PXMP4	ENST00000409299.8	2-3	exon_duplication_out_of_frame	262		0	T	1.0	T_het	0.35	2.0	8.042	True	False	detectable	35.0
-IGI-SYN-SEQ-01-SV-0098	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr14	71944424	chr14	72213421	268997				na	0		1	A1	0.12	A1	0.042	2.0		False	False	marginal	4.2
-IGI-SYN-SEQ-01-SV-0099	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr5	50030307	chr5	50225890	195583				na	0		0	B	0.25	B	0.1346	1.0		False	True	detectable	13.46
-IGI-SYN-SEQ-01-SV-0100	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr5	66761027	chr5	66761391	364				na	0		0	B	0.25	B	0.1346	1.0		False	True	detectable	13.46
+event_id	dataset	class	subclass	svtype	chrom	start	end_chrom	end	size	gene	transcript	exons_affected	coding_effect	cds_bp_affected	rna_novel_junction	rna_frame	rna_junction_peptide	rna_transcript_len	expected_transcript_fraction	rna_exons_lost	rna_exons_gained	inserted_sequence	haplotype	clone	ccf	clonality_tier	expected_vaf_dna	tumor_cn_at_locus	gene_tpm	wes_visible	chr1to6	detection_class	expected_alt_reads_at_reference_depth
+IGI-SYN-SEQ-01-SV-0001	IGI-SYN-SEQ-01	sv	coding	DEL	chr3	9799810	chr3	9800611	801	ARPC4	ENST00000397261.8	3-3	exon_loss_out_of_frame	112	9797777-9801661	out_of_frame	TTQQAGSGSQADEIEKILCHK	1321	0.35	1	0		1	T	1.0	T_het	0.35	2.0	161.685	False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0002	IGI-SYN-SEQ-01	sv	non_coding	INS	chr5	123515317	chr5	123515317	2035				mobile_element_SVA_E	0								<SVA_E:2035>	0	T	1.0	T_LOH	0.5385	1.0		False	True	detectable	53.85
+IGI-SYN-SEQ-01-SV-0003	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr7	26118638	chr13	9487670					na	0									0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0004	IGI-SYN-SEQ-01	sv	coding	DEL	chr7	92504338	chr7	92507302	2964	PEX1	ENST00000248633.9	10-12	exon_loss_out_of_frame	401	92509329-92503195	out_of_frame	SSFFKAELFGL	3968	0.35	3	0		0	T	1.0	T_het	0.35	2.0	9.887	False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0005	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr19	10559513	chr19	10823826	264313				na	0									0	T	1.0	T_het	0.35	2.0		True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0006	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr17	53067698	chr17	53068023	325				na	0									0	T	1.0	T_LOH	0.5385	1.0		False	False	detectable	53.85
+IGI-SYN-SEQ-01-SV-0007	IGI-SYN-SEQ-01	sv	coding	DEL	chr21	17558658	chr21	17559347	689	CXADR	ENST00000284878.12	4-4	exon_loss_in_frame	156	17551953-17560702	in_frame	ANKKIHLVVLEMTSSVISVKN	5437	0.35	1	0		1	T	1.0	T_het	0.35	2.0	18.849	False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0008	IGI-SYN-SEQ-01	sv	coding	DEL	chr1	27959962	chr1	27960517	555	XKR8	ENST00000373884.6	1-1	exon_loss_out_of_frame	293		in_frame		1788	0.35	1	0		1	T	1.0	T_het	0.35	2.0	8.364	True	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0009	IGI-SYN-SEQ-01	sv	non_coding	INS	chr10	40533067	chr10	40533067	6014				mobile_element_L1HS	0								<L1HS:6014>	0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0010	IGI-SYN-SEQ-01	sv	non_coding	INS	chr1	156515433	chr1	156515433	287				mobile_element_AluY	0								<AluY:287>	1	T	1.0	T_het	0.2593	3.0		False	True	detectable	25.93
+IGI-SYN-SEQ-01-SV-0011	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr4	154926044	chr4	154926100	56				na	0									1	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0012	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr14	74847889	chr14	75045561	197672				na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0013	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr20	24406193	chr20	24443738	37545				na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0014	IGI-SYN-SEQ-01	sv	coding	DUP	chr1	150459669	chr1	150465040	5371	RPRD2	ENST00000369068.4	9-10	exon_duplication_in_frame	459	150460317-150460060;150464727-150464527	in_frame		5071	0.5185	0	2		0	T	1.0	T_het	0.5185	3.0	19.511	False	True	detectable	51.85
+IGI-SYN-SEQ-01-SV-0015	IGI-SYN-SEQ-01	sv	coding	DUP	chr7	44756196	chr7	44756876	680	ZMIZ2	ENST00000309315.9	1-2	exon_duplication_in_frame	165	44756299-44756188;44756539-44756425	out_of_frame	ETCPAPCATR	5455	0.35	0	2		0	T	1.0	T_het	0.35	2.0	50.948	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0016	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr3	31839183	chr3	31874038	34855				na	0									0	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0017	IGI-SYN-SEQ-01	sv	non_coding	INV	chr1	59746034	chr1	63862584	4116550				na	0									0	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0018	IGI-SYN-SEQ-01	sv	coding	DEL	chr5	32268315	chr5	32269037	722	MTMR12	ENST00000382142.8	6-6	exon_loss_out_of_frame	94	32270817-32263242	out_of_frame		5022	0.35	1	0		0	T	1.0	T_het	0.35	2.0	23.621	False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0019	IGI-SYN-SEQ-01	sv	non_coding	INS	chr6	110426501	chr6	110426501	5990				mobile_element_L1HS	0								<L1HS:5990>	1	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0020	IGI-SYN-SEQ-01	sv	coding	DEL	chr19	15170015	chr19	15170605	590	NOTCH3	ENST00000263388.7	27-27	exon_loss_out_of_frame	308	15170671-15167411	out_of_frame	DFPYPLRDVRGRGARHGG	8372	0.35	2	0		1	T	1.0	T_het	0.35	2.0	69.482	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0021	IGI-SYN-SEQ-01	sv	coding	DEL	chr3	124636894	chr3	124651083	14189	KALRN	ENST00000360013.7	37-38	exon_loss_out_of_frame	227	124633953-124655601	out_of_frame	F	10579	0.35	2	0		1	T	1.0	T_het	0.35	2.0	7.979	False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0022	IGI-SYN-SEQ-01	sv	coding	INV	chr19	39388373	chr19	39388970	597	PAF1	ENST00000221265.8	10-10	exon_inversion_out_of_frame	340	39389093-39388760;39388632-39388630;39388514-39388512;39388409-39388407	in_frame	LRRLLRMPRNHRWSCCPPWPA	2200	0.35	0	0		0	T	1.0	T_het	0.35	2.0	46.029	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0023	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr2	24712502	chr2	24761135	48633				na	0									1	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0024	IGI-SYN-SEQ-01	sv	non_coding	DEL	chrX	2391432	chrX	2391491	59				na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0025	IGI-SYN-SEQ-01	sv	non_coding	INS	chr13	83924316	chr13	83924316	2021				mobile_element_SVA_E	0								<SVA_E:2021>	1	T	1.0	T_LOH	0.5385	1.0		False	False	detectable	53.85
+IGI-SYN-SEQ-01-SV-0026	IGI-SYN-SEQ-01	sv	coding	INV	chr1	241597702	chr1	241640493	42791	OPN3	ENST00000366554.3	1-3	exon_inversion_in_frame	945	241598556-241598554;241598235-241598233	in_frame	VIP	2628	0.5185	0	0		0	T	1.0	T_het	0.5185	3.0	29.054	True	True	detectable	51.85
+IGI-SYN-SEQ-01-SV-0027	IGI-SYN-SEQ-01	sv	non_coding	INV	chr14	18583210	chr14	18611436	28226				na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0028	IGI-SYN-SEQ-01	sv	coding	DEL	chr12	50205891	chr12	50206394	503	LIMA1	ENST00000394943.7	4-4	exon_loss_out_of_frame	85	50222021-50204700	out_of_frame	CLRKVNQLKLRSVVIFYI	3584	0.35	1	0		1	T	1.0	T_het	0.35	2.0	22.975	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0029	IGI-SYN-SEQ-01	sv	non_coding	INS	chr14	66538522	chr14	66538522	239				mobile_element_AluY	0								<AluY:239>	0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0030	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr9	61069263	chr9	61302387	233124				na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0031	IGI-SYN-SEQ-01	sv	coding	DEL	chr3	120776393	chr3	120776958	565	GTF2E1	ENST00000283875.6	3-3	exon_loss_out_of_frame	242	120770929-120781043	out_of_frame	EPTEIPALKQRGHRYGRISGA	2758	0.35	1	0		0	T	1.0	T_het	0.35	2.0	7.923	True	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0032	IGI-SYN-SEQ-01	sv	coding	DEL	chr22	41530490	chr22	41530959	469	POLR3H	ENST00000355209.9	5-5	exon_loss_out_of_frame	202	41532094-41529336	out_of_frame	PPESLQQPAKLDPSVSQAWAF	4266	0.35	1	0		1	T	1.0	T_het	0.35	2.0	30.299	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0033	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr18	53929845	chr18	53990121	60276				na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0034	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr6	154533372	chr4	176839992					na	0									1	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0035	IGI-SYN-SEQ-01	sv	coding	DUP	chr4	177439228	chr4	177440653	1425	AGA	ENST00000264595.7	2-3	exon_duplication_in_frame	267	177440273-177440426;177439576-177439688	in_frame	ETTLDAMIMDGTTMDVGAVGD	2304	0.35	0	2		1	T	1.0	T_het	0.35	2.0	16.429	False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0036	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr8	43477213	chr8	43477661	448				na	0									1	T	1.0	T_LOH	0.5385	1.0		False	False	detectable	53.85
+IGI-SYN-SEQ-01-SV-0037	IGI-SYN-SEQ-01	sv	coding	DUP	chr19	4096930	chr19	4097503	573	MAP2K2	ENST00000262948.10	8-8	exon_duplication_out_of_frame	65	4097279-4097343	out_of_frame	FELLDYIVNEPPPKLPNGVFT	1792	0.35	0	1		1	T	1.0	T_het	0.35	2.0	109.54	False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0038	IGI-SYN-SEQ-01	sv	non_coding	INV	chr14	101721948	chr14	103270387	1548439				na	0									0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0039	IGI-SYN-SEQ-01	sv	coding	DEL	chr12	19254921	chr12	19257580	2659	PLEKHA5	ENST00000429027.7	5-6	exon_loss_out_of_frame	226	19254023-19260949	out_of_frame	GQLYFCSE	4571	0.35	2	0		0	T	1.0	T_het	0.35	2.0	13.41	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0040	IGI-SYN-SEQ-01	sv	coding	DUP	chr2	219179836	chr2	219180906	1070	RETREG2	ENST00000430297.7	4-5	exon_duplication_out_of_frame	221	219180245-219180110;219180754-219180670	out_of_frame	AAVQEAESSSVLRSSLLWLCC	4777	0.35	0	2		1	T	1.0	T_het	0.35	2.0	66.839	True	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0041	IGI-SYN-SEQ-01	sv	coding	DEL	chr10	5096229	chr10	5099017	2788	AKR1C3	ENST00000380554.5	2-4	exon_loss_in_frame	363	5094528-5099327	in_frame	IGIWHLCTSRGHGEV	823	0.35	3	0		1	T	1.0	T_het	0.35	2.0	30.512	False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0042	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr15	10336617	chr6	123537135					na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0043	IGI-SYN-SEQ-01	sv	coding	DUP	chr17	81510583	chr17	81511239	656	ACTG1	ENST00000573283.7	4-4	exon_duplication_in_frame	375	81511188-81511626;81510927-81511108;81509971-81510833	out_of_frame	SGGAVPAFLPGYGILRHPRDH	3403	0.5385	0	3		0	T	1.0	T_LOH	0.5385	1.0	1167.814	True	False	detectable	53.85
+IGI-SYN-SEQ-01-SV-0044	IGI-SYN-SEQ-01	sv	coding	DUP	chr6	47581761	chr6	47582364	603	CD2AP	ENST00000359314.5	11-11	exon_duplication_in_frame	63	47582065-47582003	in_frame	KYFSLKPEEKDEKSTLEQKPS	5475	0.35	0	1		1	T	1.0	T_het	0.35	2.0	19.804	False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0045	IGI-SYN-SEQ-01	sv	coding	DUP	chrX	13623620	chrX	13627371	3751	EGFL6	ENST00000361306.6	10-11	exon_duplication_out_of_frame	368	13623925-13623824;13627276-13627011	out_of_frame	FDWNPADRDNAIGFYMAVPAL	2771	0.7	0	2		0	T	1.0	T_hem	0.7	1.0	5.615	True	False	detectable	70.0
+IGI-SYN-SEQ-01-SV-0046	IGI-SYN-SEQ-01	sv	non_coding	INV	chr3	159504149	chr3	160761910	1257761				na	0									1	T	1.0	T_het	0.35	2.0		False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0047	IGI-SYN-SEQ-01	sv	coding	INV	chr3	142335216	chr3	142335570	354	XRN1	ENST00000392981.7	34-34	exon_inversion_out_of_frame	62		in_frame		10079	0.35	0	0		0	T	1.0	T_het	0.35	2.0	8.869	True	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0048	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr18	22747830	chr18	23068959	321129				na	0									0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0049	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr12	116858097	chr12	116914343	56246				na	0									1	T	1.0	T_het	0.35	2.0		True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0050	IGI-SYN-SEQ-01	sv	coding	DEL	chr1	1213541	chr1	1214110	569	TNFRSF4	ENST00000379236.4	2-2	exon_loss_out_of_frame	251	1214111-1213093	out_of_frame	QQRRGCAWGLGSGSERKQLCT	824	0.35	1	0		1	T	1.0	T_het	0.35	2.0	6.037	True	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0051	IGI-SYN-SEQ-01	sv	coding	DUP	chr11	113804331	chr11	113804869	538	USP28	ENST00000003302.8	21-21	exon_duplication_in_frame	81	113804868-113805046;113804673-113804751	in_frame	LQIKILAMMKDQSAL	4927	0.35	0	2		0	T	1.0	T_het	0.35	2.0	13.051	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0052	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr17	9242286	chr17	9532674	290388				na	0									0	A1	0.12	A1	0.0646	1.0		True	False	marginal	6.46
+IGI-SYN-SEQ-01-SV-0053	IGI-SYN-SEQ-01	sv	coding	DEL	chr6	136871852	chr6	136872560	708	PEX7	ENST00000318471.5	8-8	exon_loss_out_of_frame	56	136870003-136898142	out_of_frame	LVIPMLLGG	1398	0.14	1	0		1	A	0.4	A	0.14	2.0	7.903	False	True	detectable	14.0
+IGI-SYN-SEQ-01-SV-0054	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr11	96066369	chr11	96112007	45638				na	0									0	A	0.4	A	0.14	2.0		False	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0055	IGI-SYN-SEQ-01	sv	coding	INV	chr2	86507098	chr2	86507817	719	CHMP3	ENST00000263856.9	5-5	exon_inversion_out_of_frame	115		in_frame		3138	0.042	0	0		1	A1	0.12	A1	0.042	2.0	78.149	False	True	marginal	4.2
+IGI-SYN-SEQ-01-SV-0056	IGI-SYN-SEQ-01	sv	non_coding	INV	chr14	50715727	chr14	50718527	2800				na	0									0	A1	0.12	A1	0.042	2.0		False	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0057	IGI-SYN-SEQ-01	sv	non_coding	INV	chr7	18235978	chr7	18239090	3112				na	0									1	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0058	IGI-SYN-SEQ-01	sv	coding	DUP	chr7	102114815	chr7	102170617	55802	CUX1	ENST00000292535.12	8-10	exon_duplication_out_of_frame	221	102115273-102115207;102158608-102158560;102170550-102170446	out_of_frame	KTKYDEETTAKADEIEMIMTD	13944	0.14	0	3		1	A	0.4	A	0.14	2.0	26.205	True	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0059	IGI-SYN-SEQ-01	sv	coding	DUP	chr19	9338495	chr19	9338687	192	ZNF559	ENST00000603380.6	1-1	exon_duplication_in_frame	33	9338582-9338494	out_of_frame	WWLGG	4764	0.0875	0	1		0	B	0.25	B	0.0875	2.0	8.834	True	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0060	IGI-SYN-SEQ-01	sv	coding	DUP	chr11	64244993	chr11	64245553	560	PPP1R14B	ENST00000309318.8	2-2	exon_duplication_in_frame	84	64245204-64245287	in_frame	SDDARAARVKELLVDCYKPTE	1073	0.0875	0	1		0	B	0.25	B	0.0875	2.0	255.037	True	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0061	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr7	108225763	chr15	43625047					na	0									0	B	0.25	B	0.0875	2.0		True	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0062	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr11	74994052	chr11	74997052	3000				na	0									0	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0063	IGI-SYN-SEQ-01	sv	coding	DUP	chr3	28337680	chr3	28338714	1034	AZI2	ENST00000479665.6	2-3	exon_duplication_out_of_frame	223	28338493-28338615;28337937-28338036	out_of_frame	R	4626	0.042	0	2		0	A1	0.12	A1	0.042	2.0	33.745	True	True	marginal	4.2
+IGI-SYN-SEQ-01-SV-0064	IGI-SYN-SEQ-01	sv	coding	DUP	chr20	64070215	chr20	64072163	1948	TCEA2	ENST00000343484.10	7-9	exon_duplication_out_of_frame	374	64070414-64070260;64070635-64070489;64071941-64071870	out_of_frame	PQQIAVMTSEEMASDELKEIR	1556	0.14	0	3		1	A	0.4	A	0.14	2.0	44.004	True	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0065	IGI-SYN-SEQ-01	sv	non_coding	INS	chr7	85428685	chr7	85428685	1985				mobile_element_SVA_E	0								<SVA_E:1985>	1	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0066	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr10	52581601	chr22	35295068					na	0									0	A1	0.12	A1	0.042	2.0		True	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0067	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr5	133802493	chr5	133802565	72				na	0									0	T	1.0	T_LOH	0.5385	1.0		False	True	detectable	53.85
+IGI-SYN-SEQ-01-SV-0068	IGI-SYN-SEQ-01	sv	coding	INV	chr14	50644443	chr14	50665783	21340	SAV1	ENST00000324679.5	2-3	exon_inversion_out_of_frame	712	50667874-50645456;50645186-50645184	in_frame	VKKETSPLLRIHNILNNFVHK	3094	0.0875	0	0		1	B	0.25	B	0.0875	2.0	25.43	False	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0069	IGI-SYN-SEQ-01	sv	non_coding	INV	chr14	22504534	chr14	22547159	42625				na	0									0	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0070	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr15	57229066	chr15	57369460	140394				na	0									0	A1	0.12	A1	0.042	2.0		False	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0071	IGI-SYN-SEQ-01	sv	coding	DEL	chr7	92041807	chr7	92043111	1304	AKAP9	ENST00000356239.8	19-20	exon_loss_out_of_frame	245	92040898-92045008	out_of_frame	D	12231	0.042	2	0		1	A1	0.12	A1	0.042	2.0	18.772	False	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0072	IGI-SYN-SEQ-01	sv	non_coding	INS	chr22	3141743	chr22	3141743	238				mobile_element_AluY	0								<AluY:238>	0	B	0.25	B	0.0875	2.0		False	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0073	IGI-SYN-SEQ-01	sv	non_coding	INV	chr9	114333348	chr9	114411594	78246				na	0									0	A1	0.12	A1	0.042	2.0		True	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0074	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr18	48250479	chr8	15018088					na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0075	IGI-SYN-SEQ-01	sv	coding	DUP	chr2	24073722	chr2	24074316	594	SF3B6	ENST00000233468.5	2-2	exon_duplication_out_of_frame	119	24074076-24074194	out_of_frame	GKYGPIRQIRVGNTPETRGTA	770	0.35	0	1		1	T	1.0	T_het	0.35	2.0	186.181	False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0076	IGI-SYN-SEQ-01	sv	coding	DEL	chr9	35616914	chr9	35618421	1507	CD72	ENST00000259633.9	1-3	exon_loss_out_of_frame	262		in_frame		1159	0.14	3	0		1	A	0.4	A	0.14	2.0	5.995	True	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0077	IGI-SYN-SEQ-01	sv	coding	DEL	chr9	136791346	chr9	136792188	842	TMEM141	ENST00000290079.9	2-3	exon_loss_out_of_frame	205	136791345-136792251	out_of_frame	SCRLCGQLRGDESGVGEMQQP	609	0.0875	2	0		0	B	0.25	B	0.0875	2.0	74.482	True	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0078	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr19	37394871	chr6	136801378					na	0									0	A	0.4	A	0.14	2.0		False	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0079	IGI-SYN-SEQ-01	sv	coding	DEL	chr14	92962467	chr14	92962976	509	ITPK1	ENST00000267615.11	5-5	exon_loss_in_frame	99	92993880-92962395	in_frame	SSGRLRPTWKFAKPEWLMAPT	6089	0.35	1	0		1	T	1.0	T_het	0.35	2.0	12.514	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0080	IGI-SYN-SEQ-01	sv	coding	DEL	chr16	31500398	chr16	31508580	8182	RUSF1	ENST00000327237.7	1-3	exon_loss_out_of_frame	461		out_of_frame		2306	0.14	3	0		0	A	0.4	A	0.14	2.0	42.601	False	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0081	IGI-SYN-SEQ-01	sv	non_coding	INS	chr4	85307824	chr4	85307824	343				mobile_element_AluY	0								<AluY:343>	0	A	0.4	A	0.14	2.0		False	True	detectable	14.0
+IGI-SYN-SEQ-01-SV-0082	IGI-SYN-SEQ-01	sv	coding	DEL	chr17	59015346	chr17	59015962	616	TRIM37	ENST00000262294.12	21-21	exon_loss_out_of_frame	190	59017296-59012446	out_of_frame	QRETVRLCLKG	4299	0.0646	1	0		0	A1	0.12	A1	0.0646	1.0	13.826	False	False	marginal	6.46
+IGI-SYN-SEQ-01-SV-0083	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr21	18888222	chr21	18935424	47202				na	0									1	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0084	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr7	145455708	chr7	145455847	139				na	0									1	A	0.4	A	0.14	2.0		False	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0085	IGI-SYN-SEQ-01	sv	coding	INV	chr1	224183160	chr1	224183598	438	DEGS1	ENST00000323699.9	1-1	exon_inversion_out_of_frame	82		in_frame		2032	0.0648	0	0		0	B	0.25	B	0.0648	3.0	72.65	True	True	marginal	6.48
+IGI-SYN-SEQ-01-SV-0086	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr21	30344877	chr21	30345127	250				na	0									0	T	1.0	T_het	0.35	2.0		False	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0087	IGI-SYN-SEQ-01	sv	non_coding	DEL	chrX	116983404	chrX	116986982	3578				na	0									0	A	0.4	A	0.28	1.0		False	False	detectable	28.0
+IGI-SYN-SEQ-01-SV-0088	IGI-SYN-SEQ-01	sv	coding	DUP	chr7	44117912	chr7	44122331	4419	POLD2	ENST00000610533.6	1-2	exon_duplication_in_frame	342	44121834-44122109;44117943-44118064	out_of_frame	LPGEPGPAALGQWSGSEEAV	2007	0.35	0	2		0	T	1.0	T_het	0.35	2.0	104.516	True	False	detectable	35.0
+IGI-SYN-SEQ-01-SV-0089	IGI-SYN-SEQ-01	sv	coding	DEL	chr20	25314708	chr20	25320408	5700	ABHD12	ENST00000339157.10	4-6	exon_loss_out_of_frame	197	25323325-25309575	out_of_frame	QPEEDVTIGVWLG	1763	0.042	3	0		0	A1	0.12	A1	0.042	2.0	48.81	True	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0090	IGI-SYN-SEQ-01	sv	coding	DEL	chr1	93534526	chr1	93541197	6671	FNBP1L	ENST00000271234.13	9-11	exon_loss_in_frame	378	93533068-93544107	in_frame	FLQQNQLMKEEAQH	3849	0.0875	3	0		1	B	0.25	B	0.0875	2.0	30.861	False	True	detectable	8.75
+IGI-SYN-SEQ-01-SV-0091	IGI-SYN-SEQ-01	sv	coding	INV	chr5	132262526	chr5	132271320	8794	PDLIM4	ENST00000253754.8	2-4	exon_inversion_out_of_frame	431	132262772-132262774;132262952-132262954;132263035-132263037;132263188-132271791	in_frame	LTLSVSRYAQVAGLGGWKDEV	2257	0.1346	0	0		0	B	0.25	B	0.1346	1.0	26.66	True	True	detectable	13.46
+IGI-SYN-SEQ-01-SV-0092	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr10	123004832	chr10	126521356	3516524				na	0									1	B	0.25	B	0.0875	2.0		True	False	detectable	8.75
+IGI-SYN-SEQ-01-SV-0093	IGI-SYN-SEQ-01	sv	coding	INV	chr11	116758759	chr11	116759474	715	BUD13	ENST00000260210.5	6-6	exon_inversion_out_of_frame	106		in_frame		2192	0.042	0	0		1	A1	0.12	A1	0.042	2.0	14.48	False	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0094	IGI-SYN-SEQ-01	sv	coding	DEL	chr4	118335143	chr4	118338546	3403	PRSS12	ENST00000296498.3	2-3	exon_loss_in_frame	318	118352219-118331866	in_frame	GGLGLLRLQTRPNVPHHSPCW	4491	0.35	2	0		0	T	1.0	T_het	0.35	2.0	7.178	False	True	detectable	35.0
+IGI-SYN-SEQ-01-SV-0095	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr11	19748006	chr11	19752355	4349				na	0									0	A1	0.12	A1	0.042	2.0		False	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0096	IGI-SYN-SEQ-01	sv	coding	DEL	chr8	41948879	chr8	41949658	779	KAT6A	ENST00000265713.8	9-9	exon_loss_out_of_frame	142	41955296-41947912	out_of_frame	LLPISSRILKVDGNVSTIYCQ	9011	0.0646	1	0		1	A1	0.12	A1	0.0646	1.0	12.459	False	False	marginal	6.46
+IGI-SYN-SEQ-01-SV-0097	IGI-SYN-SEQ-01	sv	non_coding	TRA	chr5	50030307	chr19	27352160					na	0									0	B	0.25	B	0.1346	1.0		False	False	detectable	13.46
+IGI-SYN-SEQ-01-SV-0098	IGI-SYN-SEQ-01	sv	coding	DUP	chr16	18431515	chr16	18434903	3388	NOMO2	ENST00000381474.7	23-25	exon_duplication_in_frame	384	18434654-18434767;18433348-18433475;18431807-18431948	in_frame	DNGILTFSNLSPGQYYFKPMM	4295	0.14	0	3		1	A	0.4	A	0.14	2.0	117.593	False	False	detectable	14.0
+IGI-SYN-SEQ-01-SV-0099	IGI-SYN-SEQ-01	sv	non_coding	DEL	chr15	41849906	chr15	41850284	378				na	0									1	A1	0.12	A1	0.042	2.0		True	False	marginal	4.2
+IGI-SYN-SEQ-01-SV-0100	IGI-SYN-SEQ-01	sv	non_coding	DUP	chr6	82859789	chr6	82859899	110				na	0									0	B	0.25	B	0.0875	2.0		False	True	detectable	8.75

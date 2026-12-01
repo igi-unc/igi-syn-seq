@@ -10583,15 +10583,7 @@
                         ^
   peptide   RAPPVGRGL HLA-C*01:02 rank 0.01
 
-## IGI-SYN-SEQ-02-IND-0534  STARD13 E869fs*12 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=weak ctx=exon_edge
-  window    chr13:33111758-33111798  somatic C>CTCCG at 33111778 on hap0
-                                ^^^^^
-  sequence  withheld; regenerate locally from the baseline VCF (D12)
-  protein   aa 857-881  first change at aa 869 (frameshift)
-                        ^
-  peptide   RLFDGGSTR HLA-B*27:05 rank 1.412
-
-## IGI-SYN-SEQ-02-IND-0535  STARD13 Y761fs*0 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=na ctx=exon_edge
+## IGI-SYN-SEQ-02-IND-0534  STARD13 Y761fs*0 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=na ctx=exon_edge
   window    chr13:33112910-33112950  somatic A>ATTGT at 33112930 on hap0
                                 ^^^^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
@@ -10599,7 +10591,7 @@
                         ^
   peptide   none
 
-## IGI-SYN-SEQ-02-IND-0536  STARD13 P871fs*9 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=weak ctx=exon_edge
+## IGI-SYN-SEQ-02-IND-0535  STARD13 P871fs*9 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=weak ctx=exon_edge
   window    chr13:33110884-33110924  somatic G>GA at 33110904 on hap0
                                 ^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
@@ -10607,7 +10599,7 @@
                         ^
   peptide   RLFEVSTRV HLA-C*07:01 rank 1.169
 
-## IGI-SYN-SEQ-02-IND-0537  STARD13 R831fs*27 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=strong ctx=exon_edge
+## IGI-SYN-SEQ-02-IND-0536  STARD13 R831fs*27 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=strong ctx=exon_edge
   window    chr13:33112701-33112741  somatic C>CGT at 33112721 on hap0
                                 ^^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
@@ -10615,23 +10607,15 @@
                         ^
   peptide   ESYRRNMPL HLA-B*08:01 rank 0.13
 
-## IGI-SYN-SEQ-02-IND-0538  STARD13 R831fs*38 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=strong ctx=exon_edge
-  window    chr13:33112701-33112741  somatic C>CA at 33112721 on hap0
-                                ^^
-  sequence  withheld; regenerate locally from the baseline VCF (D12)
-  protein   aa 819-843  first change at aa 831 (frameshift)
-                        ^
-  peptide   LLKKESSPL HLA-B*08:01 rank 0.229
-
-## IGI-SYN-SEQ-02-IND-0539  STARD13 M1fs*21 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=strong ctx=exon_edge
-  window    chr13:33285617-33285657  somatic A>AC at 33285637 on hap0
-                                ^^
+## IGI-SYN-SEQ-02-IND-0537  STARD13 M1fs*16 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=non ctx=exon_edge
+  window    chr13:33285617-33285657  somatic A>ACC at 33285637 on hap0
+                                ^^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
   protein   aa 1-13  first change at aa 1 (frameshift)
             ^
-  peptide   DPSLRLLL HLA-B*08:01 rank 0.245
+  peptide   VRCPGPQPQA HLA-B*27:05 rank 2.25
 
-## IGI-SYN-SEQ-02-IND-0540  STARD13 R1016fs*0 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=na ctx=exon_edge
+## IGI-SYN-SEQ-02-IND-0538  STARD13 R1016fs*0 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=na ctx=exon_edge
   window    chr13:33109854-33109894  somatic T>TA at 33109874 on hap0
                                 ^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
@@ -10639,7 +10623,7 @@
                         ^
   peptide   none
 
-## IGI-SYN-SEQ-02-IND-0541  ANAPC1 S1689fs*11 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=strong ctx=segdup
+## IGI-SYN-SEQ-02-IND-0539  ANAPC1 S1689fs*11 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=strong ctx=segdup
   window    chr2:111783876-111783916  somatic C>CT at 111783896 on hap0
                                 ^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
@@ -10647,7 +10631,7 @@
                         ^
   peptide   TQHLKVHPF HLA-B*08:01 rank 0.148
 
-## IGI-SYN-SEQ-02-IND-0542  ANAPC1 E1354fs*26 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=strong ctx=segdup
+## IGI-SYN-SEQ-02-IND-0540  ANAPC1 E1354fs*26 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=strong ctx=segdup
   window    chr2:111803685-111803725  somatic T>TC at 111803705 on hap0
                                 ^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
@@ -10655,10 +10639,26 @@
                         ^
   peptide   SRCYSSFGY HLA-B*27:05 rank 0.186
 
-## IGI-SYN-SEQ-02-IND-0543  ANAPC1 R352fs*23 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=strong ctx=segdup
+## IGI-SYN-SEQ-02-IND-0541  ANAPC1 R352fs*23 frameshift  clone=T tier=T_het VAF=0.3103 expr=T10 bind=strong ctx=segdup
   window    chr2:111862576-111862616  somatic C>CG at 111862596 on hap0
                                 ^^
   sequence  withheld; regenerate locally from the baseline VCF (D12)
   protein   aa 340-364  first change at aa 352 (frameshift)
                         ^
   peptide   FRGAKVQHF HLA-C*07:01 rank 0.023
+
+## IGI-SYN-SEQ-02-IND-0542  ANAPC1 D706fs*0 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=na ctx=segdup
+  window    chr2:111834852-111834892  somatic C>CA at 111834872 on hap0
+                                ^^
+  sequence  withheld; regenerate locally from the baseline VCF (D12)
+  protein   aa 694-718  first change at aa 706 (frameshift)
+                        ^
+  peptide   none
+
+## IGI-SYN-SEQ-02-IND-0543  ANAPC1 E1906fs*7 frameshift  clone=T tier=T_het VAF=0.1552 expr=T10 bind=strong ctx=segdup
+  window    chr2:111772322-111772362  somatic T>TG at 111772342 on hap0
+                                ^^
+  sequence  withheld; regenerate locally from the baseline VCF (D12)
+  protein   aa 1894-1918  first change at aa 1906 (frameshift)
+                        ^
+  peptide   IGLDREHKL HLA-B*08:01 rank 0.373
