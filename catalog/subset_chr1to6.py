@@ -145,9 +145,16 @@ def event_chroms(catalog_out, dataset):
     def table(name):
         return os.path.join(catalog_out, f"{dataset}.{name}.tsv")
 
+    # `svs` joined this list on 2026-12-02. Until then the RNA transcriptome carried no SV-derived
+    # transcripts, so no record ever cited an SV event id and the omission was invisible. Expressing
+    # the coding structural variants in tumour RNA (1dee4e1) created a `source == "sv"` class whose
+    # ids live only in svs.tsv, and 142 (-01) / 146 (-02) records landed here with no chromosome --
+    # which is exactly the silent-shrink the raise below exists to prevent. Both breakends are read,
+    # as for fusions: a translocation with one end in chr1-6 belongs in the subset.
     for name, cols in (("expressed", ("chrom",)),
                        ("splice_causal", ("chrom",)),
                        ("viruses", ("chrom",)),
+                       ("svs", ("chrom", "end_chrom")),
                        ("fusions", ("chrom_5p", "chrom_3p"))):
         path = table(name)
         if not os.path.exists(path):
